@@ -20,8 +20,10 @@ Reusable agent workflows authored or maintained by NVIDIA, designed as practical
 | [Ask NemoClaw](recipes/nvidia/browser-context-knowledge-assistant/README.md) | ✨ Other | Adds a Chrome side panel that sends your prompt, readable page text, and the visible viewport to a NemoClaw agent running with Hermes. |
 | [Developer Community Chief of Staff](recipes/nvidia/developer-community-chief-of-staff/README.md) | ✨ Other | Helps developer community leaders align priorities with demand by turning available GitHub, GitLab, forum, Slack, email, and web signals into evidence-grounded briefs, gaps, and follow-up recommendations. |
 | [Kubernetes SRE Assistant](recipes/nvidia/kubernetes-sre-assistant/README.md) | ☁️ Cloud Services | Helps platform SREs inspect and scale Kubernetes or OpenShift workloads through a sandboxed Hermes agent whose cluster access flows only through a reviewed skill, an authenticated proxy, and RBAC with no delete verb, plus an opt-in controller that detects failures and applies tiered remediation. |
+| [Market Analysis](recipes/nvidia/market-analysis/README.md) | 💳 Financial Services | Helps market analysts review a synthetic equity market, covering what the tables hold, who led and lagged, which sessions were unusual, who moves together, what a model expects next, and what SEC disclosure rules require, and ending in a short list of issuers to take forward for human review. |
 | [Memory-Driven Chief of Staff](recipes/nvidia/memory-driven-chief-of-staff/README.md) | ✨ Other | Builds a revisable local memory from email and Slack, then ranks obligations against the user's priorities while preserving pins and ignores without changing source systems. |
-| [NV Tech Assistant](recipes/nvidia/nv-tech-assistant/README.md) | 🖥️ Hardware/Semiconductor | Helps developers choose and troubleshoot NVIDIA technologies by searching allowlisted documentation, repositories, model catalogs, and forums for current, evidence-linked answers. |
+| [NV Tech Assistant](recipes/nvidia/nv-tech-assistant-agent-configs/README.md) | 🖥️ Hardware/Semiconductor | Helps developers choose and troubleshoot NVIDIA technologies by searching allowlisted documentation, repositories, model catalogs, and forums for current, evidence-linked answers, deployed with NemoClaw Agent Configs from one configuration file. |
+| [NV Tech Assistant (Classic)](recipes/nvidia/nv-tech-assistant/README.md) | 🖥️ Hardware/Semiconductor | Helps developers choose and troubleshoot NVIDIA technologies by searching allowlisted documentation, repositories, model catalogs, and forums for current, evidence-linked answers. |
 | [Payment Operations Hermes Assistant](recipes/nvidia/payment-ops-hermes/README.md) | 💳 Financial Services | Helps payment operators screen synthetic outbound payments, explain holds, and prepare review packets while OpenShell keeps final release authority with a human outside the Hermes sandbox. |
 | [PR Review Advisor](recipes/nvidia/pr-review-advisor/README.md) | ✨ Other | Helps maintainers review exact pull request heads through staged, repository-aware Hermes analysis, producing attested JSON and Markdown findings for inspection before optional publication. |
 | [PR Test Case Assistant](recipes/nvidia/pr-test-case-assistant/README.md) | ✨ Other | Helps quality engineers turn public GitHub pull request descriptions and bounded diffs into Slack briefs and proposed, unexecuted feature test cases with source evidence. |
@@ -49,6 +51,7 @@ Reusable NemoClaw agent workflows contributed independently by community members
 | --- | --- | --- |
 | [Axe A11y Browser Auditor](recipes/community/axe-a11y-browser-auditor/README.md) | 🌐 Consumer Internet | Helps web teams find WCAG issues through a dedicated sandbox and host-side real Chrome, returning rule-level findings with optional screenshots, PDFs, recordings, and network traces. |
 | [Deep Research Worker](recipes/community/deep-research-worker/README.md) | ✨ Other | Adds asynchronous research to a sandbox, so users can queue long-running jobs on a host-side worker, monitor persistent task state, and return later for text or JSON results. |
+| [Local-Only Workspace Assistant](recipes/community/local-only-workspace-assistant/README.md) | ✨ Other | Answers questions about a copy of one approved folder with a local NVIDIA Nemotron model on Ollama, and tests the sandbox with denied actions: file escapes, WSL2 Windows drive access, egress, and remote inference. The live suite passed on macOS with CPU inference; Linux, GPU, and WSL2 are untested. |
 
 ## [NVIDIA Field Demos](demos/field/README.md)
 
@@ -58,6 +61,7 @@ Bounded NemoClaw demonstrations built for specific NVIDIA field scenarios, hardw
 | --- | --- | --- |
 | [Build-a-Claw Tutorial](demos/field/build-a-claw-tutorial/README.md) | 🎓 Academia/Education | Guides DGX Spark users through serving local multimodal models with vLLM or llama.cpp, connecting an agent harness, and trying coding, vision, browser, messaging, and speech workflows. |
 | [DGX Station Blender and Omniverse](demos/field/blender-omniverse-dgx-station/README.md) | 🎬 Media & Entertainment | Lets users direct a specialized Hermes agent on DGX Station across Blender and NVIDIA Omniverse workflows, producing scene edits, OVRTX renders, native OVPhysX simulations, and replay evidence. |
+| [Multi-Agent Studio](demos/field/multi-agent-studio/README.md) | 🎓 Academia/Education | Hire AI agents, chat with them in the Lounge, and give their team a task. Follow their work and open the result in the studio. |
 
 ## [Developer Tools](tools/README.md)
 
@@ -81,6 +85,7 @@ Guided demos, tutorials, and reusable recipes created through the Build-a-Claw p
 | Example | Category | Industry | Description |
 | --- | --- | --- | --- |
 | [Build-a-Claw Tutorial](demos/field/build-a-claw-tutorial/README.md) | NVIDIA Field Demos | 🎓 Academia/Education | Guides DGX Spark users through serving local multimodal models with vLLM or llama.cpp, connecting an agent harness, and trying coding, vision, browser, messaging, and speech workflows. |
+| [Multi-Agent Studio](demos/field/multi-agent-studio/README.md) | NVIDIA Field Demos | 🎓 Academia/Education | Hire AI agents, chat with them in the Lounge, and give their team a task. Follow their work and open the result in the studio. |
 
 ### [Hackathon Recipes](collections/hackathon/README.md)
 

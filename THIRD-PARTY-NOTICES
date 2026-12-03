@@ -11,6 +11,10 @@ Image: ghcr.io/nvidia/nemoclaw/hermes-sandbox-base
 License: See the image source and included notices
 URL: https://github.com/NVIDIA/nemoclaw-community
 
+Image: ghcr.io/nvidia/nemoclaw/openclaw-sandbox
+License: See the image source and included notices
+URL: https://github.com/NVIDIA/NemoClaw
+
 Image: python:3.12-slim
 License: Python Software Foundation License and Debian component licenses
 URL: https://hub.docker.com/_/python
@@ -291,6 +295,18 @@ Package: uvicorn
 License: BSD-3-Clause
 URL: https://github.com/Kludex/uvicorn
 
+Package: cudf-cu13
+Version: 26.10.*
+License: Apache-2.0
+URL: https://github.com/rapidsai/cudf
+Notes: Optional GPU path of examples/recipes/nvidia/market-analysis, installed by the reader into a sandbox virtual environment. Not vendored. The CUDA libraries it depends on carry NVIDIA's own license terms.
+
+Package: cuml-cu13
+Version: 26.10.*
+License: Apache-2.0
+URL: https://github.com/rapidsai/cuml
+Notes: Optional GPU path of examples/recipes/nvidia/market-analysis, installed by the reader. Not vendored.
+
 Package: data-designer
 License: Apache-2.0
 URL: https://pypi.org/project/data-designer/
@@ -318,6 +334,12 @@ URL: https://github.com/jupyterlab/jupyterlab
 Package: jupyterlab-git
 License: BSD-3-Clause
 URL: https://github.com/jupyterlab/jupyterlab-git
+
+Package: kumo-relational-client (with kumo-connectors and kumo-relational-engine)
+Version: 1.0.2
+License: Apache-2.0
+URL: https://github.com/kumo-ai/kumo-relational-client
+Notes: Installed by the reader into a sandbox virtual environment for examples/recipes/nvidia/market-analysis. Not vendored.
 
 Package: langchain
 License: MIT
@@ -355,6 +377,10 @@ Package: model-signing
 License: Apache-2.0
 URL: https://github.com/sigstore/model-transparency
 
+Package: networkx
+License: BSD-3-Clause
+URL: https://github.com/networkx/networkx
+
 Package: numpy
 License: BSD-3-Clause and included component licenses (upstream distribution
 metadata records BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0)
@@ -363,6 +389,12 @@ Notes: Declared by
 examples/tools/cae-freecad-agent-harness-optimization/requirements.txt for that
 example's offline test suite only. Its live scorer runs inside FreeCAD's
 bundled interpreter, which supplies its own NumPy.
+
+Package: nx-cugraph-cu13
+Version: 26.10.*
+License: Apache-2.0
+URL: https://github.com/rapidsai/nx-cugraph
+Notes: Optional GPU path of examples/recipes/nvidia/market-analysis, installed by the reader. Not vendored.
 
 Package: openai
 License: Apache-2.0
@@ -593,6 +625,10 @@ Model: Llama 3.2 3B
 License: Llama 3.2 Community License Agreement and Acceptable Use Policy
 URL: https://ollama.com/library/llama3.2
 
+Model: NVIDIA Nemotron 3 Nano 4B
+License: NVIDIA Open Model License
+URL: https://ollama.com/library/nemotron-3-nano
+
 Service: GitHub API
 Terms: See provider terms
 URL: https://docs.github.com/
@@ -624,6 +660,11 @@ URL: https://smith.langchain.com/
 Dataset: Curated fixture derived from the U.S. Treasury OFAC Specially Designated Nationals list
 License: U.S. Government work, public domain
 URL: https://sanctionslistservice.ofac.treas.gov/
+
+Dataset: Three SEC rule texts (Form 8-K Item 1.05, 17 CFR 229.106 and 17 CFR 240.13a-11) under examples/recipes/nvidia/market-analysis/skills/market-analysis/data/documents/
+License: U.S. Government work, public domain
+URL: https://www.ecfr.gov/
+Notes: Form 8-K Item 1.05 is from the Federal Register full text (2023-16194); the two CFR sections are from the eCFR versioner as of 2026-08-17. The per-file source URL and SHA-256 are in the directory's manifest.json. The prices, news and issuers in the example are synthetic.
 
 ================================================================================
 Assets
@@ -698,3 +739,24 @@ License: Apache-2.0
 Source: https://pypi.org/project/harbor/
 Notes: Installed by the reader (harbor==0.22.0) to run the eval in
 examples/tools/cae-freecad-agent-harness-optimization. Not vendored.
+
+Multi-Agent Studio (examples/demos/field/multi-agent-studio/)
+
+Component: Three.js r180 (0.180.0)
+License: MIT
+Source: https://github.com/mrdoob/three.js/tree/r180
+Notes: The example vendors the CommonJS renderer with an indentation-only change and includes its MIT license in the standalone page. See src/vendor/three-LICENSE.txt in the example.
+
+Data: GeoNames cities15000 and accompanying country and administrative subdivision tables
+License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Source: https://download.geonames.org/export/dump/
+Notes: The example distributes an offline, reduced city table with truncated coordinates. See runtime/research-guard/weather/README.md in the example for the transformations and source attribution.
+
+Component: NVIDIA OpenShell sandbox policy reference
+License: Apache-2.0
+Source: https://github.com/NVIDIA/OpenShell/tree/fa0bfa490e42c87a74a70be6ebb40faee7fb8faa
+Notes: The example adapts policy fields and retains the upstream license in src/vendor/OpenShell-LICENSE.txt. Its README documents dependencies installed at runtime or during the local build.
+
+Runtime dependencies installed during the local build: OpenClaw and its OpenShell and Parallel plugins, NeMo Switchyard, Node.js, and the OpenShell CLI and containers. See the example's src/vendor/README.md, docker/runtime-lock.json, docker/runtime/package-lock.json, and Dockerfile for component sources, versions, and notices.
+
+External data and services: Weather forecasts are fetched at runtime from MET Norway (https://api.met.no/, CC BY 4.0 data). See runtime/research-guard/weather/README.md in the example for the source and attribution. Standard web research can send search terms and the search objective to Parallel Search. See docs/session-credentials.md in the example for its service terms and data-sharing guidance.

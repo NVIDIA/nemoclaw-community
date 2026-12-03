@@ -89,6 +89,14 @@ class OptionalHfTests(unittest.TestCase):
         self.assertNotIn("huggingface-authentication-required", output)
         self.assertNotIn("test-sensitive-value", output)
 
+    def test_download_manifest_secret_reference_is_optional(self):
+        template = (SKILL / "templates/model-download-job.yaml").read_text()
+        self.assertIn("optional: ${HF_SECRET_OPTIONAL}", template)
+
+    def test_default_chart_token_is_optional(self):
+        values = yaml.safe_load((CHART / "values.yaml").read_text())
+        self.assertTrue(values["global"]["sre"]["openshiftLlmDeploy"]["hfTokenSecretRef"]["optional"])
+
     def test_optional_preflight_continues_past_missing_secret(self):
         module = runpy.run_path(str(SKILL / "scripts/preflight-model.py"))
         configuration = [
