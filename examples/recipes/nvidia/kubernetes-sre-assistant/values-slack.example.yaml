@@ -7,7 +7,7 @@ global:
   sre:
     rbac:
       mode: read-only
-    openshiftLlmDeploy:
+    llmDeploy:
       enabled: false
       deletion:
         enabled: false

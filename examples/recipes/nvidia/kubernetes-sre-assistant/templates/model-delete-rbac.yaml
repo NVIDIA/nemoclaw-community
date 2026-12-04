@@ -1,4 +1,4 @@
-{{- if .Values.global.sre.openshiftLlmDeploy.deletion.enabled }}
+{{- if .Values.global.sre.llmDeploy.deletion.enabled }}
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 apiVersion: v1
@@ -14,14 +14,14 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: {{ include "sre-assistant.modelDeleteProxyName" . }}
-  namespace: {{ .Values.global.sre.openshiftLlmDeploy.deletion.namespace }}
+  namespace: {{ .Values.global.sre.llmDeploy.deletion.namespace }}
   labels:
     {{- include "sre-assistant.labels" . | nindent 4 }}
 rules:
   # Inventory uses the separate general no-delete proxy. This identity has
   # only exact destructive authorizations supplied by the operator.
   # API-group/resource/name tuple. Namespace scope alone is not ownership.
-  {{- range .Values.global.sre.openshiftLlmDeploy.deletion.allowedResources }}
+  {{- range .Values.global.sre.llmDeploy.deletion.allowedResources }}
   - apiGroups: [{{ .apiGroup | quote }}]
     resources: [{{ .resource | quote }}]
     resourceNames: [{{ .name | quote }}]
@@ -32,7 +32,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: {{ include "sre-assistant.modelDeleteProxyName" . }}
-  namespace: {{ .Values.global.sre.openshiftLlmDeploy.deletion.namespace }}
+  namespace: {{ .Values.global.sre.llmDeploy.deletion.namespace }}
   labels:
     {{- include "sre-assistant.labels" . | nindent 4 }}
 roleRef:

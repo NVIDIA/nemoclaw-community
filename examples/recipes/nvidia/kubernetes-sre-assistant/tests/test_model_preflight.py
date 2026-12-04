@@ -12,7 +12,7 @@ import os
 from unittest import mock
 
 
-SOURCE = Path(__file__).resolve().parents[1] / 'files/skills/openshift-llm-deploy/scripts/preflight-model.py'
+SOURCE = Path(__file__).resolve().parents[1] / 'files/skills/llm-deploy/scripts/preflight-model.py'
 
 
 class ModelPreflightTests(unittest.TestCase):

@@ -66,9 +66,9 @@ if [ "$confirmed" != true ]; then
   exit 64
 fi
 
-configured_namespace=${OPENSHIFT_LLM_DELETE_NAMESPACE:-}
+configured_namespace=${LLM_DELETE_NAMESPACE:-}
 delete_kubeconfig=${MODEL_DELETE_KUBECONFIG:-}
-allowed_json=${OPENSHIFT_LLM_DELETE_ALLOWED_RESOURCES:-}
+allowed_json=${LLM_DELETE_ALLOWED_RESOURCES:-}
 if [ -z "$configured_namespace" ] || [ "$namespace" != "$configured_namespace" ] || \
   [ -z "$delete_kubeconfig" ] || [ ! -r "$delete_kubeconfig" ] || [ -z "$allowed_json" ]; then
   printf '%s\n' \

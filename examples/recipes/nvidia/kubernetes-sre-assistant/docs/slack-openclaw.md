@@ -277,6 +277,7 @@ timing also depends on collection duration. Customize both when changing the
 reporting window. Slack uses concise lists and links rather than email tables. Slack destination must be in the allowed
 channel list. Model discovery remains advisory (12B+ base models with vLLM
 metadata); a listing does not prove runtime compatibility or deploy a model.
+Trending scores may be fractional and are preserved in the Slack report.
 Email delivery in the existing canary remains unchanged.
 
 The infrastructure summary includes Ceph health and raw used/free capacity,
@@ -318,7 +319,7 @@ mentions; new channel conversations still require an explicit mention. Only the
 configured human/channel allowlists apply. Thread history stays scoped to the
 thread, and native compact progress is enabled without requiring native task cards.
 
-The bot loads `openshift-llm-deploy`, performs read-only preflight, and presents
+The bot loads `llm-deploy`, performs read-only preflight, and presents
 GPU, storage, pinned runtime, exposure and the saved plan. Approve that concrete
 plan in the thread before it applies resources. HF discovery is not proof of
 runtime compatibility or free GPU capacity. Startup and serving verification
@@ -330,3 +331,21 @@ Seed adapts the verified skill prompt to the selected runtime: OpenClaw uses
 Autonomous autoheal remains separately controlled (observe/dry-run in this overlay).
 
 Report presentation uses native OpenClaw table presentations for Slack and HTML tables for email. Reports send through the native message sender and retain a `.delivery.json` receipt next to the full Markdown report. Native cron announcement is disabled to prevent duplicate plain-text posts. A green check means all required collected checks passed; missing, failed, or stale checks remain unverified. Hugging Face success describes discovery, not model runtime compatibility.
+
+## Expected gateway log lines
+
+The deployer prepares `openclaw.json` on every sandbox start and removes the
+recurring startup warnings that are within the chart's control:
+
+| Log line | Handling |
+|---|---|
+| `typed hook "before_prompt_build" blocked ... allowConversationAccess` | Set for the first-party `nemoclaw` plugin only, and only when it is enabled. Its hook prepends a static runtime-context block and never reads the conversation. |
+| `remote model catalog refresh failed` (hourly) | `models.catalogRefresh.enabled=false`. The sandbox egress is deny-by-default and the model is configured explicitly, so each refresh was a blocked outbound attempt. |
+| `Removed retired agents.entries.*.default markers` | The retired marker is no longer written. |
+
+Two lines remain and are not caused by the chart. `device.pair.approve ...
+UNAVAILABLE` and `closed before connect ... code=1008` at startup come from the
+managed image's own pairing watcher racing the gateway; the gateway still
+auto-approves the device, and the extra CLI scope request is deliberately not
+approved. `socket-mode WebSocket error` is the Slack SDK reconnecting after Slack
+rotates the connection; the bot keeps answering.

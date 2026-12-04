@@ -181,7 +181,7 @@
                 "enabled"
               ]
             },
-            "openshiftLlmDeploy": {
+            "llmDeploy": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
@@ -521,7 +521,7 @@
             "rbac",
             "proxy",
             "networkPolicy",
-            "openshiftLlmDeploy"
+            "llmDeploy"
           ]
         }
       },

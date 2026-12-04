@@ -114,6 +114,32 @@ class RuntimeTest(unittest.TestCase):
             self.assertFalse(disabled['channels']['slack']['enabled'])
             self.assertFalse(disabled['plugins']['entries']['slack']['enabled'])
 
+    def test_openclaw_runtime_warnings_are_reconciled_without_widening_access(self):
+        m = module('prepare_agent')
+        base = {'agents': {'entries': {'main': {'default': True}, 'other': {'model': 'x'}}},
+                'plugins': {'entries': {'nemoclaw': {'enabled': True}, 'slack': {'enabled': False}}}}
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            state = home / '.openclaw'
+            state.mkdir()
+            (state / 'openclaw.json').write_text(json.dumps(base))
+            m.prepare('openclaw', {'enabled': False}, home)
+            cfg = json.loads((state / 'openclaw.json').read_text())
+        self.assertIs(cfg['models']['catalogRefresh']['enabled'], False)
+        self.assertIs(cfg['plugins']['entries']['nemoclaw']['hooks']['allowConversationAccess'], True)
+        self.assertNotIn('default', cfg['agents']['entries']['main'])
+        self.assertEqual(cfg['agents']['entries']['other'], {'model': 'x'})
+        self.assertEqual(cfg['plugins']['entries']['slack'], {'enabled': False})
+
+    def test_hook_access_is_not_granted_to_missing_or_disabled_plugin(self):
+        m = module('prepare_agent')
+        for plugins in ({}, {'nemoclaw': {'enabled': False}}, {'other': {'enabled': True}}):
+            with self.subTest(plugins=plugins):
+                cfg = m.reconcile_openclaw_runtime({'plugins': {'entries': dict(plugins)}})
+                self.assertNotIn('hooks', cfg['plugins']['entries'].get('nemoclaw', {}))
+                self.assertNotIn('allowConversationAccess', json.dumps(cfg))
+                self.assertIs(cfg['models']['catalogRefresh']['enabled'], False)
+
     def test_preflight_success_never_returns_socket_url(self):
         m = module('slack_preflight')
         responses = [

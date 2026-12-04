@@ -19,7 +19,7 @@ from email.message import Message
 import yaml
 
 CHART = Path(__file__).resolve().parents[1]
-SKILL = CHART / "files/skills/openshift-llm-deploy"
+SKILL = CHART / "files/skills/llm-deploy"
 
 
 class OptionalHfTests(unittest.TestCase):
@@ -95,7 +95,7 @@ class OptionalHfTests(unittest.TestCase):
 
     def test_default_chart_token_is_optional(self):
         values = yaml.safe_load((CHART / "values.yaml").read_text())
-        self.assertTrue(values["global"]["sre"]["openshiftLlmDeploy"]["hfTokenSecretRef"]["optional"])
+        self.assertTrue(values["global"]["sre"]["llmDeploy"]["hfTokenSecretRef"]["optional"])
 
     def test_optional_preflight_continues_past_missing_secret(self):
         module = runpy.run_path(str(SKILL / "scripts/preflight-model.py"))

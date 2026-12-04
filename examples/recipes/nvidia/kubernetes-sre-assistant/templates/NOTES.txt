@@ -24,13 +24,13 @@ Cluster access
   Proxy: https://{{ include "sre-assistant.proxyName" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ int $sre.proxy.port }}
   Reached only from the sandbox with the chart-managed bearer token and private CA
   {{- if $sre.networkPolicy.enabled }} (NetworkPolicy admits Agent Sandbox Pods only){{ end }}.
-{{- if $sre.openshiftLlmDeploy.enabled }}
+{{- if $sre.llmDeploy.enabled }}
   Model deployment skill: enabled (external Secret reference only; target namespace {{ include "sre-assistant.modelDeployNamespace" . }})
-  {{- if $sre.openshiftLlmDeploy.metrics.enabled }}
-  Metrics proxy: read-only, exact service {{ $sre.openshiftLlmDeploy.metrics.namespace }}/{{ $sre.openshiftLlmDeploy.metrics.service }}
+  {{- if $sre.llmDeploy.metrics.enabled }}
+  Metrics proxy: read-only, exact service {{ $sre.llmDeploy.metrics.namespace }}/{{ $sre.llmDeploy.metrics.service }}
   {{- end }}
-  {{- if $sre.openshiftLlmDeploy.deletion.enabled }}
-  Model deletion: {{ len $sre.openshiftLlmDeploy.deletion.allowedResources }} exact resource(s) in {{ $sre.openshiftLlmDeploy.deletion.namespace }}
+  {{- if $sre.llmDeploy.deletion.enabled }}
+  Model deletion: {{ len $sre.llmDeploy.deletion.allowedResources }} exact resource(s) in {{ $sre.llmDeploy.deletion.namespace }}
   {{- end }}
 {{- end }}
 

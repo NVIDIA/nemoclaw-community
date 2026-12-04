@@ -25,7 +25,7 @@ rules:
   - apiGroups: ["*"]
     resources: ["*"]
     verbs: ["get", "list", "watch"]
-  {{- if .Values.global.sre.openshiftLlmDeploy.enabled }}
+  {{- if .Values.global.sre.llmDeploy.enabled }}
   - apiGroups: [""]
     resources: ["services/proxy"]
     verbs: ["create"]

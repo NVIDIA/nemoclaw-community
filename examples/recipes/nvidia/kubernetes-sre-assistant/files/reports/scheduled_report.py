@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 HERMES_HOME = Path(os.environ.get("HOME", "/sandbox/.hermes"))
 EMAIL_HELPER = HERMES_HOME / "skills/email-report/scripts/send-report-email.py"
-CLUSTER_STATUS = HERMES_HOME / "skills/openshift-llm-deploy/scripts/cluster-status.sh"
+CLUSTER_STATUS = HERMES_HOME / "skills/llm-deploy/scripts/cluster-status.sh"
 DEFAULT_MODEL_DISCOVERY = Path("/chart-bin/model-discovery.py")
 
 

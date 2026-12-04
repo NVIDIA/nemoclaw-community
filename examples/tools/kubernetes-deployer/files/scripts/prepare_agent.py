@@ -85,7 +85,7 @@ GitOps-owned children: update the owning configuration when supported, otherwise
 explain what must be changed by its owner. An investigation request alone does not
 authorize mutations. Scheduled reports are read-only and never authorize fixes.
 When asked in a Hugging Face report thread to deploy a model, load the installed
-openshift-llm-deploy SKILL.md and follow its saved-plan execution workflow. Resolve
+llm-deploy SKILL.md and follow its saved-plan execution workflow. Resolve
 the exact model ID from that thread; ask if ambiguous. Report preflight results,
 GPU/storage/runtime requirements, and the concrete plan. Obtain approval for that
 plan before applying it. Do not infer model compatibility from the discovery report.
@@ -241,6 +241,30 @@ def verify_openclaw_model(config, model):
         raise ValueError('OpenClaw config does not use the chart-selected managed inference route')
 
 
+def reconcile_openclaw_runtime(cfg):
+    """Remove recurring startup warnings that cannot be fixed in the managed image.
+
+    * Disable the hourly remote model-catalog refresh. The sandbox is
+      deny-by-default and the model is configured explicitly, so every refresh
+      is a blocked outbound attempt that can raise an operator approval request.
+    * Allow the first-party NemoClaw plugin's prompt hook to run. It only
+      prepends a static runtime-context block and never reads the conversation,
+      but OpenClaw blocks every typed prompt hook of a non-bundled plugin unless
+      this is set. Only an already-enabled plugin is touched; nothing is added
+      for a plugin that is absent or disabled.
+    * Drop the retired agents.entries.*.default markers that OpenClaw would
+      otherwise remove, with a warning, on every start.
+    """
+    cfg.setdefault('models', {}).setdefault('catalogRefresh', {})['enabled'] = False
+    entry = cfg.get('plugins', {}).get('entries', {}).get('nemoclaw')
+    if isinstance(entry, dict) and entry.get('enabled') is not False:
+        entry.setdefault('hooks', {})['allowConversationAccess'] = True
+    for agent in (cfg.get('agents', {}).get('entries') or {}).values():
+        if isinstance(agent, dict):
+            agent.pop('default', None)
+    return cfg
+
+
 def prepare(runtime, slack, home=Path('/sandbox'), model=None):
     if runtime not in {'hermes', 'openclaw'}:
         raise ValueError('unsupported agent runtime')
@@ -284,6 +308,7 @@ def prepare(runtime, slack, home=Path('/sandbox'), model=None):
             runpy.run_path(str(hook))["configure"](cfg, home, os.environ)
         if model:
             verify_openclaw_model(cfg, model['name'])
+        reconcile_openclaw_runtime(cfg)
         if slack.get('enabled'):
             cfg = slack_config(runtime, cfg, users, channels)
             configure_slack_credentials(cfg, os.environ)

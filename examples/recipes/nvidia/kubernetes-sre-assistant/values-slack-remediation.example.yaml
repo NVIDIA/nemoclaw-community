@@ -9,7 +9,7 @@ global:
     rbac:
       mode: protected-advanced
       dangerousAcknowledgement: I_ACKNOWLEDGE_PROTECTED_CLUSTER_REMEDIATION
-    openshiftLlmDeploy:
+    llmDeploy:
       enabled: true
       targetNamespace: model-workloads
       hfTokenSecretRef:

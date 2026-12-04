@@ -7,7 +7,7 @@ import runpy
 import unittest
 
 MODEL = "zai-org/GLM-5.3-Flash"
-RESOLVER = Path(__file__).resolve().parents[1] / "files/skills/openshift-llm-deploy/scripts/resolve-vllm-recipe.py"
+RESOLVER = Path(__file__).resolve().parents[1] / "files/skills/llm-deploy/scripts/resolve-vllm-recipe.py"
 
 def compact(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"))

@@ -53,17 +53,17 @@ MAX_BUNDLE_PARTS = 16
 MAX_MEMBER_BYTES = 2_097_152
 MAX_EXPANDED_BYTES = 8_388_608
 MAX_ARCHIVE_MEMBERS = 1025
-ALLOWED_SRE_BUNDLE_ROOTS = frozenset({"kubernetes-sre", "kubernetes-storage", "openshift-llm-deploy"})
+ALLOWED_SRE_BUNDLE_ROOTS = frozenset({"kubernetes-sre", "kubernetes-storage", "llm-deploy"})
 REQUIRED_SRE_BUNDLE_FILES = frozenset(
     {
         "kubernetes-sre/SKILL.md",
         "kubernetes-storage/SKILL.md",
-        "openshift-llm-deploy/SKILL.md",
+        "llm-deploy/SKILL.md",
     }
 )
 EXCLUDED_SRE_BUNDLE_PREFIXES: tuple[str, ...] = ()
 # Skill trees shipped by pre-merge chart revisions; never allowed to survive.
-LEGACY_SKILLS = ("devops", "infrastructure")
+LEGACY_SKILLS = ("devops", "infrastructure", "openshift-llm-deploy")
 
 
 def read_trust_metadata(name: str) -> str:
@@ -321,8 +321,8 @@ def model_configuration_payloads() -> dict[str, bytes]:
         + "\n"
     ).encode("utf-8")
     return {
-        "openshift-llm-deploy/dynamo-defaults.yaml": defaults_yaml,
-        "openshift-llm-deploy/hf-token-intake.yaml": intake_yaml,
+        "llm-deploy/dynamo-defaults.yaml": defaults_yaml,
+        "llm-deploy/hf-token-intake.yaml": intake_yaml,
     }
 
 
@@ -368,11 +368,18 @@ def reconcile_sre_skills(model_skill_enabled: bool, payloads: dict[str, bytes]) 
             target.write_bytes(adapt_skill_prompt(name, payload))
             target.chmod(0o555 if "/scripts/" in f"/{name}" else 0o444)
         for legacy_skill in LEGACY_SKILLS:
-            seed.replace_owned_directory(None, skills_root / legacy_skill)
+            legacy_destination = skills_root / legacy_skill
+            seed.replace_owned_directory(None, legacy_destination)
+            # Older releases could leave an empty directory without an ownership
+            # marker. Remove only that empty residue; never delete unowned content.
+            try:
+                legacy_destination.rmdir()
+            except OSError:
+                pass
         seed.replace_owned_directory(staging / "kubernetes-sre", skills_root / "kubernetes-sre")
-        model_destination = skills_root / "openshift-llm-deploy"
+        model_destination = skills_root / "llm-deploy"
         seed.replace_owned_directory(
-            staging / "openshift-llm-deploy" if model_skill_enabled else None,
+            staging / "llm-deploy" if model_skill_enabled else None,
             model_destination,
         )
         seed.set_directory_tree_mode(skills_root / "kubernetes-sre", 0o555)
@@ -570,7 +577,7 @@ def reconcile_kubeconfigs(
 def main() -> None:
     if seed.existing_owner() is None:
         raise SystemExit("the core seed must claim the state volume before the SRE plugin runs")
-    model_skill_enabled = os.environ.get("OPENSHIFT_LLM_DEPLOY_ENABLED") == "true"
+    model_skill_enabled = os.environ.get("LLM_DEPLOY_ENABLED") == "true"
     model_delete_enabled = os.environ.get("MODEL_DELETE_ENABLED") == "true"
     metrics_enabled = os.environ.get("METRICS_ENABLED") == "true"
     payloads = load_sre_bundle(

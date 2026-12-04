@@ -344,6 +344,101 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(self.cycle()[0]['outcome'], 'blocked')
         self.assertFalse(self.cluster.writes)
 
+    def _manual_cycle(self, provisioner, modes=None, expansion=False):
+        self.cfg['mode'] = 'automatic'
+        self.cluster.sc.update({'provisioner': provisioner, 'allowVolumeExpansion': expansion})
+        if modes:
+            self.cluster.pvc['spec']['accessModes'] = modes
+        record = self.cycle()[0]
+        return record, self.notify.sinks[0].messages
+
+    def test_node_local_storage_gets_manual_guidance_not_expansion(self):
+        for provisioner in ('rancher.io/local-path', 'kubernetes.io/no-provisioner'):
+            with self.subTest(provisioner=provisioner):
+                self.setUp()
+                record, messages = self._manual_cycle(provisioner)
+                self.assertEqual((record['outcome'], record['storage_kind'], record['manual_followup']),
+                                 ('blocked', 'node-local', True))
+                self.assertFalse(self.cluster.writes)
+                self.assertIn('Manual follow-up', messages[0].text)
+                self.assertIn('node disk', messages[0].text)
+
+    def test_nfs_and_shared_volumes_get_server_side_guidance(self):
+        self.setUp()
+        record, messages = self._manual_cycle('nfs.csi.k8s.io', ['ReadWriteMany'])
+        self.assertEqual((record['outcome'], record['storage_kind']), ('blocked', 'nfs'))
+        self.assertIn('export', messages[0].text)
+        self.setUp()
+        record, _ = self._manual_cycle('example.com/cephfs', ['ReadWriteMany'])
+        self.assertEqual(record['storage_kind'], 'shared-filesystem')
+        self.assertFalse(self.cluster.writes)
+
+    def test_unknown_non_expandable_class_is_generic_and_never_mutates(self):
+        record, messages = self._manual_cycle('example.com/block')
+        self.assertEqual((record['outcome'], record['storage_kind']), ('blocked', 'generic'))
+        self.assertIn('allowVolumeExpansion', messages[0].text)
+        self.assertFalse(self.cluster.writes)
+
+    def test_non_expandable_unapproved_class_still_gets_manual_guidance(self):
+        self.cfg['allowed_storage_classes'] = []
+        record, messages = self._manual_cycle('rancher.io/local-path')
+        self.assertEqual((record['outcome'], record['storage_kind'], record['manual_followup']),
+                         ('blocked', 'node-local', True))
+        self.assertIn('Manual follow-up', messages[0].text)
+        self.assertFalse(self.cluster.writes)
+
+    def test_unknown_is_recorded_but_never_notified_per_pvc(self):
+        self.sample = {}
+        records = self.cycle()
+        self.assertEqual([r['outcome'] for r in records], ['unknown'])
+        self.assertEqual(self.state.data['storage']['deliveries'], {})
+        self.assertEqual(self.notify.sinks[0].messages, [])
+        self.assertFalse(self.cluster.writes)
+
+    def test_metrics_outage_raises_once_instead_of_marking_every_pvc_unknown(self):
+        def broken():
+            raise OSError('connection refused to https://secret.example/token')
+        controller = StorageController(self.cfg, self.cluster, self.state, self.notify,
+                                       namespaces=['test'], metrics=broken, clock=lambda: self.now)
+        with self.assertRaises(RuntimeError) as caught:
+            controller.run_cycle()
+        self.assertIn('OSError', str(caught.exception))
+        self.assertNotIn('secret.example', str(caught.exception))
+        self.assertEqual(self.state.data.get('storage', {}).get('deliveries', {}), {})
+        self.assertEqual(self.notify.sinks[0].messages, [])
+        self.assertFalse(self.cluster.writes)
+
+    def _prometheus_rows(self, rows):
+        metrics = PrometheusMetrics({'url': 'https://metrics.example', 'cluster_label': 'cluster', 'cluster_value': 'local'})
+        replies = [io.BytesIO(json.dumps({'status': 'success', 'data': {'resultType': 'vector', 'result': [
+            {'metric': {'namespace': 'test', 'persistentvolumeclaim': 'data', 'cluster': 'local', 'node': node},
+             'value': [1000, str(value)]} for node, value in column]}}).encode()) for column in rows]
+        with mock.patch('sre_autoheal.storage.urllib.request.build_opener') as opener:
+            opener.return_value.open.side_effect = replies
+            return metrics()
+
+    def test_shared_volume_reported_by_several_nodes_is_aggregated_conservatively(self):
+        nodes = ('a', 'b', 'c')
+        samples = self._prometheus_rows([
+            [(n, v) for n, v in zip(nodes, (90, 95, 92))],      # used
+            [(n, 100) for n in nodes],                          # capacity
+            [(n, v) for n, v in zip(nodes, (999, 990, 998))],   # used timestamp
+            [(n, 999) for n in nodes]])                         # capacity timestamp
+        self.assertEqual(samples[('test', 'data')], {'used': 95, 'capacity': 100, 'timestamp': 990})
+
+    def test_shared_volume_with_conflicting_capacity_or_sources_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self._prometheus_rows([[('a', 90), ('b', 90)], [('a', 100), ('b', 200)],
+                                   [('a', 999), ('b', 999)], [('a', 999), ('b', 999)]])
+        with self.assertRaises(ValueError):  # a source present in only one of the queries
+            self._prometheus_rows([[('a', 90), ('b', 90)], [('a', 100)],
+                                   [('a', 999), ('b', 999)], [('a', 999)]])
+
+    def test_expandable_class_has_no_manual_followup(self):
+        self.cfg['mode'] = 'automatic'
+        self.cycle()
+        self.assertFalse(any('Manual follow-up' in m.text for m in self.notify.sinks[0].messages))
+
     def test_read_only_global_gates_override_storage_mode(self):
         self.cfg['mode'] = 'automatic'
         for kwargs in ({'act': False}, {'act': True, 'writes_allowed': False}):
@@ -469,6 +564,26 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(self.cycle(), [])
         self.cluster.fs['items'][0]['usedBytes'] = 900
         self.assertEqual(self.cycle()[0]['outcome'], 'recommended')
+
+    def test_vm_cloud_image_partitions_resolve_to_the_root_filesystem(self):
+        self.vm()
+        items = self.cluster.fs['items']
+        items[0].update(diskName='vda1', mountPoint='/', usedBytes=900)
+        items.extend([dict(items[0], diskName='vda15', mountPoint='/boot/efi', usedBytes=1),
+                      dict(items[0], diskName='vda16', mountPoint='/boot', usedBytes=1)])
+        self.assertEqual(self.cycle()[0]['outcome'], 'recommended')
+        self.assertEqual(self.state.data['storage']['records'][-1]['guest_mount'], '/')
+        self.assertFalse(self.cluster.writes)
+
+    def test_vm_partitions_without_exactly_one_root_stay_ambiguous(self):
+        self.vm()
+        items = self.cluster.fs['items']
+        for mounts in (('/boot', '/boot/efi'), ('/', '/')):
+            with self.subTest(mounts=mounts):
+                items[:] = [dict(items[0], diskName=name, mountPoint=mount, usedBytes=900)
+                            for name, mount in zip(('vda1', 'vda2'), mounts)]
+                self.assertEqual(self.cycle()[0]['outcome'], 'unknown')
+        self.assertFalse(self.cluster.writes)
 
     def test_vm_missing_agent_or_mapping_does_not_expand(self):
         self.vm()

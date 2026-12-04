@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import math
 import os
 import re
 import smtplib
@@ -245,6 +246,12 @@ def _nonnegative_integer(value: object, field: str) -> int:
     return value
 
 
+def _trending_score(value: object) -> int | float:
+    if type(value) not in (int, float) or value < 0 or (isinstance(value, float) and not math.isfinite(value)):
+        raise ValueError("Hugging Face returned an invalid trending score")
+    return value
+
+
 def _optional_text(value: object, field: str, maximum: int = 128) -> str:
     if value is None:
         return ""
@@ -297,7 +304,7 @@ def normalize_models(payload: object, limit: int = 10) -> list[dict[str, object]
                 "id": model_id,
                 "url": _model_url(model_id),
                 "parameters": parameters,
-                "trendingScore": _nonnegative_integer(raw.get("trendingScore"), "trending score"),
+                "trendingScore": _trending_score(raw.get("trendingScore")),
                 "downloads": _nonnegative_integer(raw.get("downloads"), "download count"),
                 "likes": _nonnegative_integer(raw.get("likes"), "like count"),
                 "createdAt": _optional_text(raw.get("createdAt"), "creation timestamp", 64),
@@ -439,7 +446,7 @@ def build_email(
             [
                 "Opening a link never deploys a model. Deployment starts only after you sign in",
                 "to Hermes and press the approval button; Hermes then runs its existing guarded",
-                "openshift-llm-deploy workflow and asks for final confirmation before apply.",
+                "llm-deploy workflow and asks for final confirmation before apply.",
                 "",
             ]
         )
@@ -447,7 +454,7 @@ def build_email(
         plain_lines.extend(
             [
                 "This deployment has no WebUI approval surface. Ask Hermes through its API or",
-                "terminal to run the guarded openshift-llm-deploy workflow for a listed model.",
+                "terminal to run the guarded llm-deploy workflow for a listed model.",
                 "",
             ]
         )

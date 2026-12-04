@@ -1,4 +1,4 @@
-{{- if and .Values.global.sre.openshiftLlmDeploy.enabled .Values.global.sre.openshiftLlmDeploy.metrics.enabled .Values.deployer.platform.openshift.enabled (not .Values.global.sre.openshiftLlmDeploy.metrics.caConfigMapRef.name) }}
+{{- if and .Values.global.sre.llmDeploy.enabled .Values.global.sre.llmDeploy.metrics.enabled .Values.deployer.platform.openshift.enabled (not .Values.global.sre.llmDeploy.metrics.caConfigMapRef.name) }}
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 apiVersion: v1

@@ -18,7 +18,7 @@ global:
       # and the ordered ConfigMap chunk names (files/sre-skills.parts.json).
       # scripts/build-sre-skills-bundle.py rewrites both; rendering fails when
       # they disagree with the committed files.
-      sha256: 5251a36f5c6cb526a4244dbe447233253862d4d0df3fc3dc3381d3dd64b1d7ee
+      sha256: e9d7144bbeda8b2a1d4a8e3293ee4270a42406c0220f48674fc002022640efd1
       parts:
         - sre-skills.part-000
     # Immutable multi-architecture Python image for the API proxies and the
@@ -80,7 +80,7 @@ global:
       # Admit only Agent Sandbox Pods to the proxy ports. The bearer token
       # remains the authorization boundary after this network admission.
       enabled: true
-    openshiftLlmDeploy:
+    llmDeploy:
       enabled: false
       # Empty uses the Helm release namespace. Set an explicit namespace only
       # when Helm is authorized to create the model-runner ServiceAccount there.

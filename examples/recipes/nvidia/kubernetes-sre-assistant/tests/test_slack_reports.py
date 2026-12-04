@@ -88,6 +88,15 @@ class SlackFormatTest(unittest.TestCase):
         self.now = datetime(2026, 10, 16, 16, 30, tzinfo=timezone.utc)
         self.config = {'timeZone': 'America/Los_Angeles'}
 
+    def test_trending_score_accepts_fractional_and_rejects_invalid(self):
+        module = load('model_discovery_trending', ROOT / 'files/reports/model_discovery.py')
+        for good in (0, 57, 12.5, 0.0):
+            with self.subTest(value=good):
+                self.assertEqual(module._trending_score(good), good)
+        for bad in (-1, -0.1, float('nan'), float('inf'), True, '5', None, [1]):
+            with self.subTest(value=bad), self.assertRaises(ValueError):
+                module._trending_score(bad)
+
     def test_hf_links_metadata_and_no_email_instructions(self):
         models = [dict(id='nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16',
                        rank=i, parameters=120_000_000_000, trendingScore=57,
@@ -101,6 +110,20 @@ class SlackFormatTest(unittest.TestCase):
         self.assertNotIn('WebUI', text)
         self.assertNotIn('|', text)
         self.assertLessEqual(len(text), 3500)
+
+    def test_fractional_hf_score_reaches_slack(self):
+        discovery = load('sre_report_discovery', ROOT / 'files/reports/model_discovery.py')
+        payload = [{
+            'id': 'publisher/model', 'safetensors': {'total': 12_000_000_000},
+            'trendingScore': 188.5, 'downloads': 20, 'likes': 3,
+        }]
+        with (patch.dict(os.environ), patch.object(discovery, 'fetch_models', return_value=payload),
+              patch.object(self.module.reports, '_model_discovery_module', return_value=discovery)):
+            summary, _, view = self.module.generate(
+                'hf', self.now, dict(self.config, topN=1), with_presentation=True,
+            )
+        self.assertIn('trending 188.5', summary)
+        self.assertEqual(view['blocks'][0]['rows'][0][3], '188.5')
 
     def snapshot(self, status='ok') -> dict[str, Any]:
         return dict(collector_status=status, metadata={}, sections={
