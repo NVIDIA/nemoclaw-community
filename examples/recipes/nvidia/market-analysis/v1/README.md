@@ -10,7 +10,7 @@ This setup uses a CPU sandbox and needs no classic installation or NemoClaw sour
 ## Prerequisites
 
 - The official native [NemoClaw Agent Configs v0.1.0 bundle](https://github.com/NVIDIA/NemoClaw/releases/tag/v0.1.0), installed using its release instructions. Check `nemoclaw --version` reports `0.1.0`.
-- A running Linux Docker engine with image repository digests, Bash, jq, uuidgen, and shasum. Verified on Linux AMD64 with Docker 29.1.3. The build selects Python paths for AMD64 or ARM64; ARM64 is not qualified by this run.
+- A running Linux Docker engine with image repository digests, Bash, jq, uuidgen, and shasum. Verified on Linux AMD64 with Docker 29.1.3 and with the macOS ARM64 client against a Linux ARM64 Docker Desktop engine (29.8.2).
 - An NVIDIA Endpoints key with access to the configured Nemotron and Kumo models.
 - Build-time access to GHCR, Python downloads, and PyPI. Runtime access is described below.
 
@@ -106,8 +106,10 @@ nemoclaw osh --state-dir ./market-analysis-run/state -- \
   'cd /sandbox/market-analysis && python3 utilities/accelerate.py run utilities/q2_leaders.py'
 ```
 
-Verified on the published v0.1.0 Linux AMD64 bundle: Q1–Q4, eleven offline assertions, hosted Kumo and retrieval, an agent Q2 request, native export, unchanged plan/apply, and gateway restart recovery.
-The computed figures and hosted results matched the existing recipe's helper outputs.
+Verified from fresh builds and generated configurations with the published v0.1.0 bundles: plan/apply, eleven offline assertions, hosted Kumo and fresh embedding/reranking calls, native export, unchanged plan/apply, gateway restart recovery, destroy preview, destroy, and a no-change repeated destroy.
+The AMD64 agent answered all six questions; the ARM64 agent answered question 2. Reported figures were checked against helper output, including all 27 peer pairs, ten PageRank entries, and twelve model probabilities on AMD64.
+Question 6 included the retrieved filing deadline and the helper's review-first reasons. Question 1 correctly reported Auto Ontology as unavailable.
+The caller-managed skill volume survived teardown and pre-existing deployments remained running. These runs do not establish repeated-answer accuracy; the agent can reformat Markdown even when the figures and PQL are correct.
 After a gateway restart, inspect plan and apply again to restore an inactive agent runtime, then refresh `apply.json` before using its runtime ID.
 If Fabric reports `session_recovery_required`, inspect the interrupted request and follow its recovery protocol; do not acknowledge an unknown request automatically.
 
@@ -138,6 +140,8 @@ nemoclaw export --state-dir ./market-analysis-run/state > ./market-analysis-run/
 To remove this deployment's owned workloads, review its identity and run:
 
 ```sh
+nemoclaw plan --destroy --state-dir ./market-analysis-run/state
+# Review the deletion plan, then remove this deployment.
 nemoclaw destroy --state-dir ./market-analysis-run/state
 unset NVIDIA_API_KEY
 ```
