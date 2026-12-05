@@ -5,7 +5,7 @@
 | Description | Helps market analysts review a synthetic equity market, covering what the tables hold, who led and lagged, which sessions were unusual, who moves together, what a model expects next, and what SEC disclosure rules require, and ending in a short list of issuers to take forward for human review. |
 | Industry | 💳 Financial Services |
 | Requirements | Docker · NemoClaw · NVIDIA Endpoints API key · PyPI reachable at install time · optional GPU stage: an NVIDIA GPU with a working CDI setup and about 5 GB more · optional Auto Ontology deployment you run yourself |
-| NemoClaw | Unpinned |
+| NemoClaw | v0.1.0 |
 | Harness | OpenClaw Unpinned |
 | OpenShell | Unpinned |
 
@@ -62,14 +62,32 @@ A component that is unavailable is reported as **blocked** with a reason and not
 | You will get | An agent that answers the six analysis questions below from the bundled synthetic data, quoting the command or script behind each number and the passage behind each rule. |
 | Runs on | A host that runs NemoClaw with Docker. The optional GPU stage also needs an NVIDIA GPU. |
 | Requires | NemoClaw, OpenShell, Docker, an NVIDIA Endpoints (build.nvidia.com) API key, and PyPI reachable at install time. |
-| Verified on | NemoClaw on one Linux host, CPU-only sandboxes, OpenClaw and Hermes harnesses, one run each, partly; see [Verification](#verification). |
+| Verified on | Agent Configs v0.1.0, Linux AMD64 and macOS ARM64 with a Linux Docker engine, CPU/OpenClaw; see the [Agent Configs guide](v1/README.md). Classic OpenClaw/Hermes results remain in [Verification](#verification). |
 | Evidence level | integration |
 | Support and maturity | Best-effort community support; see [SUPPORT.md](../../../../SUPPORT.md). Under development. |
-| External access, data, and actions | Python in the sandbox may POST to build.nvidia.com on three paths: embeddings and rerank (the rule text and your question) and Kumo, **which receives the issuer, price and news tables**. With Auto Ontology, three paths on `host.openshell.internal:<port>`; that deployment then sends the schema and question to its own hosted models, outside the sandbox policy. The install reaches PyPI temporarily to build Python environments and creates a second OpenShell provider from your key. No write actions. All market data is synthetic. |
+| External access, data, and actions | Agent Configs uses the API grants described in the [network-access section](v1/README.md#network-access-and-limits), including advertised Node/Python executables. In the classic setup, Python in the sandbox may POST to build.nvidia.com on three paths: embeddings and rerank (the rule text and your question) and Kumo, **which receives the issuer, price and news tables**. With Auto Ontology, three paths on `host.openshell.internal:<port>`; that deployment then sends the schema and question to its own hosted models, outside the sandbox policy. The install reaches PyPI temporarily to build Python environments and creates a second OpenShell provider from your key. No write actions. All market data is synthetic. |
 | Start here | [Quickstart](#quickstart) |
-| Confirm success | [Verification](#verification) |
+| Confirm success | [Agent Configs verification](v1/README.md#verify); [classic verification](#verification) |
 
 ## Quickstart
+
+Use [NemoClaw Agent Configs (v1)](v1/README.md) for a fresh CPU/OpenClaw deployment.
+Install the published v0.1.0 native bundle and Docker, then run from this recipe directory:
+
+```bash
+bash v1/build.sh
+bash v1/prepare.sh ./market-analysis-run
+# Supply NVIDIA_API_KEY through your shell or a protected environment facility.
+nemoclaw plan --state-dir ./market-analysis-run/state ./market-analysis-run/deployment.yaml
+nemoclaw apply --state-dir ./market-analysis-run/state ./market-analysis-run/deployment.yaml
+```
+
+The [Agent Configs guide](v1/README.md) includes prerequisites, credential setup, an agent request,
+verification, and cleanup. It runs directly on the published bundle and needs no classic sandbox or core patches.
+Its API grants differ from the classic policy; review the guide's network-access section.
+The classic scripts, Hermes, GPU, and Auto Ontology instructions below describe the existing classic setup.
+
+## Classic Quickstart
 
 The only credential is your NVIDIA Endpoints key. NemoClaw stores it through OpenShell provider plumbing and does
 not write it into the sandbox.
