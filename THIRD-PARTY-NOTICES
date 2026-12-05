@@ -47,6 +47,16 @@ Image: postgres:16
 License: PostgreSQL License and Debian component licenses
 URL: https://hub.docker.com/_/postgres
 
+Image: ghcr.io/nvidia/nemoclaw/v1/openclaw
+License: See the image source and included notices
+URL: https://github.com/NVIDIA/NemoClaw
+Notes: Agent Configs market-analysis CPU image, pinned by digest in v1/Dockerfile.
+
+Image: ghcr.io/astral-sh/uv:0.13.10
+License: Apache-2.0 OR MIT
+URL: https://github.com/astral-sh/uv
+Notes: Pinned build stage in the market-analysis Agent Configs image. uv installs CPython 3.12.14 and the recipe requirements at build time.
+
 Image: ghcr.io/astral-sh/uv:latest
 License: Apache-2.0 OR MIT
 URL: https://github.com/astral-sh/uv
