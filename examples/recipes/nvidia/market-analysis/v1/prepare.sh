@@ -13,7 +13,13 @@ if ! [[ "$port" =~ ^[0-9]+$ ]] || (( 10#$port < 1024 || 10#$port > 65535 )); the
   echo 'MA_GATEWAY_PORT must be an integer from 1024 to 65535.' >&2
   exit 1
 fi
-image=$(docker image inspect market-analysis-v1:trial --format '{{index .RepoDigests 0}}')
+gpu=${MA_GPU:-0}
+case "$gpu" in
+  0) image_tag=market-analysis-v1:trial ;;
+  1) image_tag=market-analysis-v1:gpu ;;
+  *) echo 'MA_GPU must be 0 or 1.' >&2; exit 1 ;;
+esac
+image=$(docker image inspect "$image_tag" --format '{{index .RepoDigests 0}}')
 [[ "$image" == *@sha256:* ]] || { echo 'Build the image with v1/build.sh on a Docker engine with repository digests.' >&2; exit 1; }
 mkdir "$trial"
 trial=$(cd "$trial" && pwd)
@@ -23,7 +29,7 @@ volume=$workspace-market-analysis
 engine=${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}
 # JSON is accepted by NemoClaw's YAML parser. No credential values enter it.
 jq -n --arg uid "$uid" --arg image "$image" --arg engine "$engine" \
-  --argjson port "$port" --arg cidr "$cidr" --arg volume "$volume" '
+  --argjson port "$port" --arg cidr "$cidr" --arg volume "$volume" --argjson gpu "$gpu" '
 {
   apiVersion: "nemoclaw.nvidia.com/v1alpha1", kind: "NemoClawConfig",
   metadata: {name: "akf-market-analysis", uid: $uid},
@@ -39,14 +45,14 @@ jq -n --arg uid "$uid" --arg image "$image" --arg engine "$engine" \
         "https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-rerank-8b/reranking",
         "https://ai.api.nvidia.com/v1/structured-data/nvidia/kumo-relational/predictions"],
         credential: {env: "NVIDIA_API_KEY"}, sandboxEnv: "NVIDIA_AI_API_KEY"}},
-    sandboxes: {assistant: {
+    sandboxes: {assistant: ({
       image: {ref: $image}, harness: {kind: "nvidia.fabric.openclaw"},
       driverConfig: {docker: {mounts: [{type: "volume", source: $volume,
         target: "/sandbox/market-analysis", read_only: false}]}},
       agent: {name: "main", skills: {directories: [{skill: "/sandbox/market-analysis"}], duplicates: "reject"},
         integrationRefs: ["embeddings", "ai-api"],
         inference: {routes: [{name: "primary", providerRef: "nvidia",
-          overrides: {model: "nvidia/nemotron-3.5-lightning-30b-a3b"}}]}}}}
+          overrides: {model: "nvidia/nemotron-3.5-lightning-30b-a3b"}}]}}} + (if $gpu == 1 then {gpus: 1} else {} end))}
   }
 }' > "$trial/deployment.yaml"
 jq -n --arg uid "$uid" --arg workspace "$workspace" --arg volume "$volume" \

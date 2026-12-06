@@ -5,7 +5,7 @@
 
 Run the Agent Knowledge Foundation market-analysis recipe directly with the published NemoClaw Agent Configs v0.1.0 bundle.
 An OpenClaw agent analyzes the bundled synthetic market, calls Kumo, and retrieves SEC rule passages with Nemotron embeddings and reranking.
-This setup uses a CPU sandbox and needs no classic installation or NemoClaw source patches.
+The default setup uses a CPU sandbox and needs no classic installation or NemoClaw source patches. An optional GPU variant is described below.
 
 ## Prerequisites
 
@@ -85,6 +85,34 @@ The same skill covers all six [analysis questions](../README.md#the-six-question
 Check the invocation's outer and inner `status` values and inspect the answer against the helper output.
 Agent prose can contain errors even when its invocation succeeds.
 
+## Optional GPU Variant on DGX Spark
+
+Use this variant on a Linux ARM64 host with a working NVIDIA Container Toolkit/CDI setup, a GB10-compatible driver, and enough disk space for the CUDA-X wheels. The build keeps Fabric on its release interpreter, keeps the CPU/Kumo environment on Python 3.12.14, and adds a separate `/opt/cuda-x-venv` for cuDF, cuML, and nx-cugraph. The image catalog advertises the resolved GPU interpreter and `CUDA_X_VENV`. The CUDA 13 packages are taken from the checked-in `requirements-gpu.txt`; review their transitive licenses before distributing the image.
+
+Build and prepare a fresh deployment using a free port and nonoverlapping private subnet:
+
+```sh
+MA_GPU=1 bash v1/build.sh
+MA_GPU=1 MA_GATEWAY_PORT=18120 MA_NETWORK_CIDR=10.225.0.0/24 \
+  bash v1/prepare.sh ./market-analysis-run-spark-gpu
+```
+
+`MA_GPU=1` selects the separate `market-analysis-v1:gpu` image and requests one GPU for sandbox `assistant`. Keep `MA_GPU` consistent between build and prepare. The deployment keeps the same volume mount and credential references as the CPU variant. Run plan/apply and the offline and hosted checks with this directory as shown above. A GPU deployment has its own identity, volume, and state.
+
+Check the GPU stack inside the sandbox, then compare explicit GPU and CPU runs of the same helper:
+
+```sh
+RUN=./market-analysis-run-spark-gpu
+nemoclaw osh --state-dir "$RUN/state" -- sandbox exec -n assistant --no-tty -- \
+  /bin/sh -c 'cd /sandbox/market-analysis && python3 utilities/accelerate.py status'
+nemoclaw osh --state-dir "$RUN/state" -- sandbox exec -n assistant --no-tty -- \
+  /bin/sh -c 'cd /sandbox/market-analysis && python3 utilities/accelerate.py run utilities/q2_leaders.py --engine gpu'
+nemoclaw osh --state-dir "$RUN/state" -- sandbox exec -n assistant --no-tty -- \
+  /bin/sh -c 'cd /sandbox/market-analysis && python3 utilities/accelerate.py run utilities/q2_leaders.py --engine cpu'
+```
+
+Check `gpu_usable`, compare the calculated numbers, and inspect backend diagnostics or a profiler for actual GPU dispatch. The `accelerate.py` engine receipt only proves that CUDA-X was configured; it does not prove that individual operations ran on the GPU. Unsupported operations can fall back to the CPU. This variant still uses hosted inference, Kumo, and retrieval. Hermes and Auto Ontology require separate setup and qualification.
+
 ## Verify
 
 Run the eleven offline helper assertions, then exercise hosted Kumo and retrieval:
@@ -126,7 +154,7 @@ nemoclaw osh --state-dir ./market-analysis-run/state -- policy get assistant --f
 
 The API configuration declares embeddings on `integrate.api.nvidia.com` and the reranking/prediction paths on `ai.api.nvidia.com`.
 All market data is synthetic. Results are proposals for human review, never investment advice or trades.
-Auto Ontology, Hermes, and GPU/CUDA-X are not configured by this CPU setup; question 1 reports Auto Ontology as blocked.
+Auto Ontology and Hermes are not configured by this setup; question 1 reports Auto Ontology as blocked. GPU/CUDA-X is opt-in.
 The existing [classic instructions](../README.md#classic-quickstart) describe those optional integrations separately.
 
 ## Export and Cleanup

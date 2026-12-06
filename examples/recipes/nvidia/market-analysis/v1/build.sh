@@ -16,5 +16,14 @@ catalog=$(docker image inspect "$base" --format '{{index .Config.Labels "io.nemo
   jq -c --arg python "/opt/python/cpython-3.12.14-linux-$arch-gnu/bin/python3.12" \
     '.runtime.binaries["nvidia.fabric.openclaw"] += [$python] |
      .runtime.environment.ANALYSIS_VENV = "/opt/analysis-venv"')
-docker build --build-arg "FABRIC_CATALOG=$catalog" -t market-analysis-v1:trial \
+gpu=${MA_GPU:-0}
+case "$gpu" in
+  0) image=market-analysis-v1:trial ;;
+  1)
+    image=market-analysis-v1:gpu
+    catalog=$(jq -c '.runtime.environment.CUDA_X_VENV = "/opt/cuda-x-venv"' <<< "$catalog")
+    ;;
+  *) echo 'MA_GPU must be 0 or 1.' >&2; exit 1 ;;
+esac
+docker build --build-arg "FABRIC_CATALOG=$catalog" --build-arg "WITH_CUDA_X=$gpu" -t "$image" \
   -f "$recipe/v1/Dockerfile" "$recipe"

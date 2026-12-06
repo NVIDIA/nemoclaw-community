@@ -309,13 +309,13 @@ Package: cudf-cu13
 Version: 26.10.*
 License: Apache-2.0
 URL: https://github.com/rapidsai/cudf
-Notes: Optional GPU path of examples/recipes/nvidia/market-analysis, installed by the reader into a sandbox virtual environment. Not vendored. The CUDA libraries it depends on carry NVIDIA's own license terms.
+Notes: Optional GPU path of examples/recipes/nvidia/market-analysis, installed into the derived GPU image's virtual environment at build time. Not vendored. The CUDA libraries it depends on carry NVIDIA's own license terms.
 
 Package: cuml-cu13
 Version: 26.10.*
 License: Apache-2.0
 URL: https://github.com/rapidsai/cuml
-Notes: Optional GPU path of examples/recipes/nvidia/market-analysis, installed by the reader. Not vendored.
+Notes: Optional GPU path of examples/recipes/nvidia/market-analysis, installed into the derived GPU image at build time. Not vendored.
 
 Package: data-designer
 License: Apache-2.0
@@ -404,7 +404,7 @@ Package: nx-cugraph-cu13
 Version: 26.10.*
 License: Apache-2.0
 URL: https://github.com/rapidsai/nx-cugraph
-Notes: Optional GPU path of examples/recipes/nvidia/market-analysis, installed by the reader. Not vendored.
+Notes: Optional GPU path of examples/recipes/nvidia/market-analysis, installed into the derived GPU image at build time. Not vendored.
 
 Package: openai
 License: Apache-2.0
