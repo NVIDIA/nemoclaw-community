@@ -24,6 +24,20 @@ class ProtectedAdvancedTest(unittest.TestCase):
     def allowed(self, path, method):
         return proxy.request_allowed(path, method, 'protected-advanced')
 
+    def test_self_access_review_is_not_an_authorization_mutation(self):
+        target = '/apis/authorization.k8s.io/v1/selfsubjectaccessreviews'
+        for policy in ('general', 'protected-advanced'):
+            with self.subTest(policy=policy):
+                self.assertTrue(proxy.request_allowed(target, 'POST', policy))
+                for path, method in [
+                    (target + '?watch=true', 'POST'),
+                    (target + '/status', 'POST'),
+                    ('/apis/authorization.k8s.io/v1/subjectaccessreviews', 'POST'),
+                    ('/apis/authorization.k8s.io/v1/namespaces/team-a/localsubjectaccessreviews', 'POST'),
+                    ('/apis/rbac.authorization.k8s.io/v1/namespaces/team-a/roles/admin', 'POST'),
+                ]:
+                    self.assertFalse(proxy.request_allowed(path, method, policy), (path, method))
+
     def test_named_application_lifecycle(self):
         base = '/apis/apps/v1/namespaces/team-a/deployments'
         for method, path in [('POST', base), ('PATCH', base+'/test'), ('PUT', base+'/test'), ('DELETE', base+'/test')]:
@@ -112,6 +126,11 @@ class ProtectedAdvancedTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         docs = [d for d in yaml.safe_load_all(r.stdout) if d]
         role = next(d for d in docs if d['kind']=='ClusterRole' and d['metadata']['name'].endswith('-sre'))
+        self_access = [rule for rule in role['rules'] if rule.get('apiGroups') == ['authorization.k8s.io']]
+        self.assertEqual(self_access, [{
+            'apiGroups': ['authorization.k8s.io'],
+            'resources': ['selfsubjectaccessreviews'], 'verbs': ['create'],
+        }])
         for rule in role['rules']:
             self.assertFalse(set(rule['verbs']) & {'*','deletecollection','escalate','bind','impersonate'})
             if set(rule['verbs']) - {'get','list','watch'}:

@@ -236,6 +236,11 @@ def request_allowed(target: str, method: str, policy: str) -> bool:
         )
     if policy not in {"general", "protected-advanced"}:
         return False
+    # SelfSubjectAccessReview is a read-only permission query even though the
+    # Kubernetes API uses POST. Allow only its canonical collection endpoint;
+    # all authorization/RBAC mutations and other review APIs remain denied.
+    if method == "POST" and target == "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews":
+        return True
     if policy == "protected-advanced" and method != "GET":
         return bool(parsed and application_write_allowed(parsed, method))
     if method not in {"GET", "POST", "PUT", "PATCH"}:

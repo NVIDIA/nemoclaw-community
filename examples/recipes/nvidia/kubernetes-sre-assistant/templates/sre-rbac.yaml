@@ -25,6 +25,11 @@ rules:
   - apiGroups: ["*"]
     resources: ["*"]
     verbs: ["get", "list", "watch"]
+  # Non-mutating permission introspection used by `oc auth can-i`. This does
+  # not permit reviewing another user or changing authorization policy.
+  - apiGroups: ["authorization.k8s.io"]
+    resources: ["selfsubjectaccessreviews"]
+    verbs: ["create"]
   {{- if .Values.global.sre.llmDeploy.enabled }}
   - apiGroups: [""]
     resources: ["services/proxy"]

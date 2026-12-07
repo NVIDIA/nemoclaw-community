@@ -9,10 +9,12 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
+from typing import NoReturn
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
@@ -23,7 +25,7 @@ CLUSTER_STATUS = HERMES_HOME / "skills/llm-deploy/scripts/cluster-status.sh"
 DEFAULT_MODEL_DISCOVERY = Path("/chart-bin/model-discovery.py")
 
 
-def fail(message: str) -> None:
+def fail(message: str) -> NoReturn:
     raise RuntimeError(message)
 
 
@@ -127,7 +129,9 @@ def _positive_integer(name: str, default: int, maximum: int) -> int:
 
 
 def _parameter_label(value: object) -> str:
-    return f"{int(value) / 1_000_000_000:.1f}B"
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError("parameter count must be numeric")
+    return f"{value / 1_000_000_000:.1f}B"
 
 
 def hugging_face_report(now: datetime, *, fetcher=None, persister=None) -> tuple[str, str]:
@@ -215,6 +219,37 @@ SECTION_HEADERS = {
 }
 
 
+def _normalize_model_record(row: list[str]) -> list[str]:
+    """Return Kind/Namespace/Status for every supported collector record."""
+    kind = row[0] if row else "UNKNOWN"
+    identity = row[1] if len(row) > 1 else "unknown"
+    details = row[2:]
+    if kind == "VLLM" and len(details) == 2:
+        match = re.fullmatch(r"ready=(\d+)/(\d+)", details[1])
+        readiness = "Unknown"
+        if match:
+            try:
+                ready, desired = (int(value, 10) for value in match.groups())
+            except ValueError:
+                pass
+            else:
+                readiness = str(desired > 0 and ready == desired)
+        return [kind, identity, f"Ready={readiness};{details[0]};{details[1]}"]
+    if kind == "DISCOVERED_GPU_MODEL" and len(details) == 3:
+        # Pod phase is not container/model readiness. Preserve the candidate,
+        # but never turn Running alone into a healthy model claim.
+        phase = details[2].removeprefix("phase=")
+        readiness = "Unknown" if phase == "Running" else "False"
+        return [kind, identity, f"Ready={readiness};" + ";".join(details)]
+    # Dynamo conditions already carry readiness. Put it first for every
+    # consumer; malformed/unknown records remain visible and unverified.
+    summary = ";".join(details) or "status-unverified"
+    conditions = summary.split(";")
+    ready = next((item for item in conditions if item.startswith("Ready=")), "Ready=Unknown")
+    remaining = [item for item in conditions if not item.startswith("Ready=")]
+    return [kind, identity, ";".join([ready, *remaining])]
+
+
 def _parse_collector_output(output: str) -> tuple[dict[str, str], dict[str, list[str]]]:
     metadata: dict[str, str] = {}
     sections: dict[str, list[str]] = {}
@@ -243,6 +278,8 @@ def _records(lines: list[str], fallback_headers: list[str] | None = None) -> tup
     if fallback_headers is not None:
         headers = fallback_headers
         data = rows
+        if fallback_headers == SECTION_HEADERS["DEPLOYED_MODELS"]:
+            data = [_normalize_model_record(row) for row in data]
     else:
         acronyms = {"CPU", "GPU", "ID", "URL"}
         headers = [
