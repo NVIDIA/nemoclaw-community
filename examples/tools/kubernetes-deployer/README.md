@@ -14,7 +14,7 @@
 | Harness | Hermes 0.19.0 |
 | OpenShell | 0.0.116 |
 | Reviewed | 2026-09-04 |
-| Upstream | https://github.com/NVIDIA/NemoClaw |
+| Upstream | <https://github.com/NVIDIA/NemoClaw> |
 
 A buildless Helm chart that runs the official NemoClaw-managed Hermes image
 through the official OpenShell gateway on Kubernetes or OpenShift. It is a

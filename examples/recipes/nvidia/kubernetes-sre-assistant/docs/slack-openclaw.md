@@ -237,7 +237,6 @@ External storage telemetry clients are not required by this recipe.
 Conversational guidance remains evidence-first and task-dependent. Do not copy
 another environment's target defaults or permissive bot-message settings.
 
-
 ## Optional requested remediation and scheduled reports
 
 Apply `values-slack-remediation.example.yaml` after the platform, Slack, OpenClaw,
@@ -311,7 +310,6 @@ collectors require the same reseed workflow; changing schedule configuration
 alone is reconciled on native gateway startup. Restore
 `deployer.lifecycle.seed.runOnUpgrade=false` after the acknowledged re-seed.
 
-
 ## Hugging Face report thread to deployment
 
 Reply to the bot's report with an exact model ID, for example:
@@ -340,7 +338,7 @@ The deployer prepares `openclaw.json` on every sandbox start and removes the
 recurring startup warnings that are within the chart's control:
 
 | Log line | Handling |
-|---|---|
+| --- | --- |
 | `typed hook "before_prompt_build" blocked ... allowConversationAccess` | Set for the first-party `nemoclaw` plugin only, and only when it is enabled. Its hook prepends a static runtime-context block and never reads the conversation. |
 | `remote model catalog refresh failed` (hourly) | `models.catalogRefresh.enabled=false`. The sandbox egress is deny-by-default and the model is configured explicitly, so each refresh was a blocked outbound attempt. |
 | `Removed retired agents.entries.*.default markers` | The retired marker is no longer written. |
