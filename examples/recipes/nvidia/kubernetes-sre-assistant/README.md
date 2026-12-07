@@ -227,8 +227,8 @@ without DELETE; it is not recommended for production.
 
 ### Model deployment skill
 
-`global.sre.llmDeploy.enabled=true` requires `broad-no-delete` and
-adds the `llm-deploy` skill, which deploys models with NVIDIA Dynamo
+`global.sre.llmDeploy.enabled=true` requires an acknowledged `broad-no-delete`
+or `protected-advanced` mode and adds the `llm-deploy` skill, which deploys models with NVIDIA Dynamo
 or plain vLLM using only operator-approved, digest-pinned images. The chart
 references an existing Hugging Face token Secret by name and key; neither Helm
 nor Hermes reads, copies, changes, or deletes that Secret, and the one-time
@@ -516,7 +516,7 @@ profile and pin the image digest before deployment.
 Do not let an agent edit planners, validators, runtime defaults, or approval
 hashes to make a blocked deployment pass.
 
-The two skill trees under `files/skills/` are packaged by
+The three skill trees under `files/skills/` are packaged by
 `scripts/build-sre-skills-bundle.py` into one deterministic archive with a
 manifest, split into ConfigMap chunks, and pinned by digest in `values.yaml`.
 The builder injects the same cluster-safety contract into every packaged
@@ -535,6 +535,18 @@ changes the Sandbox configuration identity, so an existing Sandbox must be
 retired first (see [Teardown](#teardown)) and the upgrade run with
 `deployer.lifecycle.seed.runOnUpgrade=true` and
 `deployer.lifecycle.seed.dangerousAcknowledgement=I_ACKNOWLEDGE_SANDBOX_STOPPED`.
+
+### Upgrade from `openshift-llm-deploy`
+
+Rename `global.sre.openshiftLlmDeploy` to `global.sre.llmDeploy` in site
+overlays before upgrading. Update custom tool integrations from
+`OPENSHIFT_LLM_*` to `LLM_*` and skill references to `llm-deploy`. The chart
+does not translate the old values key.
+
+Use the acknowledged stop, re-seed, and recreate lifecycle above to install the
+new bundle and remove the chart-owned legacy skill. Preserve retained volumes
+and user workspace content. Restore `deployer.lifecycle.seed.runOnUpgrade=false`
+after the upgrade. Model deployment still requires final plan confirmation.
 
 ## Verification
 
@@ -619,7 +631,7 @@ helm template test . -f values-kubernetes.yaml --api-versions agents.x-k8s.io/v1
 **Expected result:**
 
 ```text
-Ran 283 tests
+Ran 285 tests
 OK
 ```
 
@@ -769,16 +781,17 @@ upstream licenses, versions, immutable artifacts, and local modifications.
 See the [OpenShift validation results](docs/openclaw-validation.md) for tested
 runtime, tool execution, workspace retention, Slack delivery, and current limits.
 
-See [runtime selection and Slack onboarding](docs/slack-openclaw.md). Hermes remains the default; native Slack chat and outgoing alerts are independent opt-ins. Slack chat defaults to a GET-only proxy and read-only Kubernetes RBAC. The explicit
-`values-slack-remediation.example.yaml` overlay enables requested changes through
-the acknowledged no-delete API path and daily infrastructure/Hugging Face Slack
-reports. See the linked guide for the boundaries, RCA workflow, and delivery checks.
+See [runtime selection and Slack onboarding](docs/slack-openclaw.md). Hermes
+remains the default; native Slack chat and outgoing alerts are independent opt-ins.
+The base Slack overlay uses a GET-only proxy and read-only Kubernetes RBAC.
 
-
-The optional `values-slack-remediation.example.yaml` overlay enables protected
-advanced interactive access and the model-deploy skill. Authorized Slack users
-can request application workload changes and named deletions; core namespaces,
-cluster-scoped mutations/CRDs, Secret data, credential/RBAC operations, and PVC
-deletion remain blocked. See [Slack workflow and boundaries](docs/slack-openclaw.md#hugging-face-report-thread-to-deployment).
+The optional `values-slack-remediation.example.yaml` overlay enables acknowledged
+`protected-advanced` interactive access, the model-deploy skill, and daily
+infrastructure/Hugging Face Slack reports with explicitly selected OpenClaw.
+Authorized Slack users can request application workload changes and named
+deletions; protected namespaces, cluster-scoped mutations/CRDs, Secret data,
+credential/RBAC operations, and PVC deletion remain blocked. See
+[Slack workflow and boundaries](docs/slack-openclaw.md#hugging-face-report-thread-to-deployment)
+for the exact restrictions, root-cause analysis workflow, and delivery checks.
 Model plans still require approval after preflight. Autonomous autoheal has its
 own policy and remains observe/dry-run in this overlay.

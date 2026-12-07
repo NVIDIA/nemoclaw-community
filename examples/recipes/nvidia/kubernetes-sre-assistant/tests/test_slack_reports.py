@@ -213,5 +213,38 @@ class SlackFormatTest(unittest.TestCase):
         self.assertIn('full report', text)
 
 
+class ModelDiscoveryEmailTest(unittest.TestCase):
+    def setUp(self):
+        self.module = load('model_discovery_email', ROOT / 'files/reports/model_discovery.py')
+        models = self.module.normalize_models([{
+            'id': 'publisher/model', 'safetensors': {'total': 12_000_000_000},
+            'trendingScore': 188.5, 'downloads': 20, 'likes': 3,
+        }], limit=1)
+        self.report = self.module.build_report(models)
+        self.settings = dict(namespace='reports', report_configmap='discovery',
+                             webui_base_url='', smtp_host='smtp.example.org',
+                             smtp_port=25, email_to='reader@example.org')
+
+    def test_public_sender_and_fractional_score_in_both_email_formats(self):
+        config = self.module.DiscoveryConfig(email_from='reports@example.org', **self.settings)
+        self.assertTrue(config.email_enabled)
+        message = self.module.build_email(
+            self.report, sender=config.email_from,
+            recipient=config.email_recipients, webui_base_url='')
+        self.assertEqual(message['From'], 'reports@example.org')
+        self.assertTrue(message['Message-ID'].endswith('@example.org>'))
+        self.assertIn('188.5', message.get_body(preferencelist=('plain',)).get_content())
+        self.assertIn('>188.5</td>', message.get_body(preferencelist=('html',)).get_content())
+
+    def test_invalid_senders_remain_rejected(self):
+        for sender in ('not-an-address', 'bad@@example.org', 'a@example.org\r\nBcc: b@example.org'):
+            with self.subTest(sender=sender):
+                with self.assertRaises(ValueError):
+                    self.module.DiscoveryConfig(email_from=sender, **self.settings)
+                with self.assertRaises(ValueError):
+                    self.module.build_email(self.report, sender=sender,
+                                           recipient='reader@example.org', webui_base_url='')
+
+
 if __name__ == '__main__':
     unittest.main()

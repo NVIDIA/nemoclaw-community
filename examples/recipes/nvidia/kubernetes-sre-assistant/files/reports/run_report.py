@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Reuse the canary email collectors; native OpenClaw delivers stdout to Slack."""
+"""Collect SRE reports and deliver them through the native OpenClaw sender."""
 import argparse
 from datetime import datetime, timezone
 import json

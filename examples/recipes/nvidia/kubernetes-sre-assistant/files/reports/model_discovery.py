@@ -40,9 +40,6 @@ MODEL_ID_RE = re.compile(
 )
 DNS_LABEL_RE = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
 REPORT_ID_RE = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$")
-NVIDIA_SENDER_RE = re.compile(
-    r"^[^@\s\r\n]+@(?:nvidia|exchange\.nvidia)\.com$", re.IGNORECASE
-)
 EMAIL_ADDRESS_RE = re.compile(
     r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@"
     r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$"
@@ -193,8 +190,8 @@ class DiscoveryConfig:
             or not recipients
         ):
             raise ValueError("model discovery email configuration is partial")
-        elif not NVIDIA_SENDER_RE.fullmatch(email_from):
-            raise ValueError("email_from must be an NVIDIA email address")
+        elif not EMAIL_ADDRESS_RE.fullmatch(email_from):
+            raise ValueError("email_from must be a valid email address")
         if self.top_n < 1 or self.top_n > 25:
             raise ValueError("top_n must be between 1 and 25")
         if self.request_timeout_seconds < 1 or self.request_timeout_seconds > 120:
@@ -247,7 +244,9 @@ def _nonnegative_integer(value: object, field: str) -> int:
 
 
 def _trending_score(value: object) -> int | float:
-    if type(value) not in (int, float) or value < 0 or (isinstance(value, float) and not math.isfinite(value)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError("Hugging Face returned an invalid trending score")
+    if value < 0 or (isinstance(value, float) and not math.isfinite(value)):
         raise ValueError("Hugging Face returned an invalid trending score")
     return value
 
@@ -373,7 +372,7 @@ def approval_url(webui_base_url: str, report_id: str, model_id: str) -> str:
 
 
 def _parameter_label(value: object) -> str:
-    parameters = int(value)
+    parameters = _nonnegative_integer(value, "parameter count")
     return f"{parameters / 1_000_000_000:.1f}B"
 
 
@@ -384,8 +383,8 @@ def build_email(
     recipient: str | tuple[str, ...],
     webui_base_url: str,
 ) -> EmailMessage:
-    if not NVIDIA_SENDER_RE.fullmatch(sender):
-        raise ValueError("sender must be an NVIDIA email address")
+    if not EMAIL_ADDRESS_RE.fullmatch(sender):
+        raise ValueError("sender must be a valid email address")
     recipients = _normalize_recipients(recipient)
     if not recipients:
         raise ValueError("email recipient list is empty")
@@ -400,7 +399,7 @@ def build_email(
     message["To"] = ", ".join(recipients)
     message["Subject"] = f"Hermes daily Hugging Face model report - {generated_at[:10]}"
     message["Date"] = format_datetime(datetime.now(timezone.utc))
-    message["Message-ID"] = make_msgid(domain="nvidia.com")
+    message["Message-ID"] = make_msgid(domain=sender.rsplit("@", 1)[1])
     message["Auto-Submitted"] = "auto-generated"
     message["X-Auto-Response-Suppress"] = "All"
     message["Precedence"] = "bulk"
@@ -433,10 +432,10 @@ def build_email(
         )
         html_rows.append(
             "<tr>"
-            f'<td style="padding:8px;border-bottom:1px solid #d1d5db">{int(model["rank"])}</td>'
+            f'<td style="padding:8px;border-bottom:1px solid #d1d5db">{_nonnegative_integer(model["rank"], "rank")}</td>'
             f'<td style="padding:8px;border-bottom:1px solid #d1d5db"><a href="{html.escape(str(model["url"]), quote=True)}">{html.escape(model_id)}</a></td>'
             f'<td style="padding:8px;border-bottom:1px solid #d1d5db">{html.escape(_parameter_label(model["parameters"]))}</td>'
-            f'<td style="padding:8px;border-bottom:1px solid #d1d5db">{int(model["trendingScore"])}</td>'
+            f'<td style="padding:8px;border-bottom:1px solid #d1d5db">{html.escape(str(model["trendingScore"]))}</td>'
             f'<td style="padding:8px;border-bottom:1px solid #d1d5db">{html.escape(str(model["createdAt"] or "unknown"))}</td>'
             f'<td style="padding:8px;border-bottom:1px solid #d1d5db">{review_cell}</td>'
             "</tr>"
@@ -528,7 +527,10 @@ def _kubernetes_json_request(
         content = response.read(MAX_RESPONSE_BYTES + 1)
     if len(content) > MAX_RESPONSE_BYTES:
         raise RuntimeError("Kubernetes API response exceeded the size limit")
-    result = json.loads(content.decode("utf-8"))
+    try:
+        result = json.loads(content.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Kubernetes API returned invalid JSON") from exc
     if not isinstance(result, dict):
         raise RuntimeError("Kubernetes API returned an invalid object")
     return result
@@ -577,7 +579,9 @@ def persist_report(report: dict[str, object], config: DiscoveryConfig) -> None:
             )
             return
         except HTTPError as exc:
-            if exc.code != 409 or attempt:
+            if exc.code != 409:
+                raise
+            if attempt:
                 raise
     raise RuntimeError("could not update report ConfigMap")
 
@@ -620,11 +624,14 @@ def main() -> None:
     try:
         config = DiscoveryConfig.from_env()
         report = run(config)
+        models = report["models"]
+        if not isinstance(models, list):
+            raise ValueError("report models must be a list")
     except Exception as exc:
         raise SystemExit(f"model-discovery: {type(exc).__name__}: {exc}") from exc
     delivery = "sent configured email" if config.email_enabled else "email delivery disabled"
     print(
-        f'model-discovery: published {len(report["models"])} models in report '
+        f'model-discovery: published {len(models)} models in report '
         f'{report["reportId"]}; {delivery}',
         flush=True,
     )

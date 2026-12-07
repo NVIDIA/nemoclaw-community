@@ -190,7 +190,7 @@ The init container also mounts `/tools/hermes-chat` while its `/tools` volume
 is writable, preparing the nested mountpoint before the main container starts.
 This is required by containerd/runc on native Kubernetes. The main container
 keeps both `/tools` and the launcher read-only on Kubernetes and OpenShift;
-the fix does not relax APF, SCC, RBAC or root-filesystem restrictions.
+the fix does not relax OpenShell policy, SCC, RBAC or root-filesystem restrictions.
 
 ```bash
 helm upgrade --install nemoclaw-hermes . \

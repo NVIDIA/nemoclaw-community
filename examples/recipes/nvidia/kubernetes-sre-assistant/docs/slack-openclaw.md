@@ -270,15 +270,16 @@ would be destroyed. Routine answers do not acquire incident headings.
 
 `global.sre.reports` enables two native OpenClaw command jobs. They reuse the
 existing Hermes email infrastructure collector and Hugging Face model discovery
-code; no LLM rewrites the generated reports. Defaults match the canary's daily
+code; no LLM rewrites the generated reports. Defaults use a daily
 09:30 America/Los_Angeles infrastructure schedule (`schedule`); Hugging Face runs at
 09:35 (`huggingFaceSchedule`). These are separate cron start times, so delivery
 timing also depends on collection duration. Customize both when changing the
 reporting window. Slack uses concise lists and links rather than email tables. Slack destination must be in the allowed
 channel list. Model discovery remains advisory (12B+ base models with vLLM
 metadata); a listing does not prove runtime compatibility or deploy a model.
-Trending scores may be fractional and are preserved in the Slack report.
-Email delivery in the existing canary remains unchanged.
+Trending scores may be fractional and are preserved in Slack and HTML email
+reports. Autoheal email notifications remain separately configured; enabling
+these Slack report jobs does not enable email delivery.
 
 The infrastructure summary includes Ceph health and raw used/free capacity,
 PVC/PV binding phases, storage classes/default, and node DiskPressure. Raw Ceph
@@ -296,9 +297,9 @@ are retained beside it, while Slack output is bounded. Inspect `openclaw cron
 list --all --json` and `openclaw cron runs --id <id>` to verify scheduling and
 actual delivery; a configured job alone is not proof of Slack delivery.
 
-Collector source was reused from the local `openshell-hermes-sre-repair-20261013`
-chart's `scheduled-report.py`, `model-discovery.py`, and `cluster-status.sh`.
-Keep those collection/filtering behaviors aligned when refreshing the copies.
+The collectors are maintained in this recipe under `files/reports/`:
+`scheduled_report.py`, `model_discovery.py`, and `cluster-status.sh`. Update
+collection, filtering, formatting, and their regression tests together.
 
 When first adding reports to an existing release, use the retained-workspace
 sandbox stop/recreate lifecycle. While the sandbox is absent, set
@@ -307,7 +308,8 @@ sandbox stop/recreate lifecycle. While the sandbox is absent, set
 on the recreate upgrade to stage the new scripts. Do not acknowledge a stopped
 sandbox while it is still running. Subsequent upgrades that change report
 collectors require the same reseed workflow; changing schedule configuration
-alone is reconciled on native gateway startup.
+alone is reconciled on native gateway startup. Restore
+`deployer.lifecycle.seed.runOnUpgrade=false` after the acknowledged re-seed.
 
 
 ## Hugging Face report thread to deployment
@@ -343,9 +345,10 @@ recurring startup warnings that are within the chart's control:
 | `remote model catalog refresh failed` (hourly) | `models.catalogRefresh.enabled=false`. The sandbox egress is deny-by-default and the model is configured explicitly, so each refresh was a blocked outbound attempt. |
 | `Removed retired agents.entries.*.default markers` | The retired marker is no longer written. |
 
-Two lines remain and are not caused by the chart. `device.pair.approve ...
-UNAVAILABLE` and `closed before connect ... code=1008` at startup come from the
-managed image's own pairing watcher racing the gateway; the gateway still
-auto-approves the device, and the extra CLI scope request is deliberately not
-approved. `socket-mode WebSocket error` is the Slack SDK reconnecting after Slack
-rotates the connection; the bot keeps answering.
+The reviewed image also emitted `device.pair.approve ... UNAVAILABLE` and
+`closed before connect ... code=1008` during a startup pairing race. Its gateway
+subsequently approved the expected device; an additional CLI scope request was
+not approved. These observations do not make every pairing failure harmless.
+A `socket-mode WebSocket error` can accompany Slack connection rotation. Verify
+gateway readiness, native Slack connectivity, and an allowed-user reply before
+treating any of these messages as recovered.
