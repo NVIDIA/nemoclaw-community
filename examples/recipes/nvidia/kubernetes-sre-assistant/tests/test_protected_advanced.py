@@ -14,6 +14,8 @@ import yaml
 
 CHART = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('protected_proxy', CHART / 'files/scripts/api_proxy.py')
+if spec is None or spec.loader is None:
+    raise AssertionError('cannot load protected proxy')
 proxy = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(proxy)
 
@@ -33,7 +35,7 @@ class ProtectedAdvancedTest(unittest.TestCase):
 
     def test_core_namespaces_and_own_control_plane_are_protected(self):
         with patch.dict(os.environ, {'PROXY_PROTECTED_NAMESPACES': 'sre-bot'}):
-            for ns in ['default', 'kube-system', 'kube-public', 'openshift', 'openshift-etcd', 'openshift-monitoring', 'etcd', 'trustee-operator-system', 'sre-bot', '%6bube-system', '%256bube-system']:
+            for ns in ['default', 'kube-system', 'kube-public', 'openshift', 'openshift-etcd', 'openshift-monitoring', 'etcd', 'trustee', 'trustee-operator-system', 'sre-bot', '%6bube-system', '%256bube-system']:
                 for method in ['DELETE', 'PATCH', 'POST', 'PUT']:
                     with self.subTest(namespace=ns, method=method):
                         self.assertFalse(self.allowed(f'/api/v1/namespaces/{ns}/pods/test', method))

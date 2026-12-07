@@ -207,6 +207,8 @@ class SlackFormatTest(unittest.TestCase):
         self.assertNotIn('<@', text)
         self.assertNotIn('xoxb-', text)
         self.assertEqual(self.module.link('javascript:alert(1)', 'model'), 'model')
+        self.assertEqual(self.module.link('https://user:placeholder@example.invalid/model', 'model'), 'model')
+        self.assertEqual(self.module.link('https://:placeholder@example.invalid/model', 'model'), 'model')
         text = self.module.bounded(['intro', 'x' * 4000, 'end'])
         self.assertLessEqual(len(text), 3500)
         self.assertNotIn('xxx', text)

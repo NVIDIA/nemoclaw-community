@@ -3,7 +3,6 @@
 """Public downloads must work anonymously; authentication failures stay redacted."""
 import contextlib
 import io
-import json
 import os
 from pathlib import Path
 import runpy

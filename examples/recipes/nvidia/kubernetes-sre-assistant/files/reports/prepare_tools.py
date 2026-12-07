@@ -3,7 +3,6 @@
 """SRE-owned native tool configuration, mounted read-only by the recipe."""
 import os
 import re
-from pathlib import Path
 
 def private_write(path, data):
     if path.is_symlink():

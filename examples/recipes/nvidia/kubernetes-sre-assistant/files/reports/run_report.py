@@ -27,7 +27,8 @@ def clean(value):
 
 def link(url, label):
     parsed = urlsplit(str(url))
-    if parsed.scheme not in ('https', 'http') or not parsed.hostname or parsed.username:
+    if (parsed.scheme not in ('https', 'http') or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None):
         return clean(label)
     safe_url = quote(str(url), safe=':/?=&%#-_.~')
     return f'[{clean(label)}]({safe_url})'

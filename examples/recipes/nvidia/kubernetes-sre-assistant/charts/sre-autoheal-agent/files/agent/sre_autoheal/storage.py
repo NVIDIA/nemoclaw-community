@@ -46,16 +46,37 @@ DEFAULTS = {
 }
 
 
+def integer_value(value, message='invalid integer'):
+    try:
+        return int(value)
+    except (TypeError, ValueError) as error:
+        raise ValueError(message) from error
+
+
+def decimal_value(value, message='invalid decimal value'):
+    try:
+        return Decimal(str(value))
+    except (InvalidOperation, ValueError) as error:
+        raise ValueError(message) from error
+
+
+def float_value(value, message='invalid numeric value'):
+    try:
+        return float(value)
+    except (TypeError, ValueError) as error:
+        raise ValueError(message) from error
+
+
 def quantity_bytes(value):
     """Parse positive Kubernetes decimal/binary/exponent quantities exactly."""
     match = re.fullmatch(r'([+]?(?:\d+(?:\.\d*)?|\.\d+))([KMGTPE]i|[kKMGTPE]|[mun]|[eE][+-]?\d+)?', str(value))
     if not match:
         raise ValueError('invalid positive storage quantity')
-    number, suffix = Decimal(match[1]), match[2] or ''
+    number, suffix = decimal_value(match[1], 'invalid positive storage quantity'), match[2] or ''
     if suffix.endswith('i'):
         factor = Decimal(1024) ** ('KMGTPE'.index(suffix[0]) + 1)
     elif suffix.startswith(('e', 'E')) and len(suffix) > 1:
-        factor = Decimal(10) ** int(suffix[1:])
+        factor = Decimal(10) ** integer_value(suffix[1:], 'invalid storage exponent')
     else:
         factors = {'': 0, 'n': -9, 'u': -6, 'm': -3, 'k': 3, 'K': 3,
                    'M': 6, 'G': 9, 'T': 12, 'P': 15, 'E': 18}
@@ -63,15 +84,17 @@ def quantity_bytes(value):
     result = (number * factor).to_integral_value(rounding=ROUND_CEILING)
     if not result.is_finite() or result <= 0 or result > 2 ** 63 - 1:
         raise ValueError('storage quantity outside valid range')
-    return int(result)
+    return integer_value(result, 'storage quantity outside valid range')
 
 
 def growth_target(current, growth_percent=15, cap='2Ti'):
-    growth = Decimal(str(growth_percent))
+    growth = decimal_value(growth_percent, 'growth must be between 10 and 15 percent')
     if not growth.is_finite() or not 10 <= growth <= 15:
         raise ValueError('growth must be between 10 and 15 percent')
     old = quantity_bytes(current)
-    target = int((Decimal(old) * (1 + growth / 100) / MIB).to_integral_value(rounding=ROUND_CEILING))
+    target = integer_value(
+        (Decimal(old) * (1 + growth / 100) / MIB).to_integral_value(rounding=ROUND_CEILING),
+        'invalid expansion target')
     limit = min(quantity_bytes(cap), quantity_bytes('2Ti'))
     if target * MIB > limit or target * MIB <= old:
         raise ValueError('proposed expansion exceeds cap or is not growth')
@@ -86,7 +109,7 @@ def validate_samples(series):
         key = (labels.get('namespace'), labels.get('persistentvolumeclaim'))
         if not all(key):
             continue
-        value = float(row['value'][1])
+        value = float_value(row['value'][1], 'invalid PVC metric')
         if key in result or not math.isfinite(value) or value < 0:
             raise ValueError('duplicate or invalid PVC metric')
         result[key] = value
@@ -106,7 +129,7 @@ def group_samples(series):
         key = (labels.get('namespace'), labels.get('persistentvolumeclaim'))
         if not all(key):
             continue
-        value = float(row['value'][1])
+        value = float_value(row['value'][1], 'invalid PVC metric')
         source = frozenset((name, text) for name, text in labels.items() if name != '__name__')
         if source in result.setdefault(key, {}) or not math.isfinite(value) or value < 0:
             raise ValueError('duplicate or invalid PVC metric')
@@ -147,7 +170,7 @@ class PrometheusMetrics:
         self.cfg = config
         self.sources = {}
 
-    def query(self, expression):
+    def fetch_vector(self, expression):
         url = self.cfg.get('url', '').rstrip('/')
         parsed = urllib.parse.urlsplit(url)
         if (parsed.scheme not in ('http', 'https') or not parsed.hostname
@@ -164,11 +187,14 @@ class PrometheusMetrics:
         ctx = ssl.create_default_context(cafile=self.cfg.get('ca_file') or None)
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
         request = urllib.request.Request(url + '/api/v1/query?' + urllib.parse.urlencode({'query': expression}), headers=headers)
-        with opener.open(request, timeout=int(self.cfg.get('timeout_seconds', 15))) as response:
+        with opener.open(request, timeout=integer_value(self.cfg.get('timeout_seconds', 15), 'invalid metrics timeout')) as response:
             raw = response.read(2 * 1024 * 1024 + 1)
         if len(raw) > 2 * 1024 * 1024:
             raise ValueError('metrics response exceeds safety limit')
-        data = json.loads(raw)
+        try:
+            data = json.loads(raw)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise ValueError('metrics response is not valid JSON') from error
         if data.get('status') != 'success' or data.get('data', {}).get('resultType') != 'vector':
             raise ValueError('metrics response is not a successful vector')
         series = data['data']['result']
@@ -192,7 +218,7 @@ class PrometheusMetrics:
                        'timestamp(kubelet_volume_stats_used_bytes' + selector + ')',
                        'timestamp(kubelet_volume_stats_capacity_bytes' + selector + ')']
         self.sources = {}
-        used, capacity, used_time, capacity_time = [self.query(expression) for expression in expressions]
+        used, capacity, used_time, capacity_time = [self.fetch_vector(expression) for expression in expressions]
         keys = used.keys() & capacity.keys() & used_time.keys() & capacity_time.keys()
         for key in keys:
             if any(self.sources[expression][key] != self.sources[expressions[0]][key] for expression in expressions[1:]):
@@ -221,7 +247,7 @@ class StorageController:
     def _sample(self, sample):
         if not sample:
             raise ValueError('PVC utilization unavailable; no capacity decision is possible')
-        used, total, stamp = (float(sample[key]) for key in ('used', 'capacity', 'timestamp'))
+        used, total, stamp = (float_value(sample[key], 'invalid PVC sample') for key in ('used', 'capacity', 'timestamp'))
         age = self.clock() - stamp
         if (not all(math.isfinite(v) for v in (used, total, stamp)) or total <= 0
                 or used < 0 or used > total or age < -30
@@ -302,7 +328,8 @@ class StorageController:
         kind = storage_kind(storage_class, pvc)
         if spec.get('volumeMode', 'Filesystem') != 'Filesystem' or spec.get('accessModes') != ['ReadWriteOnce']:
             raise ManualRemediation('automatic profile supports Filesystem/RWO only; offline or RWX review required', kind)
-        if storage_class.get('allowVolumeExpansion') is not True:
+        allow_expansion = storage_class.get('allowVolumeExpansion')
+        if not isinstance(allow_expansion, bool) or not allow_expansion:
             raise ManualRemediation('StorageClass does not allow volume expansion', kind)
         if sc not in self.cfg['allowed_storage_classes']:
             raise ValueError('StorageClass is not explicitly approved for expansion')
@@ -484,7 +511,7 @@ class StorageController:
             return []
         if self.cfg['mode'] not in ('recommendation', 'automatic'):
             raise ValueError('storage mode must be recommendation or automatic')
-        if not 80 <= float(self.cfg['threshold_percent']) <= 90:
+        if not 80 <= float_value(self.cfg['threshold_percent'], 'invalid storage threshold') <= 90:
             raise ValueError('storage threshold must be between 80 and 90 percent')
         automatic = self.cfg['mode'] == 'automatic' and act and writes_allowed
         if self.policy:
