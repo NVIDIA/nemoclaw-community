@@ -74,26 +74,32 @@ def infra_summary(snapshot, now, config):
     storage = rows('STORAGE')
     ready_nodes = sum(n.get('Ready') == 'True' for n in nodes)
     def model_ready(model):
-        return any(part.startswith('Ready=True') for part in model.get('Status', '').split(';'))
-    ready_models = sum(model_ready(m) for m in models)
+        return reports._model_readiness(model.get('Status', ''))
+    direct_models = [m for m in models if m.get('Kind') in ('DYNAMO', 'VLLM')]
+    candidate_count = len(models) - len(direct_models)
+    ready_models = sum(1 for model in direct_models if model_ready(model))
     failed = snapshot['collector_status'] != 'ok' or snapshot.get('metadata', {}).get('STATUS_RESULT', 'ok') != 'ok'
     troubled = [p for p in workloads if p.get('Phase') not in ('Running', 'Succeeded')]
     state = reports.infrastructure_state(snapshot.get('metadata', {}), sections, snapshot['collector_status'])
     totals = {key: sum(reports._integer(n.get(key, '0')) for n in nodes)
               for key in ('GPU Allocatable', 'GPU Requested', 'GPU Free')}
-    marker = '✅' if state == 'CHECKS PASSED' else ':alert:'
+    marker = '✅' if state == 'CHECKS PASSED' else ':warning:' if state == 'STATUS UNVERIFIED' else ':alert:'
     lines = [f'{marker} **Infrastructure · {state}**', timestamp(now, config),
-             f"GPU nodes: **{ready_nodes}/{len(nodes)} ready** · Model resources: **{ready_models}/{len(models)} ready**",
+             f"GPU nodes: **{ready_nodes}/{len(nodes)} ready** · Model resources: **{ready_models}/{len(direct_models)} ready** · Discovered candidates: **{candidate_count}**",
              f"GPUs: **{totals['GPU Requested']}/{totals['GPU Allocatable']} requested** · **{totals['GPU Free']} available**",
              'Available = allocatable minus requests; not GPU-memory telemetry. Readiness is not an inference test.', '']
     if failed:
         lines.append('⚠ Collection failed; counts may be incomplete. Ask for collector diagnostics.')
     issues = [f"• Node {clean(n.get('Node'))}: Ready={clean(n.get('Ready'))}" for n in nodes if n.get('Ready') != 'True']
-    issues += [f"• {clean(m.get('Namespace/Name'))}: {clean(m.get('Status'))}" for m in models if not model_ready(m)]
+    issues += [f"• {clean(m.get('Namespace/Name'))}: {clean(m.get('Status'))}" for m in models
+               if model_ready(m) is not None and not model_ready(m)]
     issues += [f"• {clean(p.get('Namespace'))}/{clean(p.get('Pod'))}: {clean(p.get('Phase'))}" for p in troubled]
     issues += [f"• {clean(c.get('Check'))}: {clean(c.get('Detail'))}" for c in rows('CLUSTER_CHECKS') if c.get('Status') != 'OK']
     if issues:
         lines += ['**Needs attention**', *issues, '']
+    unverified = [f"• {clean(m.get('Namespace/Name'))}: {clean(m.get('Status'))}" for m in models if model_ready(m) is None]
+    if unverified:
+        lines += ['**Readiness unverified**', *unverified, '']
     lines += ['**Cluster storage**']
     if not storage:
         lines.append('• Storage status unavailable in this collector output.')
@@ -107,7 +113,9 @@ def infra_summary(snapshot, now, config):
         lines.append(f"• {clean(name)}: **{clean(node.get('GPU Free', '?'))}/{clean(node.get('GPU Allocatable', '?'))} available** · {'ready' if node.get('Ready') == 'True' else 'not ready'}")
     lines += ['', '**Model resources**']
     for model in models:
-        lines.append(f"• {clean(model.get('Namespace/Name', '?'))} · {'ready' if model_ready(model) else 'needs attention'}")
+        readiness = model_ready(model)
+        label = 'ready' if readiness else 'readiness unverified' if readiness is None else 'needs attention'
+        lines.append(f"• {clean(model.get('Namespace/Name', '?'))} · {label}")
     routes = rows('MODEL_ROUTES')
     if routes:
         lines += ['', '**Model endpoints**', ' · '.join(link(r.get('URL', ''), r.get('Namespace/name', 'endpoint').split('/')[-1]) for r in routes)]
@@ -132,7 +140,10 @@ def presentation(mode, snapshot, summary):
         for node in nodes:
             rows.append([clean(node[ni['Node']]), '✅' if node[ni['Ready']] == 'True' else '🚨', f"{node[ni['GPU Free']]}/{node[ni['GPU Allocatable']]} GPUs available"])
         _, models = reports._records(snapshot['sections'].get('DEPLOYED_MODELS', []), reports.SECTION_HEADERS['DEPLOYED_MODELS'])
-        rows.extend([[clean(m[1]), '✅' if any(c.startswith('Ready=True') for c in m[2].split(';')) else '🚨', clean(m[2])[:300]] for m in models])
+        for model in models:
+            readiness = reports._model_readiness(model[2])
+            marker = '✅' if readiness else '⚠️' if readiness is None else '🚨'
+            rows.append([clean(model[1]), marker, clean(model[2])[:300]])
         note = 'Available GPUs = allocatable minus requests, not GPU-memory telemetry. Ceph values are raw capacity, not PVC filesystem free space. Status covers collected checks, not a model inference test.'
         caption = 'Infrastructure checks'
     blocks = []

@@ -118,6 +118,40 @@ class CollectorModelReportTest(unittest.TestCase):
         )
         self.assertIn('1/1 ready', text)
 
+    def test_model_details_cannot_override_vllm_replica_readiness(self):
+        metadata, sections = self.collect(ready_replicas=0)
+        sections['DEPLOYED_MODELS'] = [
+            'VLLM\tmodel-workloads/demo\tmodel=path;Ready=True\tready=0/1',
+        ]
+        snapshot = {'metadata': metadata, 'sections': sections, 'collector_status': 'ok'}
+        text = self.runner.infra_summary(
+            snapshot, datetime(2026, 10, 23, tzinfo=timezone.utc), {'timeZone': 'UTC'},
+        )
+        self.assertEqual(self.runner.reports._model_readiness(self.model_rows(sections)[0][2]), False)
+        self.assertEqual(self.runner.reports.infrastructure_state(metadata, sections, 'ok'), 'NEEDS ATTENTION')
+        self.assertIn('**Needs attention**', text)
+        self.assertNotIn('CHECKS PASSED', text)
+
+    def test_running_discovered_candidate_is_unverified_not_unhealthy(self):
+        metadata, sections = self.collect(ready_replicas=1)
+        sections['DEPLOYED_MODELS'].append(
+            'DISCOVERED_GPU_MODEL\tmodel-workloads/demo-abc\tmodel=publisher/model\tgpus=1\tphase=Running',
+        )
+        snapshot = {'metadata': metadata, 'sections': sections, 'collector_status': 'ok'}
+        text = self.runner.infra_summary(
+            snapshot, datetime(2026, 10, 23, tzinfo=timezone.utc), {'timeZone': 'UTC'},
+        )
+        self.assertEqual(self.runner.reports.infrastructure_state(metadata, sections, 'ok'), 'STATUS UNVERIFIED')
+        self.assertIn('Model resources: **1/1 ready** · Discovered candidates: **1**', text)
+        self.assertIn('**Readiness unverified**', text)
+        self.assertNotIn('**Needs attention**', text)
+        self.assertNotIn('NEEDS ATTENTION', text)
+
+    def test_non_running_discovered_candidate_requires_attention(self):
+        raw = 'DISCOVERED_GPU_MODEL\tmodels/pod\tmodel=publisher/model\tgpus=1\tphase=Pending'
+        status = self.runner.reports._normalize_model_record(raw.split('\t'))[2]
+        self.assertEqual(self.runner.reports._model_readiness(status), False)
+
     def test_dynamo_and_discovered_records_use_the_same_schema(self):
         raw = '\n'.join([
             'DEPLOYED_MODELS:',

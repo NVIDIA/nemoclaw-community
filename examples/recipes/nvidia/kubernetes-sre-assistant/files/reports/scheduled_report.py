@@ -250,6 +250,15 @@ def _normalize_model_record(row: list[str]) -> list[str]:
     return [kind, identity, ";".join([ready, *remaining])]
 
 
+def _model_readiness(status: str) -> bool | None:
+    """Read only the canonical leading field, never model-supplied details."""
+    leading = status.split(";", 1)[0]
+    match = re.fullmatch(r"Ready=(True|False|Unknown)(?::.*)?", leading)
+    if not match:
+        return None
+    return {"True": True, "False": False, "Unknown": None}[match.group(1)]
+
+
 def _parse_collector_output(output: str) -> tuple[dict[str, str], dict[str, list[str]]]:
     metadata: dict[str, str] = {}
     sections: dict[str, list[str]] = {}
@@ -335,10 +344,13 @@ def infrastructure_state(metadata, sections, collector_status):
     _, checks = _records(sections['CLUSTER_CHECKS'])
     if not nodes or not storage or not checks:
         return 'STATUS UNVERIFIED'
-    if any(row[1] != 'True' for row in nodes) or any(not any(c.startswith('Ready=True') for c in row[-1].split(';')) for row in models):
+    if any(row[1] != 'True' for row in nodes) or any(row[1] != 'OK' for row in storage + checks):
         return 'NEEDS ATTENTION'
-    if any(row[1] != 'OK' for row in storage + checks):
+    readiness = [_model_readiness(row[-1]) for row in models]
+    if False in readiness:
         return 'NEEDS ATTENTION'
+    if any(state is None for state in readiness):
+        return 'STATUS UNVERIFIED'
     return 'CHECKS PASSED'
 
 
@@ -377,9 +389,11 @@ def infra_report(now: datetime, *, snapshot=None) -> tuple[str, str]:
     _model_headers, model_rows = _records(
         sections.get("DEPLOYED_MODELS", []), SECTION_HEADERS["DEPLOYED_MODELS"]
     )
-    ready_models = sum(1 for row in model_rows if row[-1].startswith("Ready=True"))
+    direct_models = [row for row in model_rows if row[0] in {"DYNAMO", "VLLM"}]
+    candidate_count = len(model_rows) - len(direct_models)
+    ready_models = sum(1 for row in direct_models if _model_readiness(row[-1]))
     status = infrastructure_state(metadata, sections, collector_status)
-    marker = '✅' if status == 'CHECKS PASSED' else '🚨'
+    marker = '✅' if status == 'CHECKS PASSED' else '⚠️' if status == 'STATUS UNVERIFIED' else '🚨'
     subject = f"{marker} Infrastructure: {status}"
     highlights = [
         f"# {marker} Infrastructure status",
@@ -392,7 +406,8 @@ def infra_report(now: datetime, *, snapshot=None) -> tuple[str, str]:
         f"- Collector status: **{collector_status}**",
         f"- GPU nodes ready: **{ready_nodes}/{len(node_rows)}**",
         f"- GPU requests: **{requested}/{allocatable}**; free allocatable GPUs: **{free}**",
-        f"- Model deployments ready: **{ready_models}/{len(model_rows)}**",
+        f"- Model deployments ready: **{ready_models}/{len(direct_models)}**",
+        f"- Discovered model candidates: **{candidate_count}** (not direct deployment records)",
     ]
     capacity_note = metadata.get("GPU_CAPACITY_NOTE", "")
     if capacity_note:
