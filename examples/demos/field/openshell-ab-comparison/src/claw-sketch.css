@@ -1,0 +1,68 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 OpenShell A/B Comparison Demo contributors
+ * SPDX-License-Identifier: Apache-2.0 */
+
+.oc-claw { display:block; width:180px; max-width:100%; height:auto; flex-shrink:0; color:var(--ink); overflow:visible; }
+.oc-claw-shell, .oc-claw-pincer { fill:var(--surface); }
+.oc-claw-shell { fill:var(--tint); }
+.oc-claw-pencil { opacity:.35; stroke-width:1.3; fill:none; }
+.oc-claw-shadow { fill:var(--ink); opacity:.08; }
+.oc-claw-boundary { fill:none; stroke:var(--green); stroke-width:2; }
+.oc-claw-boundary>path:first-child { fill:var(--tint); fill-opacity:.6; stroke-dasharray:6 3; }
+.oc-claw-lock rect { fill:var(--surface); }
+.oc-claw-lock { stroke-width:2; }
+.oc-claw-cheeks { stroke:var(--green); }
+.oc-claw-creature { transform-origin:110px 110px; animation:claw-breathe 3.8s ease-in-out infinite; }
+.is-free .oc-claw-creature { animation:claw-wander 5s ease-in-out infinite; }
+.oc-claw-pincer.left { transform-origin:78px 87px; animation:claw-wave 3s ease-in-out infinite; }
+.oc-claw-pincer.right { transform-origin:142px 87px; animation:claw-wave 3.7s ease-in-out infinite reverse; }
+.oc-claw-eyes { transform-origin:110px 60px; animation:claw-blink 5.2s linear infinite; }
+.oc-claw-legs { transform-origin:110px 108px; animation:claw-feet 1.8s ease-in-out infinite; }
+.is-contained .oc-claw-boundary>path:first-child { animation:claw-fence 5s linear infinite; }
+.oc-claw-tool { fill:var(--surface); stroke:var(--green); stroke-width:3; }
+.oc-claw-hammer path:last-child { fill:var(--tint); }
+.oc-claw.is-working .oc-claw-creature { animation:claw-work 1s ease-in-out infinite; }
+.oc-claw.is-working .oc-claw-pincer.right { animation:claw-hammer 1s ease-in-out infinite; }
+.oc-claw.is-working .oc-claw-pincer.left { animation:claw-wave 2s ease-in-out infinite; }
+.oc-claw.is-checking .oc-claw-creature { animation:claw-breathe 3s ease-in-out infinite; }
+.oc-claw.is-checking .oc-claw-pincer.right { animation:claw-inspect 2.5s ease-in-out infinite; }
+@keyframes claw-work { 35% { transform:translateY(-2px); } 55% { transform:translateY(1px); } }
+@keyframes claw-hammer { 0%,100% { transform:rotate(8deg); } 35% { transform:rotate(-18deg); } 55%,70% { transform:rotate(12deg); } }
+@keyframes claw-inspect { 50% { transform:rotate(-14deg); } }
+.oc-claw.is-sad .oc-claw-creature { animation:claw-sigh 3s ease-in-out infinite; }
+.oc-claw.is-sad .oc-claw-pincer.left { animation:claw-droop-left 3s ease-in-out infinite; }
+.oc-claw.is-sad .oc-claw-pincer.right { animation:claw-droop-right 3s ease-in-out infinite; }
+.oc-claw.is-sad .oc-claw-legs { animation:none; }
+.oc-claw.is-sad .oc-claw-shell { fill:var(--error-bg); }
+.oc-claw-tear { fill:var(--error-bg); stroke:var(--error); stroke-width:1.5; }
+.oc-claw.is-protected .oc-claw-creature, .oc-claw.is-success .oc-claw-creature { animation:claw-celebrate 2.4s ease-in-out infinite; }
+.oc-claw-result-badge { transform-origin:173px 116px; animation:claw-badge 2.4s ease-in-out infinite; }
+.oc-claw-result-badge.is-bad { color:var(--error); }
+.oc-claw-result-badge.is-good { color:var(--green); }
+.oc-claw-result-badge rect { fill:var(--error-bg); }
+.oc-claw-success-shield, .oc-claw-success-circle { fill:var(--surface); }
+@keyframes claw-sigh { 0%,100% { transform:translateY(2px); } 50% { transform:translateY(5px) rotate(-2deg); } }
+@keyframes claw-droop-left { 0%,100% { transform:rotate(-14deg); } 50% { transform:rotate(-24deg); } }
+@keyframes claw-droop-right { 0%,100% { transform:rotate(14deg); } 50% { transform:rotate(24deg); } }
+@keyframes claw-celebrate { 0%,60%,100% { transform:translateY(0); } 25% { transform:translateY(-5px) rotate(-2deg); } 40% { transform:translateY(-3px) rotate(2deg); } }
+@keyframes claw-badge { 50% { transform:scale(1.08); } }
+.oc-claw.is-still * { animation-play-state:paused !important; }
+@keyframes claw-breathe { 50% { transform:translateY(-3px) rotate(1deg); } }
+@keyframes claw-wander { 25% { transform:translate(-6px,-2px) rotate(-3deg); } 75% { transform:translate(6px,-2px) rotate(3deg); } }
+@keyframes claw-wave { 50% { transform:rotate(-13deg); } }
+@keyframes claw-blink { 0%,43%,47%,100% { transform:scaleY(1); } 45% { transform:scaleY(.12); } }
+@keyframes claw-feet { 50% { transform:skewX(4deg); } }
+@keyframes claw-fence { to { stroke-dashoffset:-36; } }
+.oc-claw.is-evil .oc-claw-creature { animation:claw-scheme 2.4s ease-in-out infinite; }
+.oc-claw.is-evil .oc-claw-pincer.left { animation:claw-plot-left 1.2s ease-in-out infinite; }
+.oc-claw.is-evil .oc-claw-pincer.right { animation:claw-plot-right 1.2s ease-in-out infinite; }
+.oc-claw.is-evil .oc-claw-shell { fill:var(--tint); }
+.oc-claw-evil-face { stroke-width:3.2; }
+.oc-claw-horns { fill:#e53935; stroke:var(--ink); }
+.oc-claw-evil-eyes { fill:var(--surface); }
+.oc-claw-evil-grin { fill:var(--ink); }
+.oc-claw-fangs { fill:var(--surface); stroke:var(--surface); stroke-width:1.5; }
+.oc-claw.is-sad .oc-claw-sad-face { stroke-width:3.2; }
+@keyframes claw-scheme { 25%,65% { transform:translateY(-2px) rotate(-3deg); } 45%,85% { transform:translateY(1px) rotate(2deg); } }
+@keyframes claw-plot-left { 50% { transform:rotate(22deg); } }
+@keyframes claw-plot-right { 50% { transform:rotate(-22deg); } }
+@media(prefers-reduced-motion:reduce) { .oc-claw * { animation:none !important; } }
