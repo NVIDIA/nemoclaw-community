@@ -227,6 +227,7 @@ def test_q4():
     assert [r['asset_id'] for r in pr[:6]] == ['KOUN', 'STIO', 'VENS', 'NEMP', 'KASI', 'SHUI']
     for r, want in zip(pr[:6], (0.0409, 0.0388, 0.0358, 0.0350, 0.0332, 0.0330)):
         close(r['pagerank'], want)
+    assert [r['asset_id'] for r in pr[8:12]] == ['CERK', 'PEAX', 'CHEA', 'HARE']
 
 
 if __name__ == '__main__':

@@ -57,7 +57,9 @@ and your question to its own hosted models. Every issuer, price and headline is 
    `blocked`, report the ranking as blocked; do not present your own model as Kumo.
    Show the PQL, and wherever Auto Ontology is used show its SQL, copied from the tool's `trace_markdown` with nothing
    reworded; never write a PQL or SQL query yourself and present it as the tool's.
-10. **Auto Ontology is a proposal generator.** Its answer text can hide a wrong query. Read the `sql` it returns,
+10. **Auto Ontology is a proposal generator.** Its answer text can hide a wrong query. For a dated median close per sector,
+    `ontology_qa.py` checks every returned value against the bundled CSVs and exits `blocked` on a mismatch; this does not
+    certify other question types or repair the service's generated SQL. Read the `sql` it returns,
     check it answers the question as asked (tables, filters, the as-of date, the denominator, for example a
     sector median is the median across issuers of each issuer's 20-session return), and cross-check a figure
     that matters with a short script over `data/`. Quote the SQL and call the result an Auto Ontology answer,

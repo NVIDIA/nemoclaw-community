@@ -20,11 +20,16 @@ then asks it (POST /api/chat/completions, a Server-Sent Events stream) and print
 THE ANSWER IS A PROPOSAL, NOT A FACT. The generated SQL can be wrong in ways the answer text hides (a wrong denominator, a
 missing as-of date, a question it should have declined). Read the SQL and check it against the data before relying on it.
 A failed or unreachable call exits 1 with "blocked" and nothing is substituted.
+For a dated median close per sector, the tool also compares every returned value with the bundled CSVs and blocks a mismatch.
 """
 import argparse
 import ast
+import csv
 import json
+import math
 import os
+import re
+import statistics
 import sys
 import time
 import urllib.error
@@ -46,6 +51,7 @@ def base_url():
 DEFAULT_URL = 'http://host.openshell.internal:4000'
 BASE = base_url()
 ROW_LIMIT = 50
+DATA = Path(__file__).resolve().parents[1] / 'data'
 
 
 def request(method, path, body=None, timeout=None):
@@ -132,6 +138,48 @@ def summarize(events):
             'answered_with_sql': bool(sql) and rows is not None, 'sql_without_rows': bool(sql) and rows is None}
 
 
+def validate_median_close(question, summary):
+    words = question.lower()
+    if not all(re.search(r'\b' + word + r'\b', words) for word in ('median', 'close', 'sector')):
+        return None
+    dates = re.findall(r"(?:\bon\s+|\bas of\s+|\btrading_date\s*=\s*)['\"]?(\d{4}-\d{2}-\d{2})", words)
+    if len(dates) != 1:
+        return None
+    date = dates[0]
+    if not summary['answered_with_sql']:
+        return {'status': 'failed', 'reason': 'no SQL result rows to verify'}
+    if date not in summary['sql']:
+        return {'status': 'failed', 'reason': 'SQL does not contain the requested trading date'}
+    with (DATA / 'assets.csv').open(newline='') as source:
+        sectors = {row['asset_id']: row['sector'] for row in csv.DictReader(source)}
+    prices_by_sector = {}
+    with (DATA / 'daily_prices.csv').open(newline='') as source:
+        for row in csv.DictReader(source):
+            if row['trading_date'] == date and row['asset_id'] in sectors:
+                prices_by_sector.setdefault(sectors[row['asset_id']], []).append(float(row['close']))
+    if not prices_by_sector:
+        return {'status': 'failed', 'reason': f'no local prices for {date}; cannot verify the result'}
+    expected = {sector: statistics.median(prices) for sector, prices in prices_by_sector.items()}
+    observed = {}
+    for row in summary['rows']:
+        if not isinstance(row, dict) or 'sector' not in row or len(row) != 2:
+            return {'status': 'failed', 'reason': 'rows do not contain one sector and one median value each'}
+        sector = row['sector']
+        value = next(value for key, value in row.items() if key != 'sector')
+        if (not isinstance(sector, str) or sector in observed or isinstance(value, bool) or
+                not isinstance(value, (int, float)) or not math.isfinite(value)):
+            return {'status': 'failed', 'reason': 'duplicate sector or nonnumeric median value'}
+        observed[sector] = value
+    if expected.keys() != observed.keys():
+        return {'status': 'failed', 'reason': 'returned sectors differ from the local as-of population'}
+    rounded_to_four = bool(re.search(r'\bROUND\s*\(\s*AVG\s*\([^)]+\)\s*,\s*4\s*\)', summary['sql'], re.I))
+    tolerance = 5.1e-5 if rounded_to_four else 1e-5
+    for sector, value in expected.items():
+        if abs(observed[sector] - value) > tolerance:
+            return {'status': 'failed', 'reason': f'median mismatch for {sector}: ontology={observed[sector]}, local={value}'}
+    return {'status': 'passed', 'reason': f'per-sector close medians match local CSV rows on {date}'}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--question', required=True, help='a business question; state the as-of date in it')
@@ -143,10 +191,18 @@ def main():
         ap.exit(1, f'blocked: Auto Ontology answer not obtained ({type(exc).__name__}: {exc}); nothing was substituted. '
                    'Report the ontology answer as blocked.\n')
     summary = summarize(result['events'])
-    receipt = {'tool': 'auto_ontology', 'api_url': BASE, 'target_db': TARGET_DB, 'question': args.question, **result}
+    try:
+        validation = validate_median_close(args.question, summary)
+    except (OSError, ValueError) as exc:
+        validation = {'status': 'failed', 'reason': f'local median validation unavailable ({type(exc).__name__}: {exc})'}
+    receipt = {'tool': 'auto_ontology', 'api_url': BASE, 'target_db': TARGET_DB, 'question': args.question, **result,
+               'median_close_validation': validation}
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(receipt, indent=2) + '\n')
+    if validation and validation['status'] == 'failed':
+        ap.exit(1, f"blocked: Auto Ontology median-close result failed local validation ({validation['reason']}); "
+                   f"nothing was substituted. Full SQL and rows are in the receipt if --output was used.\n")
     rows = summary['rows']
     shown = {'tool': 'auto_ontology', 'target_db': TARGET_DB, 'question': args.question,
              'coverage': result['coverage'], 'sql': summary['sql'], 'answered_with_sql': summary['answered_with_sql'],
@@ -154,6 +210,8 @@ def main():
              'rows': None if rows is None else rows[:ROW_LIMIT],
              'response': summary['response'], 'events': len(result['events']),
              'check': 'Read the SQL and verify it against the data (for example with a short script over data/) before relying on it.'}
+    if validation:
+        shown['median_close_validation'] = validation
     if summary['sql_without_rows']:
         shown['trace_markdown'] = ('**Auto Ontology SQL** (database `%s`) was generated but no result rows came back, so it is not an '
                                    'answer:\n\n```sql\n%s\n```' % (TARGET_DB, summary['sql'].strip()))
