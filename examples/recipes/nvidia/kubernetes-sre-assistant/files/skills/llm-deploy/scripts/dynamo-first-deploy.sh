@@ -91,7 +91,7 @@ trap 'rm -rf "$workdir"' EXIT HUP INT TERM
 deadline=$(( $(date +%s) + timeout_seconds ))
 label="app.kubernetes.io/instance=$release"
 dynamo_service_account="${release}-k8s-service-discovery"
-model_runner_service_account=${OPENSHIFT_LLM_RUNNER_SERVICE_ACCOUNT:-}
+model_runner_service_account=${LLM_RUNNER_SERVICE_ACCOUNT:-}
 
 emit_phase() {
   printf '%s\n' "DEPLOYMENT_PHASE=$1" "DEPLOYMENT_RELEASE=$release" "DEPLOYMENT_NAMESPACE=$namespace"

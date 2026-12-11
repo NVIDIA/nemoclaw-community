@@ -12,22 +12,25 @@ shared release. Each template emits YAML for exactly one extension point.
 {{- define "sre-assistant.agentEnv" -}}
 {{- $sre := .Values.global.sre -}}
 KUBERNETES_SRE_ENDPOINT: {{ include "sre-assistant.proxyEndpoint" (dict "root" . "name" (include "sre-assistant.proxyName" .)) | quote }}
+SRE_ACCESS_MODE: {{ $sre.rbac.mode | quote }}
+SRE_REPORTS_CONFIG: {{ $sre.reports | toJson | quote }}
+SRE_STORAGE_DIAGNOSTICS_ENABLED: {{ $sre.storageDiagnostics.enabled | quote }}
 KUBECONFIG: /sandbox/.hermes/sre-kubeconfig
 SRE_KUBECONFIG: /sandbox/.hermes/sre-kubeconfig
-{{- if $sre.openshiftLlmDeploy.enabled }}
-OPENSHIFT_LLM_TARGET_NAMESPACE: {{ include "sre-assistant.modelDeployNamespace" . | quote }}
-OPENSHIFT_LLM_RUNNER_SERVICE_ACCOUNT: {{ include "sre-assistant.modelRunnerServiceAccountName" . | quote }}
-MONITORING_NAMESPACE: {{ $sre.openshiftLlmDeploy.metrics.namespace | quote }}
-MONITORING_SERVICE: {{ $sre.openshiftLlmDeploy.metrics.service | quote }}
-MONITORING_SERVICE_PORT: {{ $sre.openshiftLlmDeploy.metrics.port | quote }}
-MONITORING_ENABLED: {{ $sre.openshiftLlmDeploy.metrics.enabled | quote }}
-{{- if $sre.openshiftLlmDeploy.metrics.enabled }}
+{{- if $sre.llmDeploy.enabled }}
+LLM_TARGET_NAMESPACE: {{ include "sre-assistant.modelDeployNamespace" . | quote }}
+LLM_RUNNER_SERVICE_ACCOUNT: {{ include "sre-assistant.modelRunnerServiceAccountName" . | quote }}
+MONITORING_NAMESPACE: {{ $sre.llmDeploy.metrics.namespace | quote }}
+MONITORING_SERVICE: {{ $sre.llmDeploy.metrics.service | quote }}
+MONITORING_SERVICE_PORT: {{ $sre.llmDeploy.metrics.port | quote }}
+MONITORING_ENABLED: {{ $sre.llmDeploy.metrics.enabled | quote }}
+{{- if $sre.llmDeploy.metrics.enabled }}
 METRICS_KUBECONFIG: /sandbox/.hermes/metrics-kubeconfig
 {{- end }}
-{{- if $sre.openshiftLlmDeploy.deletion.enabled }}
-OPENSHIFT_LLM_DELETE_ENDPOINT: {{ include "sre-assistant.proxyEndpoint" (dict "root" . "name" (include "sre-assistant.modelDeleteProxyName" .)) | quote }}
-OPENSHIFT_LLM_DELETE_NAMESPACE: {{ $sre.openshiftLlmDeploy.deletion.namespace | quote }}
-OPENSHIFT_LLM_DELETE_ALLOWED_RESOURCES: {{ $sre.openshiftLlmDeploy.deletion.allowedResources | toJson | quote }}
+{{- if $sre.llmDeploy.deletion.enabled }}
+LLM_DELETE_ENDPOINT: {{ include "sre-assistant.proxyEndpoint" (dict "root" . "name" (include "sre-assistant.modelDeleteProxyName" .)) | quote }}
+LLM_DELETE_NAMESPACE: {{ $sre.llmDeploy.deletion.namespace | quote }}
+LLM_DELETE_ALLOWED_RESOURCES: {{ $sre.llmDeploy.deletion.allowedResources | toJson | quote }}
 MODEL_DELETE_KUBECONFIG: /sandbox/.hermes/model-delete-kubeconfig
 {{- end }}
 {{- end }}
@@ -36,28 +39,39 @@ MODEL_DELETE_KUBECONFIG: /sandbox/.hermes/model-delete-kubeconfig
 {{- /* agent.extraStateMounts: read-only subpaths the seed plugin populates. */ -}}
 {{- define "sre-assistant.extraStateMounts" -}}
 {{- $sre := .Values.global.sre -}}
-- mountPath: /sandbox/.hermes/skills/kubernetes-sre
+- mountPath: {{ ternary "/sandbox/.openclaw/workspace/skills/kubernetes-sre" "/sandbox/.hermes/skills/kubernetes-sre" (eq .Values.agent.runtime "openclaw") }}
   subPath: hermes/skills/kubernetes-sre
   readOnly: true
+{{- if $sre.storageDiagnostics.enabled }}
+- mountPath: {{ ternary "/sandbox/.openclaw/workspace/skills/kubernetes-storage" "/sandbox/.hermes/skills/kubernetes-storage" (eq .Values.agent.runtime "openclaw") }}
+  subPath: hermes/skills/kubernetes-storage
+  readOnly: true
+{{- end }}
 - mountPath: /sandbox/.hermes/.sre-proxy-token
   subPath: hermes/.sre-proxy-token
   readOnly: true
 - mountPath: /sandbox/.hermes/sre-kubeconfig
   subPath: hermes/sre-kubeconfig
   readOnly: true
+- mountPath: /sandbox/.sre-reports
+  subPath: hermes/reports-runtime
+  readOnly: true
+- mountPath: /sandbox/.agent-tool-config.py
+  subPath: hermes/reports-runtime/prepare_tools.py
+  readOnly: true
 - mountPath: /chart-bin
   subPath: hermes/bin
   readOnly: true
-{{- if $sre.openshiftLlmDeploy.enabled }}
-- mountPath: /sandbox/.hermes/skills/openshift-llm-deploy
-  subPath: hermes/skills/openshift-llm-deploy
+{{- if $sre.llmDeploy.enabled }}
+- mountPath: {{ ternary "/sandbox/.openclaw/workspace/skills/llm-deploy" "/sandbox/.hermes/skills/llm-deploy" (eq .Values.agent.runtime "openclaw") }}
+  subPath: hermes/skills/llm-deploy
   readOnly: true
-{{- if $sre.openshiftLlmDeploy.deletion.enabled }}
+{{- if $sre.llmDeploy.deletion.enabled }}
 - mountPath: /sandbox/.hermes/model-delete-kubeconfig
   subPath: hermes/model-delete-kubeconfig
   readOnly: true
 {{- end }}
-{{- if $sre.openshiftLlmDeploy.metrics.enabled }}
+{{- if $sre.llmDeploy.metrics.enabled }}
 - mountPath: /sandbox/.hermes/metrics-kubeconfig
   subPath: hermes/metrics-kubeconfig
   readOnly: true
@@ -80,10 +94,15 @@ kubernetes_sre:
       enforcement: enforce
       rules:
         - allow: { method: GET, path: "/**" }
+        {{- if ne $sre.rbac.mode "read-only" }}
         - allow: { method: PATCH, path: "/**" }
-        {{- if eq $sre.rbac.mode "broad-no-delete" }}
+        {{- end }}
+        {{- if has $sre.rbac.mode (list "broad-no-delete" "protected-advanced") }}
         - allow: { method: POST, path: "/**" }
         - allow: { method: PUT, path: "/**" }
+        {{- end }}
+        {{- if eq $sre.rbac.mode "protected-advanced" }}
+        - allow: { method: DELETE, path: "/**" }
         {{- end }}
   binaries:
     - { path: /usr/bin/curl }
@@ -92,9 +111,9 @@ kubernetes_sre:
     - { path: /opt/hermes/.venv/bin/python }
     - { path: /chart-bin/oc }
     - { path: /chart-bin/kubectl }
-{{- if $sre.openshiftLlmDeploy.deletion.enabled }}
-openshift_llm_delete:
-  name: openshift_llm_delete
+{{- if $sre.llmDeploy.deletion.enabled }}
+llm_delete:
+  name: llm_delete
   endpoints:
     - host: {{ include "sre-assistant.proxyHost" (dict "root" . "name" (include "sre-assistant.modelDeleteProxyName" .)) }}
       port: {{ int $sre.proxy.port }}
@@ -112,7 +131,7 @@ openshift_llm_delete:
     - { path: /chart-bin/oc }
     - { path: /chart-bin/kubectl }
 {{- end }}
-{{- if and $sre.openshiftLlmDeploy.enabled $sre.openshiftLlmDeploy.metrics.enabled }}
+{{- if and $sre.llmDeploy.enabled $sre.llmDeploy.metrics.enabled }}
 cluster_metrics:
   name: cluster_metrics
   endpoints:
@@ -127,7 +146,7 @@ cluster_metrics:
     - { path: /chart-bin/oc }
     - { path: /chart-bin/kubectl }
 {{- end }}
-{{- if $sre.openshiftLlmDeploy.enabled }}
+{{- if or $sre.llmDeploy.enabled $sre.reports.enabled }}
 huggingface_metadata:
   name: huggingface_metadata
   endpoints:
@@ -136,6 +155,7 @@ huggingface_metadata:
       protocol: rest
       enforcement: enforce
       rules:
+        - allow: { method: GET, path: "/api/models" }
         - allow: { method: GET, path: "/api/models/**" }
         - allow: { method: GET, path: "/api/resolve-cache/models/**" }
   binaries:
@@ -143,6 +163,8 @@ huggingface_metadata:
     - { path: /usr/local/bin/curl }
     - { path: /usr/bin/python3* }
     - { path: /opt/hermes/.venv/bin/python }
+{{- end }}
+{{- if $sre.llmDeploy.enabled }}
 vllm_recipe_metadata:
   name: vllm_recipe_metadata
   endpoints:
@@ -199,18 +221,24 @@ model_release_metadata:
 {{- /* lifecycle.seed.plugins: the single SRE seed plugin. */ -}}
 {{- define "sre-assistant.seedPlugins" -}}
 {{- $sre := .Values.global.sre -}}
-{{- $llm := $sre.openshiftLlmDeploy -}}
+{{- $llm := $sre.llmDeploy -}}
 - name: sre
   configMapName: {{ include "sre-assistant.runtimeConfigMapName" . | quote }}
   entrypoint: seed_sre.py
   # The reviewed skill archive digest joins the sandbox configuration identity.
-  identity: {{ $sre.bundle.sha256 | quote }}
+  identity: {{ dict "bundle" $sre.bundle.sha256 "reports" $sre.reports "storageDiagnostics" $sre.storageDiagnostics | toJson | sha256sum | quote }}
   env:
     - name: SRE_PROXY_ENDPOINT
       value: {{ include "sre-assistant.proxyEndpoint" (dict "root" . "name" (include "sre-assistant.proxyName" .)) | quote }}
     - name: RELEASE_NAMESPACE
       value: {{ ternary (include "sre-assistant.modelDeployNamespace" .) .Release.Namespace $llm.enabled | quote }}
-    - name: OPENSHIFT_LLM_DEPLOY_ENABLED
+    - name: SRE_ACCESS_MODE
+      value: {{ $sre.rbac.mode | quote }}
+    - name: SRE_AGENT_RUNTIME
+      value: {{ .Values.agent.runtime | quote }}
+    - name: SRE_STORAGE_DIAGNOSTICS_ENABLED
+      value: {{ $sre.storageDiagnostics.enabled | quote }}
+    - name: LLM_DEPLOY_ENABLED
       value: {{ $llm.enabled | quote }}
     - name: MODEL_DELETE_ENABLED
       value: {{ $llm.deletion.enabled | quote }}
@@ -325,7 +353,10 @@ model_release_metadata:
 {{- /* operatorClient.skills: Hermes skills activated for the terminal session. */ -}}
 {{- define "sre-assistant.operatorClientSkills" -}}
 - kubernetes-sre
-{{- if .Values.global.sre.openshiftLlmDeploy.enabled }}
-- openshift-llm-deploy
+{{- if .Values.global.sre.storageDiagnostics.enabled }}
+- kubernetes-storage
+{{- end }}
+{{- if .Values.global.sre.llmDeploy.enabled }}
+- llm-deploy
 {{- end }}
 {{- end -}}

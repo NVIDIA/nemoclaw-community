@@ -1,0 +1,24 @@
+{{/* SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. */}}
+{{/* SPDX-License-Identifier: Apache-2.0 */}}
+{{/* Optional, read-only: lets the agent query the cluster's Prometheus/Thanos for PVC usage.
+     Bind an existing read-only metrics ClusterRole (OpenShift: cluster-monitoring-view).
+     Nothing is created unless storage monitoring is enabled and a role name is set. */}}
+{{- $storage := default dict .Values.agentConfig.storage -}}
+{{- $role := default "" (default dict .Values.rbac.storageMetrics).clusterRole -}}
+{{- if and .Values.rbac.create $storage.enabled $role }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "sre-autoheal.fullname" . }}-storage-metrics
+  labels:
+    {{- include "sre-autoheal.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $role | quote }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "sre-autoheal.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

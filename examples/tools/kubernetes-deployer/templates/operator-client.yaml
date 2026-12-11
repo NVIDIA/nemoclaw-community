@@ -89,6 +89,12 @@ spec:
               readOnly: true
             - name: tools
               mountPath: /tools
+            # Create the nested mountpoint while /tools is writable. The main
+            # container keeps /tools read-only; containerd cannot create it then.
+            - name: runtime
+              mountPath: /tools/hermes-chat
+              subPath: operator_client.py
+              readOnly: true
             - name: tmp
               mountPath: /tmp
       containers:
@@ -123,6 +129,8 @@ spec:
               value: {{ .Values.openshell.server.oidc.adminRole | quote }}
             - name: OPENSHELL_OIDC_SUBJECT
               value: {{ include "nemoclaw-openshell.operatorClientSubject" . | quote }}
+            - name: AGENT_RUNTIME
+              value: {{ .Values.agent.runtime | quote }}
             - name: HERMES_SKILLS
               value: {{ join "," $skills | quote }}
           resources:

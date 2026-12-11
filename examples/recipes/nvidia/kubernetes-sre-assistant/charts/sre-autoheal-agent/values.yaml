@@ -66,6 +66,11 @@ rbac:
   profile: safe
   # Extra rules appended verbatim
   extraRules: []
+  # Optional read-only access to the cluster's Prometheus/Thanos for PVC usage.
+  # Name an existing ClusterRole to bind to the agent ServiceAccount, only used
+  # when agentConfig.storage.enabled. OpenShift: cluster-monitoring-view.
+  storageMetrics:
+    clusterRole: ""
 
 # Persistent memory (learning). PVC needs a StorageClass; the configmap backend
 # needs none. Choose one.

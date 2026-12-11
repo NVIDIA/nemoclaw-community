@@ -2548,10 +2548,10 @@ class ChartTest(unittest.TestCase):
             "--set",
             "operatorClient.skills[0]=kubernetes-sre",
             "--set",
-            "operatorClient.skills[1]=openshift-llm-deploy",
+            "operatorClient.skills[1]=llm-deploy",
         )
         client = self.rendered_from_source(rendered, "kubernetes-deployer/templates/operator-client.yaml")
-        self.assertIn('value: "kubernetes-sre,openshift-llm-deploy"', client)
+        self.assertIn('value: "kubernetes-sre,llm-deploy"', client)
         self.assert_helm_rejected(
             "template",
             "kubernetes-deployer-test",

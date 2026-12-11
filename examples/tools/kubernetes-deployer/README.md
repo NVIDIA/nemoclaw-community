@@ -179,12 +179,18 @@ that mode can expose the model credential on the network.
 ## In-cluster Hermes chat (no local OpenShell binary)
 
 Set `operatorClient.enabled=true` during installation or upgrade to create one
-attach-only in-cluster client for the existing OpenShell-managed Hermes
-Sandbox. The client downloads the pinned OpenShell release artifact in an init
-container, verifies its SHA-256 digest, and always starts the fixed
-`openshell sandbox exec ... hermes` command. It does not contain Hermes,
-NemoClaw, or model credentials itself. `operatorClient.skills` lists the Hermes
-skills the session activates; recipes set it.
+attach-only in-cluster client for the existing OpenShell-managed agent.
+The client downloads the pinned OpenShell release artifact in an init
+container and verifies its SHA-256 digest. It starts the fixed
+`openshell sandbox exec ... hermes` command by default, or `... openclaw tui`
+when `agent.runtime=openclaw`. The client contains neither agent runtime nor
+model credentials. `operatorClient.skills` selects Hermes skills only.
+
+The init container also mounts `/tools/hermes-chat` while its `/tools` volume
+is writable, preparing the nested mountpoint before the main container starts.
+This is required by containerd/runc on native Kubernetes. The main container
+keeps both `/tools` and the launcher read-only on Kubernetes and OpenShift;
+the fix does not relax OpenShell policy, SCC, RBAC or root-filesystem restrictions.
 
 ```bash
 helm upgrade --install nemoclaw-hermes . \
@@ -648,3 +654,7 @@ provided with best-effort community support under the repository
 See this chart's [third-party notices](THIRD-PARTY-NOTICES) and the repository
 [third-party notices](../../../THIRD-PARTY-NOTICES) for upstream licenses,
 versions, immutable artifacts, and local modifications.
+
+## Optional native OpenClaw runtime
+
+Set `agent.runtime=openclaw`, supply a matching digest-pinned managed image, and set `access.enabled=false`. The terminal uses `openclaw tui`; workspace and skills use the OpenClaw paths. The existing Hermes runtime remains the default. Official managed v0.0.130 images support Slack without a custom build; Helm supplies the runtime plan. Set `agent.slack.responseStyle=incident-summary` for optional evidence-based incident replies. For Slack credentials, prebuilt-image selection and canary validation, see the [SRE recipe guide](../../recipes/nvidia/kubernetes-sre-assistant/docs/slack-openclaw.md).
