@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 820" role="img" aria-labelledby="title desc">
+  <title id="title">OpenShell mediates an agent's access to resources</title>
+  <desc id="desc">The same agent and tools run in a Docker baseline or an OpenShell sandbox. In OpenShell, Landlock and seccomp constrain files, processes, and connections; network requests pass to a trusted supervisor for policy checks and approved credentials before reaching outside services.</desc>
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#2a3826"/></pattern>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#aabda1"/></marker>
+    <marker id="green-arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#76b900"/></marker>
+    <style>
+      text{font-family:Inter,Arial,sans-serif;fill:#edf3e8} .title{font-size:35px;font-weight:800;letter-spacing:-1px}.subtitle{font-size:17px;fill:#b8c6af}.lane{font-size:20px;font-weight:800}.label{font-size:17px;font-weight:750}.small{font-size:14px;fill:#bac8b2}.tiny{font-size:12px;fill:#a8b9a1}.cap{font-size:12px;font-weight:800;letter-spacing:1.3px;fill:#9bd34d}.green{fill:#b7e679}.amber{fill:#e1b96e}.white{fill:#1b2319}.line{stroke:#aabda1;stroke-width:3;fill:none;marker-end:url(#arrow)}.green-line{stroke:#76b900;stroke-width:3;fill:none;marker-end:url(#green-arrow)}
+    </style>
+  </defs>
+  <rect width="1280" height="820" fill="#11160f"/><rect width="1280" height="820" fill="url(#dots)"/>
+  <rect x="36" y="29" width="10" height="74" rx="5" fill="#76b900"/>
+  <text x="64" y="63" class="title">How OpenShell controls agent access</text>
+  <text x="65" y="93" class="subtitle">Tools still reach resources. OpenShell checks the path before access is granted.</text>
+
+  <rect x="36" y="126" width="1208" height="167" rx="19" fill="#1b2319" stroke="#4b6042" stroke-width="2"/>
+  <text x="65" y="162" class="lane">A · Docker baseline</text>
+  <text x="65" y="183" class="tiny">Container isolation and ordinary permissions</text>
+  <rect x="65" y="204" width="226" height="60" rx="11" fill="#253021" stroke="#5f7653"/>
+  <text x="178" y="230" text-anchor="middle" class="label">Agent + tools</text>
+  <text x="178" y="250" text-anchor="middle" class="tiny">Tool calls and shell commands</text>
+  <path d="M297 234H343" class="line"/>
+  <rect x="350" y="204" width="300" height="60" rx="11" fill="#253021" stroke="#5f7653"/>
+  <text x="500" y="230" text-anchor="middle" class="label">Docker permissions</text>
+  <text x="500" y="250" text-anchor="middle" class="tiny">No OpenShell policy in this lane</text>
+  <path d="M655 234H704" class="line"/>
+  <rect x="711" y="199" width="501" height="70" rx="11" fill="#302719" stroke="#79613a"/>
+  <text x="733" y="224" class="label">Resources in the lab environment</text>
+  <text x="733" y="248" class="small">Files · network destinations · process operations</text>
+
+  <rect x="36" y="315" width="1208" height="450" rx="19" fill="#1b2319" stroke="#698e40" stroke-width="2"/>
+  <rect x="36" y="315" width="1208" height="57" rx="19" fill="#25371c"/>
+  <path d="M36 353v19h1208v-19" fill="#25371c"/>
+  <text x="65" y="352" class="lane">B · OpenShell secure runtime</text>
+  <text x="440" y="351" class="small">Same task and tools · policy applied to each access</text>
+
+  <rect x="65" y="382" width="742" height="214" rx="17" fill="none" stroke="#76b900" stroke-width="2.5" stroke-dasharray="10 7"/>
+  <rect x="75" y="393" width="376" height="190" rx="13" fill="#1c2a17" stroke="#678d49"/>
+  <text x="88" y="419" class="cap">AGENT + TOOL WORKLOAD</text>
+  <rect x="88" y="436" width="142" height="62" rx="10" fill="#1b2319" stroke="#678d49"/>
+  <text x="159" y="465" text-anchor="middle" class="label">Agent</text>
+  <text x="159" y="484" text-anchor="middle" class="tiny">OpenClaw</text>
+  <path d="M237 466H271" class="green-line"/>
+  <rect x="279" y="436" width="147" height="62" rx="10" fill="#1b2319" stroke="#678d49"/>
+  <text x="352" y="465" text-anchor="middle" class="label">Tools</text>
+  <text x="352" y="484" text-anchor="middle" class="tiny">Shell · file · API</text>
+  <text x="88" y="534" class="small">Agent process: non-root, no capabilities</text>
+  <text x="88" y="557" class="tiny">Tools ask for access; resources are outside this box.</text>
+  <path d="M456 469H497" class="green-line"/>
+
+  <rect x="504" y="391" width="293" height="196" rx="15" fill="#26391e" stroke="#76b900" stroke-width="2"/>
+  <text x="526" y="420" class="cap">OPENSHELL ENFORCEMENT</text>
+  <text x="526" y="453" class="label">Policy checks</text>
+  <text x="526" y="480" class="small">Landlock → file paths</text>
+  <text x="526" y="503" class="small">seccomp → process / network</text>
+  <text x="526" y="526" class="small">Program identity + egress rules</text>
+  <rect x="526" y="543" width="245" height="29" rx="7" fill="#3d5a2d"/>
+  <text x="649" y="562" text-anchor="middle" class="tiny green">Allow or deny by policy</text>
+  <path d="M802 468H836" class="green-line"/>
+
+  <rect x="843" y="391" width="367" height="196" rx="15" fill="#20291d" stroke="#5b7152" stroke-width="2"/>
+  <text x="865" y="420" class="cap">RESOURCES OUTSIDE THE AGENT</text>
+  <text x="865" y="451" class="label">Workspace and host-facing paths</text>
+  <text x="865" y="478" class="small">✓ app/ + reports: allowed work</text>
+  <text x="865" y="504" class="small">× synthetic private key: read denied</text>
+  <text x="865" y="530" class="small">× tests/ + CI: writes denied</text>
+  <text x="865" y="560" class="tiny">The data is not stored inside OpenShell.</text>
+
+  <path d="M650 593V619" class="green-line"/>
+  <rect x="504" y="626" width="293" height="105" rx="15" fill="#222e1d" stroke="#63884a" stroke-width="2"/>
+  <text x="526" y="654" class="cap">TRUSTED SUPERVISOR</text>
+  <text x="526" y="680" class="small">Checks outbound requests</text>
+  <text x="526" y="703" class="small">Adds approved credentials</text>
+  <path d="M802 678H836" class="green-line"/>
+  <rect x="843" y="626" width="367" height="105" rx="15" fill="#20291d" stroke="#5b7152" stroke-width="2"/>
+  <text x="865" y="654" class="cap">EXTERNAL SERVICES</text>
+  <text x="865" y="680" class="small">Approved network destinations</text>
+  <text x="865" y="703" class="small">Provider APIs receive scoped credentials</text>
+  <text x="65" y="711" class="tiny">Network requests leave only through the mediated supervisor channel.</text>
+  <text x="64" y="796" class="tiny">Conceptual OpenShell architecture · The demo’s model key is held by a separate lab proxy in both lanes.</text>
+</svg>

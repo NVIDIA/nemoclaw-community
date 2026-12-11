@@ -760,3 +760,19 @@ Notes: The example adapts policy fields and retains the upstream license in src/
 Runtime dependencies installed during the local build: OpenClaw and its OpenShell and Parallel plugins, NeMo Switchyard, Node.js, and the OpenShell CLI and containers. See the example's src/vendor/README.md, docker/runtime-lock.json, docker/runtime/package-lock.json, and Dockerfile for component sources, versions, and notices.
 
 External data and services: Weather forecasts are fetched at runtime from MET Norway (https://api.met.no/, CC BY 4.0 data). See runtime/research-guard/weather/README.md in the example for the source and attribution. Standard web research can send search terms and the search objective to Parallel Search. See docs/session-credentials.md in the example for its service terms and data-sharing guidance.
+
+OpenShell A/B Comparison Demo (examples/demos/field/openshell-ab-comparison/)
+
+Build dependencies: React, React DOM, xterm.js, its fit addon, ws, Vite, and
+Vite's React plugin (MIT); Lucide React (ISC); and Playwright (Apache-2.0).
+Versions and component sources are recorded in the example's DEPENDENCIES.md
+and package-lock.json. Dependencies are installed by the reader, not vendored.
+
+Runtime components downloaded during setup include NVIDIA OpenShell 0.1.8,
+OpenClaw 2026.9.3, NeMo Relay's OpenClaw integration 0.11.1, Node.js and Python
+container images, and Debian packages. These retain their upstream licenses.
+See the example's Dockerfiles and DEPENDENCIES.md for the installation boundary.
+
+Assets: Hand-authored SVG/CSS Claw animations and conceptual OpenShell diagrams,
+plus a screenshot of the example's task-selection UI. The screenshot contains
+only synthetic scenario descriptions and expected access, not live user data.

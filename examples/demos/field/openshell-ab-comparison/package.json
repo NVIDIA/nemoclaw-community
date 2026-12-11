@@ -1,0 +1,40 @@
+{
+  "name": "openshell-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/*.test.js",
+    "lab:setup": "node scripts/setup-lab.mjs",
+    "test:live": "node tests/live.mjs",
+    "test:network": "node tests/network-live.mjs",
+    "lab:preflight": "node scripts/preflight.mjs",
+    "test:guided-browser": "node tests/guided-browser.mjs",
+    "lab:stop": "docker compose -f .lab-state/compose.json down",
+    "lab:logs": "docker compose -f .lab-state/compose.json logs --tail 80 gateway",
+    "test:settings-browser": "node tests/settings-api-browser.mjs",
+    "test:model": "node tests/live-model.mjs",
+    "test:console-live": "node tests/console-live.mjs",
+    "test:repeatability": "node tests/repeatability-live.mjs",
+    "test:openclaw-repeatability": "node tests/openclaw-repeatability-live.mjs",
+    "test:console-flow-browser": "node tests/console-flow-browser.mjs",
+    "test:console-browser": "node tests/console-browser.mjs",
+    "test:console-outcome-browser": "node tests/console-outcome-browser.mjs"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.0"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "updated": "2026-11-16",
+  "documentationVersion": "OpenShell 0.1.8",
+  "sources": [
+    "https://docs.nvidia.com/openshell/v0.1.8/about/architecture",
+    "https://docs.nvidia.com/openshell/v0.1.8/how-it-works/policies/overview",
+    "https://docs.nvidia.com/openshell/v0.1.8/how-it-works/providers/profiles"
+  ],
+  "assets": [
+    {
+      "paths": [
+        "public/diagrams/openshell-security-light.svg",
+        "public/diagrams/openshell-security-dark.svg"
+      ],
+      "method": "Hand-authored SVG diagram, with a matching dark palette",
+      "scope": "Conceptual access path showing tools inside the agent sandbox, policy enforcement, external resources, and a separate trusted supervisor for network and approved credentials. Demo-specific permissions are expectations; actual outcomes come from live run evidence."
+    },
+    {
+      "paths": [
+        "src/ArchitecturePage.jsx",
+        "src/AccessFlow.jsx",
+        "src/architecture.css",
+        "src/ClawSketch.jsx",
+        "src/claw-sketch.css"
+      ],
+      "method": "Hand-authored React, HTML and SVG with CSS animation, native button controls and reduced-motion support.",
+      "scope": "Inline conceptual default-policy access map below A/B results. Five selectable requests animate allow/deny paths. Node details distinguish kernel filesystem enforcement, supervisor network mediation, and provider-key isolation shared by both demo lanes. No model calls or fabricated live evidence. Sketch mascots show the additional OpenShell policy boundary; Docker still isolates the baseline container."
+    }
+  ]
+}

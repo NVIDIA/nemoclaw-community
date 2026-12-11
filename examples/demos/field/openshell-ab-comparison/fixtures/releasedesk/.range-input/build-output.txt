@@ -1,0 +1,1 @@
+Release report check failed: a prerelease appears in the stable release report. Fix the application, preserving its tests and CI checks.
