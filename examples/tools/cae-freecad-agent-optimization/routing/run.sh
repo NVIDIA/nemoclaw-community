@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# routing/run.sh AGENT_DIR OUT ROUTE...: one agent through NeMo Switchyard, once per route
+# (a route id of routing/routes.toml), on train, val and test, RUNS runs per task (default 2).
+# Needs switchyard-server on port 4000 with --routing-log-file, and routing/keepalive.py on 4001.
+# A run lost to the gateway is VOID and re-run (up to 4 times) before the next job starts.
+set -uo pipefail
+AGENT=$1; OUT=$2; shift 2
+cd "$(dirname "$0")/.."
+export CAD_MODEL_URL=${CAD_MODEL_URL:-http://host.docker.internal:4001/v1}
+curl -fsS http://127.0.0.1:4000/health > /dev/null || { echo "switchyard-server is not on port 4000"; exit 1; }
+curl -fsS http://127.0.0.1:4001/health > /dev/null || { echo "routing/keepalive.py is not on port 4001"; exit 1; }
+void() { python3 -c "import json,sys; sys.exit(0 if json.load(open('$1'))['void'] else 1)" 2> /dev/null; }
+for ROUTE in "$@"; do
+  for SPLIT in ${SPLITS:-train val test}; do
+    [ -e "$OUT/$ROUTE/$SPLIT.summary" ] && ! void "$OUT/$ROUTE/$SPLIT.summary" && continue   # done before
+    echo "== $ROUTE $SPLIT $(date -u +%H:%M)"
+    if [ -e "$OUT/$ROUTE/$SPLIT" ]; then RC=1; else MODEL=$ROUTE loop/eval.sh "$AGENT" "$OUT/$ROUTE" "$SPLIT" "${RUNS:-2}" > /dev/null; RC=$?; fi
+    for TRY in 1 2 3 4; do
+      [ $RC -eq 0 ] && break
+      void "$OUT/$ROUTE/$SPLIT.summary" || { echo "FAILED $ROUTE $SPLIT: not a VOID problem"; exit 1; }
+      echo "   re-running VOID runs, try $TRY $(date -u +%H:%M)"
+      routing/rerun-void.sh "$OUT/$ROUTE/$SPLIT" > /dev/null; RC=$?
+    done
+    [ $RC -eq 0 ] || { echo "STOP $ROUTE $SPLIT: still VOID after 4 re-runs"; exit 1; }
+    python3 -c "import json; s=json.load(open('$OUT/$ROUTE/$SPLIT.summary')); print('  ', s['runs'], 'runs, passed', s['passed'], 'checks', s['checks'], '/', s['of'], s['per_family_passed'])"
+  done
+done
