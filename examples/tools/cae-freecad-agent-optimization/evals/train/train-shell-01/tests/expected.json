@@ -1,0 +1,26 @@
+{
+ "family": "shell",
+ "size": "train",
+ "hard": false,
+ "seed": 121,
+ "pose": "free",
+ "L": 35.805,
+ "parameters": {
+  "Length": 35.8,
+  "Width": 18.0,
+  "Height": 13.1,
+  "WallThickness": 1.9,
+  "FloorThickness": 3.5,
+  "round": false
+ },
+ "mesh": {
+  "points": 16,
+  "facets": 28,
+  "deflection": 0.12150457048231963
+ },
+ "volume": 4079.400000000001,
+ "faces": 11,
+ "features": 2,
+ "sketches": 2,
+ "geometry": 11
+}

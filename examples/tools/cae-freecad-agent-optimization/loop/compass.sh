@@ -15,6 +15,8 @@ compass --config analyst.yaml --code-base "$D/agent" "$@" --output-path "$D/insi
   --trace.intake.base-url "${NHX_BASE_URL:-http://localhost:8080}" --trace.intake.workspace "${NHX_WORKSPACE:-default}" \
   --trace.intake.query.agent-name "$NAME" --trace.intake.query.started-at-gte "$(cat "$D/runs/train.started")" \
   --trace.intake.query.started-at-lte "$(cat "$D/runs/train.ended")" > "$D/compass.out" 2>&1
+# Compass writes no file when it finds nothing: keep the Insights so far.
+[ -f "$D/insights.yml" ] || cp "$RUN/insights.yml" "$D/insights.yml" 2> /dev/null || echo '[]' > "$D/insights.yml"
 uv run -q --with pyyaml python publish.py insights "$D/insights.yml" --agent "$NAME" \
   > "$D/insights.out" 2>&1 || FAILED=1
 cp "$D/insights.yml" "$RUN/insights.yml"   # with each Studio ID, also after a publish that failed partway

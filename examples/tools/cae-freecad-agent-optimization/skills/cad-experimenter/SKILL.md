@@ -125,7 +125,7 @@ smoke-test a candidate end to end, run one train task once
 the orchestrator does the real measurement.
 
 A step that hangs or takes over about 60 s is itself a finding: the whole run has
-5 minutes. Hand over at least one candidate within about
+the task's time limit (`CAD_AGENT_TIMEOUT` in its `task.toml`). Hand over at least one candidate within about
 45 minutes, even if it is the simpler idea; the eval measures it.
 
 **4. Report.** Write `CANDIDATES.md`: per candidate, the Insights it addresses, the diff
@@ -136,8 +136,8 @@ them.
 
 The orchestrator measures each candidate on the **val** split, two attempts per task, on
 tasks the experimenters never saw (`loop/eval.sh`, `loop/summary.py`), and keeps it only
-when it passes more runs than the agent under study, or as many runs and more checks, with
-no check passing fewer times. Otherwise the agent under study stays, and the next round diagnoses again with
+when it passes more runs than the agent under study, or as many runs and more checks with
+no check passing fewer times (the per-check condition applies only when the runs passed are equal). Otherwise the agent under study stays, and the next round diagnoses again with
 fresh evidence. A run lost to the infrastructure rather than the agent (the
 model gateway down, a container that would not start) is void: it is re-run, not counted. A few val runs are a quick, noisy signal, so the final agent is
 measured on **test**, once, with more attempts, before it is reported.

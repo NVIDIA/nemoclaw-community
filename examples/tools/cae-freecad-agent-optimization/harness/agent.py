@@ -33,11 +33,12 @@ ENV_DROP = ('CAD_', 'NHX_', 'CHAT_')
 TIMEOUT = int(os.environ['CAD_AGENT_TIMEOUT'])
 
 
-def chat_model(name: str, base_url: str, api_key: str = 'unused') -> ChatOpenAI:
+def chat_model(name: str, base_url: str, api_key: str = 'unused', headers: dict | None = None) -> ChatOpenAI:
     """A model on an OpenAI-compatible endpoint (the Helix gateway needs no key; the client
     requires one). Streamed, because the trial's egress proxy closes a connection that is idle
-    for about 15 s, which cut off every longer non-streamed answer."""
-    return ChatOpenAI(model=name, base_url=base_url, api_key=api_key, streaming=True, stream_usage=True)
+    for about 15 s, which cut off every longer non-streamed answer. `headers` go on every call."""
+    return ChatOpenAI(model=name, base_url=base_url, api_key=api_key, streaming=True, stream_usage=True,
+                      default_headers=headers or None)
 
 
 def gateway_url(helix: str, workspace: str) -> str:

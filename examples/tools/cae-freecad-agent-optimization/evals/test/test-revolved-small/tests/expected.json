@@ -1,0 +1,26 @@
+{
+ "family": "revolved",
+ "size": "small",
+ "hard": false,
+ "seed": 304,
+ "pose": "free",
+ "L": 6.166,
+ "parameters": {
+  "FlangeRadius": 3.08,
+  "HubRadius": 1.46,
+  "BoreRadius": 0.66,
+  "FlangeThickness": 1.06,
+  "Height": 3.79,
+  "steps": 2
+ },
+ "mesh": {
+  "points": 246,
+  "facets": 492,
+  "deflection": 0.028947240830694183
+ },
+ "volume": 44.685787709990166,
+ "faces": 6,
+ "features": 1,
+ "sketches": 1,
+ "geometry": 6
+}

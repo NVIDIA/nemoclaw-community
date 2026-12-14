@@ -44,7 +44,7 @@ You run one harness-optimization run of the FreeCAD CAD agent, `<run>`, with a b
    - This is the only point where `evals/` and its splits may change: record the task
      list, the splits and the proof in `experiments/<run>/EVAL.md`.
 4. Tell the owner, in five lines: the goal (the ETHOS success criteria), the budget, the
-   splits (`evals/train`, `evals/val`, `evals/test`) with one run per train task and two per
+   splits (`evals/train`, `evals/val`, `evals/test`) with one run per train task and three per
    val task, the run limit, the keep rule (the skill's). Wait for one "go".
 5. Step 0, once: a frontier solve of a few train parts of different families in the agent's
    image, from the ETHOS, the instruction and the mesh alone. Write
@@ -52,7 +52,7 @@ You run one harness-optimization run of the FreeCAD CAD agent, `<run>`, with a b
    parts. Experimenters read only that.
 6. Each round `N` in `experiments/<run>/round-<N>/`, with the agent under study in its
    `agent/` (round 0: a copy of `agent/`):
-   - Step 1: `loop/eval.sh` on train (1 run per task); in round 0 also on val (2 runs per
+   - Step 1: `loop/eval.sh` on train (1 run per task); in round 0 also on val (3 runs per
      task), the baseline. A kept candidate brings its val runs with it.
    - Step 2: `loop/compass.sh` on this round's train runs. Start nothing else until
      `insights.yml` exists.
@@ -63,7 +63,7 @@ You run one harness-optimization run of the FreeCAD CAD agent, `<run>`, with a b
      Decide on the new grades.
    - Step 4: two experimenter subagents with the `cad-experimenter` skill, each given a
      different area. They read train only: never `evals/val`, `evals/test` or
-     `evals/splits.json`. Measure each candidate on val (2 runs per task) and on train
+     `evals/splits.json`. Measure each candidate on val (3 runs per task) and on train
      (1 run per task) with `loop/eval.sh`, and apply the keep rule on val
      (`loop/summary.py CANDIDATE_VAL AGENT_VAL`).
    - Append to `experiments/<run>/LOG.md`: time stamps, results, the decision and why.

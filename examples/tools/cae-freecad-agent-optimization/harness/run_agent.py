@@ -13,6 +13,7 @@ import signal
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 import openai
@@ -31,12 +32,21 @@ from nemo_relay.plugin import PluginConfig
 # NeMo Helix as the container reaches it (inference gateway for the model, Intake for traces).
 HELIX = os.environ['CAD_HELIX_URL'].rstrip('/')
 WORKSPACE = os.environ.get('NHX_WORKSPACE', 'default')
-GATEWAY = gateway_url(HELIX, WORKSPACE)
+# The models' endpoint: the Helix inference gateway, or another OpenAI-compatible endpoint the
+# host names in CAD_MODEL_URL, such as a NeMo Switchyard server whose routes are the model names.
+# A router keeps its state per session, so each run then sends its own session ID.
+ROUTER = os.environ.get('CAD_MODEL_URL')
+GATEWAY = ROUTER or gateway_url(HELIX, WORKSPACE)
+SESSION = str(uuid.uuid4())
 INTAKE = f'{HELIX}/apis/intake/v2/workspaces/{WORKSPACE}/ingest/atif'
-# How the run ended, for publish.py (a run lost to the gateway is VOID, not graded).
+# How the run ended, for publish.py (a run lost to the gateway is VOID, not counted).
 OUTCOME = Path('/logs/agent/outcome.json')
 # A run that waited this share of its limit on the gateway lost too much to count: VOID.
 GATEWAY_LOSS_S = 0.15 * TIMEOUT
+# A stalled model call: one that answers with no error but takes this much longer than its answer
+# needs to be written. The gateway sometimes holds a call for about a minute; the model writes
+# 250 tokens a second or more, so the time a call needs is taken as tokens / 200 + 10 s.
+STALL_S, TOKENS_PER_S, OVERHEAD_S = 20.0, 200.0, 10.0
 
 
 class GatewayRetry(ModelRetryMiddleware):
@@ -44,6 +54,7 @@ class GatewayRetry(ModelRetryMiddleware):
     attempt to the one that got through): calls waiting at once, as parallel subagents do, count once."""
 
     waited, waiting, since = 0.0, 0, 0.0
+    stalls: list[tuple[float, float]] = []  # the part of each stalled call beyond what it needed
 
     @classmethod
     def mark(cls, step: int, at: float) -> None:
@@ -56,6 +67,24 @@ class GatewayRetry(ModelRetryMiddleware):
     @classmethod
     def total(cls) -> float:
         return cls.waited + (time.monotonic() - cls.since if cls.waiting else 0.0)
+
+    @classmethod
+    def answered(cls, start: float, end: float, response) -> None:
+        """Note a call that stalled: answered, but far later than its tokens take to write."""
+        tokens = sum((getattr(m, 'usage_metadata', None) or {}).get('output_tokens', 0)
+                     for m in getattr(response, 'result', []))
+        extra = end - start - tokens / TOKENS_PER_S - OVERHEAD_S
+        if extra > STALL_S:
+            cls.stalls.append((end - extra, end))
+
+    @classmethod
+    def stalled(cls) -> float:
+        """Seconds lost to stalled calls: calls stalled at once, as parallel subagents are, count once."""
+        total, last = 0.0, 0.0
+        for start, end in sorted(cls.stalls):
+            total += max(0.0, end - max(start, last))
+            last = max(last, end)
+        return total
 
     async def awrap_model_call(self, request, handler):
         waiting = False
@@ -73,6 +102,7 @@ class GatewayRetry(ModelRetryMiddleware):
             if waiting:
                 waiting = False
                 GatewayRetry.mark(-1, start)
+            GatewayRetry.answered(start, time.monotonic(), response)
             return response
 
         try:
@@ -107,7 +137,9 @@ async def main(agent_dir: str, instruction: str) -> None:
     # in every subagent (agent.RETRY). The OpenAI client's own two retries are spent within
     # seconds, and the error then ended the run. Raised after the retries, main() records the
     # run as ended by the gateway, and publish.py treats it as void.
-    kwargs = agent_kwargs(agent_dir, lambda name: chat_model(name, GATEWAY), lambda: GatewayRetry(**RETRY))
+    headers = {'x-switchyard-session-id': SESSION} if ROUTER else None
+    kwargs = agent_kwargs(agent_dir, lambda name: chat_model(name, GATEWAY, headers=headers),
+                          lambda: GatewayRetry(**RETRY))
     model = kwargs['model'].model_name
     # MarkFailedCommands innermost, inside Relay, so the trace records the status it sets.
     kwargs = add_nemo_relay_integration(**kwargs)
@@ -122,7 +154,7 @@ async def main(agent_dir: str, instruction: str) -> None:
                       # and 60 s still lost long traces while Intake was busy with others.
                       storage=[HttpStorageConfig(endpoint=INTAKE, timeout_millis=180_000)])
     config = PluginConfig(components=[ComponentSpec(config=ObservabilityConfig(atif=atif))])
-    outcome = {'trace': None, 'ended': 'done', 'trace_delivered': True}
+    outcome = {'trace': None, 'ended': 'done', 'trace_delivered': True, **({'session': SESSION} if ROUTER else {})}
     try:
         async with plugin.activate(config):
             with scope.scope(kwargs['name'], ScopeType.Agent) as run:
@@ -157,9 +189,12 @@ async def main(agent_dir: str, instruction: str) -> None:
         # limit, and record how the run ended (lost to the gateway if it waited too long).
         stop_descendants()
         subprocess.run(['pkill', '-9', 'freecadcmd'])  # one left running in the background
-        waited = GatewayRetry.total()
-        outcome['gateway_wait_s'] = round(waited)
-        if waited >= GATEWAY_LOSS_S:
+        waited, stalled = GatewayRetry.total(), GatewayRetry.stalled()
+        outcome['gateway_wait_s'], outcome['gateway_stall_s'] = round(waited), round(stalled)
+        # Stalls void only a run the limit stopped: one that finished lost nothing it needed.
+        # Behind a router they void nothing: a slower model or a judge's review is not a stall.
+        lost = waited if ROUTER else waited + stalled
+        if waited >= GATEWAY_LOSS_S or (outcome['ended'] == 'timeout' and lost >= GATEWAY_LOSS_S):
             outcome['ended'] = 'gateway'
         OUTCOME.write_text(json.dumps(outcome))
     os._exit(0)  # without waiting for a shell command still running

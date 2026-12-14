@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """loop/summary.py JOB [BASE_JOB]: one agent's runs on one split, and, with BASE_JOB, the keep rule
 of the cad-experimenter skill (generated tasks): more runs passed, or as many runs and more
-checks, with no check passing fewer times. VOID runs (publish.void_reason) are left out, and a
+checks with no check passing fewer times. VOID runs (publish.void_reason) are left out, and a
 job (or BASE_JOB) with VOID or missing runs is INCOMPLETE (exit 1); with BASE_JOB, both jobs
 must hold the same runs of the same tasks, or there is no decision."""
 import json, sys
@@ -57,8 +57,8 @@ def main():
                      f'in the base {dict(theirs - ours)}')
         b = stats(base)
         worse = [c for c in b['per_check'] if s['per_check'].get(c, 0) < b['per_check'][c]]
-        better = s['passed'] > b['passed'] or (s['passed'] == b['passed'] and s['checks'] > b['checks'])
-        print('KEEP' if better and not worse else 'DROP', f"passed {s['passed']} vs {b['passed']}, checks {s['checks']} vs {b['checks']}",
+        keep = s['passed'] > b['passed'] or (s['passed'] == b['passed'] and s['checks'] > b['checks'] and not worse)
+        print('KEEP' if keep else 'DROP', f"passed {s['passed']} vs {b['passed']}, checks {s['checks']} vs {b['checks']}",
               f'worse checks: {worse}' if worse else '')
 
 

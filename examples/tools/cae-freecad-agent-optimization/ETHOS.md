@@ -58,7 +58,7 @@ Where things run:
   `/agent/skills/`, and the task's files under `/app`. Paths in the task are real
   paths in that container. Nothing carries over between runs.
 - Trials run in parallel, one container each, with 3 GiB of memory. Each run is
-  stopped after 5 minutes.
+  stopped at the time limit the eval sets.
 - The container's network reaches only NeMo Helix (model and traces).
 
 ## Behavior
@@ -103,8 +103,9 @@ Where things run:
 ## Success Criteria
 
 - One clean solid: exactly one solid, non-null, that passes FreeCAD's full shape check
-  (`check(True)`, which includes self-intersections). A loft that folds through itself
-  can still overlap the mesh closely; it is not a valid part.
+  (`check(True)`) with no self-intersection. A loft that folds through itself can still
+  overlap the mesh closely; it is not a valid part. A finding about surface continuity
+  alone (`GeomAbs_C0`, which an ordinary fillet on a freeform face raises) is not a defect.
 - A native sketch-based PartDesign tree, with sketches driving features. A pile of fused
   boolean primitives, or a scripted static shape wrapped as a `PartDesign::Feature` or
   `FeaturePython`, does not count.
@@ -114,6 +115,9 @@ Where things run:
 - At least one named dimension that moves the geometry: after `setDatum` and
   `recompute`, the volume or bounding box changes. A model once carried five named
   parameters, of which one was connected to anything.
+- Features follow the dimensions they are built on: a small change to any dimension or
+  feature length, up or down, still rebuilds one solid, with no feature left detached or
+  buried.
 - Dimensions that express design intent: the ones a designer would change (a diameter,
   a height, a wall thickness, a hole size), each driving its own feature. One parameter
   that stretches the whole part along one axis is not design intent.
@@ -145,7 +149,8 @@ Where things run:
 - FreeCAD runs headless: no GUI window. Renders come from a virtual display
   (`xvfb-run`), and each costs seconds, so look when it decides something. A heavy
   FreeCAD call can exhaust the container's memory and end the run.
-- A run must finish within 5 minutes.
+- A run is quick: a designer waits minutes for a model, not longer, and time and tokens
+  are costs. The eval sets the limit at which a run is stopped.
 - Look and measure: images show what is wrong and where; numbers decide whether it is
   fixed. A render is never the only evidence of success.
 - The agent directory is uploaded with every run and readable by the agent. This

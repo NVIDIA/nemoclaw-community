@@ -5,6 +5,7 @@
     PYTHONPATH=harness harbor run -p evals/<split> -a cad_agent:CadAgent -m MODEL -n 4 [--ak agent_dir=DIR]
 """
 
+import os
 import shlex
 from pathlib import Path
 
@@ -44,7 +45,8 @@ class CadAgent(BaseInstalledAgent):
             await self.exec_as_agent(
                 environment, 'set -o pipefail; python /installed-agent/run_agent.py /agent '
                 f'{shlex.quote(instruction)} 2>&1 | tee /logs/agent/run.log',
-                env={'CAD_MODEL': self.model_name or ''})
+                # CAD_MODEL_URL (optional, from the host): the models' endpoint, if not Helix.
+                env={'CAD_MODEL': self.model_name or '', 'CAD_MODEL_URL': os.environ.get('CAD_MODEL_URL', '')})
         except Exception as e:  # a run lost to the gateway may also end in a crash: check first
             crash = e
         # The output may carry a docker warning too, so look for the field rather than parse.
