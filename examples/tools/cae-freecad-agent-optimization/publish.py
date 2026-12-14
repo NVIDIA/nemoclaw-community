@@ -125,9 +125,12 @@ def insights(path: Path, agent: str) -> None:
     found = yaml.safe_load(path.read_text()) or []
     try:
         for insight in found:
-            # Helix 0.10: Insights live in its compass service and take Compass's evidence as written.
+            # Helix serves Insights from its compass service. Compass names a trace by its session;
+            # Studio opens it by its Intake ID, which each of its span IDs starts with.
+            evidence = [{**e, 'trace_id': e['spans'][0]['span_id'].split('/')[0]}
+                        if e.get('spans') and '/' in e['spans'][0]['span_id'] else e for e in insight['evidence']]
             body = {'title': insight['name'], 'agent': agent, 'description': insight['description'],
-                    'evidence': insight['evidence'],
+                    'evidence': evidence,
                     **{k: LEVELS.get(insight[k], insight[k]) for k in ('severity', 'confidence') if insight.get(k)}}
             if insight.get('id'):
                 try:

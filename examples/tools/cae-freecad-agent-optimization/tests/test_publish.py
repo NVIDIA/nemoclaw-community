@@ -113,6 +113,16 @@ class InsightsTest(unittest.TestCase):
                                  ('POST', 'insights'), ('POST', 'insights')])
         self.assertEqual([i['id'] for i in yaml.safe_load(path.read_text())], ['kept', 'new-b', 'new-c'])
 
+    def test_evidence_names_each_trace_by_its_intake_id(self):
+        path = Path(tempfile.mkdtemp()) / 'insights.yml'
+        evidence = [{'trace_id': 'session:01a2', 'spans': [{'span_id': 'trace-89/span-40'}]}]
+        path.write_text(yaml.safe_dump([{'name': 'a', 'description': 'd', 'evidence': evidence}]))
+        sent = []
+        with mock.patch.object(publish, 'api', lambda *a: sent.append(a[2]) or {'id': 'x'}), redirect_stdout(io.StringIO()):
+            publish.insights(path, 'cad-agent')
+        self.assertEqual(sent[0]['evidence'][0]['trace_id'], 'trace-89')
+        self.assertEqual(yaml.safe_load(path.read_text())[0]['evidence'], evidence)  # the file stays as Compass wrote it
+
 
 if __name__ == '__main__':
     unittest.main()
