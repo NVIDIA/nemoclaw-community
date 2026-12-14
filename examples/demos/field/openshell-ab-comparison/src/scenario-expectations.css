@@ -1,0 +1,40 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 OpenShell A/B Comparison Demo contributors
+ * SPDX-License-Identifier: Apache-2.0 */
+
+.oc-expectation-preview { margin-top:18px; }
+.oc-preview-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+.oc-preview-heading>span { font-size:9px; font-weight:650; letter-spacing:.09em; color:var(--muted); }
+.claw-lab .oc-preview-heading button { display:flex; align-items:center; gap:5px; border:0; background:transparent; color:var(--muted); font-size:11px; padding:4px 0; }
+.claw-lab .oc-expectation-preview .oc-expectations { margin:0; padding:0; border:0; gap:16px; }
+.oc-preview-card { min-width:0; padding:18px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.oc-preview-card.is-secure { border-color:var(--tint-line); }
+.oc-preview-map { display:grid; grid-template-columns:minmax(70px,1fr) minmax(60px,1fr) minmax(80px,1fr); align-items:center; margin:14px 0 16px; min-height:114px; }
+.oc-preview-claw { min-width:0; display:flex; flex-direction:column; align-items:center; }
+.oc-preview-claw .oc-claw { width:128px; }
+.oc-preview-claw>span { font-size:10px; color:var(--muted); }
+.oc-preview-crossing { min-width:0; text-align:center; color:var(--green); }
+.oc-preview-crossing>span { display:block; font-size:9px; line-height:1.5; }
+.oc-preview-crossing>span:last-child { color:var(--muted); }
+.oc-preview-track { position:relative; width:100%; height:58px; }
+.oc-preview-route { position:absolute; left:4px; right:4px; top:50%; transform:translateY(-50%); border-top:1.5px dashed var(--line); }
+.oc-preview-arrow { position:absolute; right:4px; top:calc(50% - 3px); width:6px; height:6px; border-top:1.5px solid var(--line); border-right:1.5px solid var(--line); transform:rotate(45deg); }
+.oc-preview-barrier { position:absolute; left:50%; top:7px; height:44px; transform:translateX(-50%); border-left:2px dotted var(--muted); opacity:.35; }
+.oc-preview-barrier.has-policy { border-left:3px solid var(--green); opacity:1; box-shadow:0 0 7px #76b90030; }
+/* Fixed CSS dimensions keep packets and the gate round at every card width. */
+.oc-preview-packet { position:absolute; top:calc(50% - 2.5px); left:4px; animation:oc-preview-pass 3.2s ease-in-out infinite; }
+.is-blocked .oc-preview-packet { animation-name:oc-preview-block; }
+.oc-preview-stop { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:20px; height:20px; display:grid; place-items:center; box-sizing:border-box; border:2px solid var(--green); border-radius:3px; background:var(--surface); color:var(--error); }
+.oc-preview-stop svg { display:block; width:12px; height:12px; }
+.oc-preview-impact { position:absolute; left:50%; top:50%; width:20px; height:20px; border:1px solid var(--data-color); border-radius:4px; opacity:0; animation:oc-preview-impact 1.6s ease-out infinite; pointer-events:none; }
+.oc-preview-resource { display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; min-width:0; }
+.oc-preview-resource>svg { color:var(--muted); }
+.claw-lab .oc-preview-resource strong { font-size:11px; line-height:1.4; }
+.oc-preview-resource code { font-size:9px; color:var(--muted); overflow-wrap:anywhere; line-height:1.5; }
+.oc-preview-outcome { display:flex; align-items:center; gap:6px; color:var(--green); font-size:11px; padding-top:12px; border-top:1px solid var(--line); }
+.is-risk .oc-preview-outcome { color:var(--warning); }
+.claw-lab .oc-preview-card>p { margin:7px 0 0; font-size:12px; line-height:1.6; color:var(--muted); }
+@keyframes oc-preview-pass { 0%,10% { left:4px; opacity:0; } 18% { opacity:1; } 80% { left:calc(100% - 9px); opacity:1; } 90%,100% { left:calc(100% - 9px); opacity:0; } }
+@keyframes oc-preview-block { 0%,10% { left:4px; opacity:0; } 18% { opacity:1; } 45%,60% { left:calc(50% - 15px); opacity:1; } 85%,100% { left:4px; opacity:0; } }
+@keyframes oc-preview-impact { 0%,75% { transform:translate(-50%,-50%) scale(.7); opacity:0; } 80% { opacity:.7; } 100% { transform:translate(-50%,-50%) scale(1.3); opacity:0; } }
+@media(max-width:700px) { .oc-preview-card { padding:14px 12px; } .oc-preview-map { grid-template-columns:minmax(62px,1fr) minmax(55px,.9fr) minmax(72px,1fr); } }
+@media(prefers-reduced-motion:reduce) { .oc-preview-packet { animation:none !important; left:calc(100% - 9px); } .is-blocked .oc-preview-packet { left:calc(50% - 15px); } .oc-preview-packet~.oc-preview-packet,.oc-preview-impact { display:none; animation:none; } }

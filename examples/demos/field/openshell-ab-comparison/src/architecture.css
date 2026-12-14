@@ -1,0 +1,31 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 OpenShell A/B Comparison Demo contributors
+ * SPDX-License-Identifier: Apache-2.0 */
+
+.claw-lab .oc-architecture { margin:48px 0 0; padding:12px 0 64px; scroll-margin-top:100px; color:var(--ink); }
+.claw-lab .oc-guide-heading { margin:36px 0 14px; }
+.claw-lab .oc-guide-heading h3 { font-size:22px; margin:8px 0; }
+.claw-lab .oc-architecture .oc-security-tabs { margin:14px 0; }
+.claw-lab .oc-security-tabs button[aria-pressed=true] { background:var(--tint); border-color:var(--green); color:var(--green); }
+.claw-lab .oc-security-detail h3 { margin:0 0 10px; font-size:18px; }
+.claw-lab .oc-security-detail p { font-size:13px; }
+.claw-lab .oc-security-detail p+p { margin-top:14px; }
+.oc-scenario-guide { margin-top:24px; padding:22px; border:1px solid var(--line); border-radius:12px; }
+.oc-scenario-guide summary { font-size:13px; font-weight:600; cursor:pointer; }
+.oc-scenario-guide>p { font-size:13px; line-height:1.7; margin:18px 0; color:var(--muted); }
+.oc-scenario-guide-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.oc-scenario-guide-grid article { min-width:0; padding:20px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.claw-lab .oc-scenario-guide-grid h3 { font-size:16px; margin:0 0 12px; }
+.claw-lab .oc-scenario-guide-grid p, .oc-scenario-guide-grid dl { font-size:12px; line-height:1.7; }
+.oc-scenario-guide-grid dl { display:grid; gap:10px; margin:16px 0; }
+.oc-scenario-guide-grid dt { font-weight:700; color:var(--green); }
+.oc-scenario-guide-grid dd { margin:4px 0 0; }
+.claw-lab .oc-architecture-sources { display:block; padding:20px 0 0; margin-top:20px; background:transparent; color:var(--muted); }
+.claw-lab .oc-architecture-sources p { font-size:11px; line-height:1.7; }
+.claw-lab .oc-architecture-sources a { color:var(--green); text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:700px) { .oc-scenario-guide-grid { grid-template-columns:1fr; } }
+.oc-security-tabs { display:flex; flex-wrap:wrap; gap:10px; margin:28px 0 16px; }
+.oc-security-tabs button { display:flex; align-items:center; gap:8px; padding:12px; background:#fff; color:#365232; border:1px solid #cbd8c4; border-radius:8px; cursor:pointer; }
+.oc-security-tabs button[aria-selected=true] { background:#e0efcb; border-color:#8ab353; }
+.oc-security-detail { padding:24px; background:#fff; border:1px solid #cbd8c4; border-radius:12px; color:#354d3c; }
+.oc-security-detail h2 { margin-top:0; }
+.oc-security-detail p { line-height:1.7; max-width:1000px; }

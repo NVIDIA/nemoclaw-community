@@ -51,7 +51,8 @@ def main():
         G.add_edge(a, b, weight=abs(c))
     rows.sort(key=lambda r: -r["abs_correlation"])
     pr = nx.pagerank(G, alpha=0.85, weight="weight")
-    ranked = sorted(pr.items(), key=lambda kv: -kv[1])
+    node_order = {asset: index for index, asset in enumerate(G.nodes)}
+    ranked = sorted(pr.items(), key=lambda entry: (-round(entry[1], 6), node_order[entry[0]]))
     pairs_md = ["| # | pair | correlation | shared sessions |", "| --- | --- | --- | --- |"]
     pairs_md += [f"| {i} | {r['pair']} | {r['correlation']:+.4f} | {r['shared_sessions']} |" for i, r in enumerate(rows, 1)]
     rank_md = ["| rank | issuer | PageRank |", "| --- | --- | --- |"]

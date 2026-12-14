@@ -215,8 +215,9 @@ class ExampleStackFactsTests(unittest.TestCase):
                     # Includes the Kubernetes Deployer, SRE Assistant, the
                     # Workday HR assistant, the NemoClaw Agent Configs NV Tech Assistant,
                     # and both harness optimization examples: CAE FreeCAD (on
-                    # NeMo Helix) and Enterprise Assistant.
-                    "unconfirmed": 16,
+                    # NeMo Helix) and Enterprise Assistant, plus the
+                    # OpenShell A/B Comparison field demo.
+                    "unconfirmed": 17,
                     "unpinned": 13,
                     # Includes the Local-Only Workspace Assistant, whose
                     # digest-pinned sandbox image has no established harness version.
