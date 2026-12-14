@@ -11,7 +11,7 @@
 | Industry | 🏭 Manufacturing |
 | Requirements | Python 3.12+ · NeMo Helix 0.11.1 · Docker (Colima on macOS) · Harbor 0.28.0 · a coding agent · inference credentials |
 | NemoClaw | N/A |
-| Harness | LangChain Deep Agents 0.7.41 |
+| Harness | LangChain Deep Agents 0.7.49 |
 | OpenShell | N/A |
 
 > **Status.** The results below are those of run `21nov-v1`. A rerun on the current pins
@@ -24,6 +24,11 @@ The agent here turns a 3D scan-like mesh of a part into an editable CAD model in
 parts, its runs are analysed for recurring problems, a coding agent changes the agent,
 and the change is kept only if it does better on parts the coding agent never saw. At
 the end, the final agent is measured once on a test set.
+
+Optimizing an agent has more than one lever. This example works two of them against the
+same eval: the **harness** (the prompt, skills and tools around the model), improved by
+the loop above, and **model routing** (which model serves each call), measured with
+[NeMo Switchyard](https://github.com/NVIDIA-NeMo/switchyard) on the agent the loop built.
 
 The agent runs on **Nemotron 3.5 Super VL**. From a two-sentence prompt that passed no
 run, three kept changes in five rounds built an agent that passes all six checks on
@@ -54,7 +59,7 @@ window as an open slot and does not. Rendered headless with
 | You will get | A containerized Deep Agents CAD agent with every run traced to Helix; Compass Insights in Studio; a proven Harbor eval of 36 parts with six checks each, split into train, val and test; a measured, round-by-round run with its final agent; and a NeMo Switchyard deployment that routes the agent between a cheap and an expensive model. |
 | Runs on | Any host with Docker and NeMo Helix; verified on macOS with Colima. |
 | Requires | See [Prerequisites](#prerequisites). |
-| Verified on | macOS, Colima (4 CPU, 16 GiB), FreeCAD 1.1.3 (conda-forge, in the images), Deep Agents 0.7.41, NeMo Relay 0.11.1. The results were measured with NeMo Helix 0.10.0, Harbor 0.26.0, NeMo Compass 0.2.1 and the NeMo Eval Author skills of 2026-11-20; the current pins (Helix 0.11.1, Harbor 0.28.0, Compass `41ef11a`, Eval Author skills of 2026-12-14, Switchyard `6effede`) are smoke-tested end to end. |
+| Verified on | macOS, Colima (4 CPU, 16 GiB), FreeCAD 1.1.3 (conda-forge, in the images), Deep Agents 0.7.49, NeMo Relay 0.11.3. The results were measured with NeMo Helix 0.10.0, Harbor 0.26.0, NeMo Compass 0.2.1 and the NeMo Eval Author skills of 2026-11-20; the current pins (Helix 0.11.1, Harbor 0.28.0, Compass `41ef11a`, Eval Author skills of 2026-12-14, Switchyard `6effede`) are smoke-tested end to end. |
 | Evidence level | Live end to end with Nemotron 3.5 Super VL (see [Results](#results)); offline unit tests for `publish.py`, the keep rule and the eval's consistency. |
 | Support and maturity | Compass, Eval Author and Switchyard are research previews. [Best-effort community support](../../../SUPPORT.md). Pin versions. |
 | External access, data, and actions | Installation downloads packages and images. Live runs send prompts, geometry descriptions, traces and the Ethos to your inference endpoints and write telemetry to your Helix instance. The agent runs Python it writes, inside its own container, which can reach only the Helix host. |
@@ -90,6 +95,16 @@ Closing that gap is **harness engineering**: changing the agent's system prompt,
 subagents and middleware until a general harness behaves like a specialist. Done by hand,
 it is guesswork. This example makes every change answer to measurement, and measures it
 on parts the change was not made for.
+
+Which model serves each call is part of the same problem. A router sits between the agent
+and its models, so in the wide sense it belongs to the harness: it decides what the model
+loop runs on, turn by turn. The two also depend on each other. A better harness changes
+which calls need a capable model, and a different mix of models changes which harness
+works. In practice you would tune them together. This example does them in sequence so
+each effect can be measured on its own: first the harness with the model fixed, then
+[routing](#model-routing-with-nemo-switchyard) with the harness fixed.
+
+![The loop as a wheel: eval, run and score, traces, Insights, candidates, keep or drop. Validation runs passing go from 0 to 20 of 24 over the kept rounds](assets/loop.gif)
 
 ### The pieces
 
@@ -242,7 +257,7 @@ other runs, other tasks, the eval's solution, or the rest of your machine.
 ## Results
 
 > These are the end results of the whole optimization: the final agent first, then the
-> rounds that led to it. [Start Here](#start-here) walks through running each step
+> rounds that led to it, then [what routing adds](#routing-cost-against-runs-passed). [Start Here](#start-here) walks through running each step
 > yourself; [results/](results/README.md) has every agent the loop measured.
 
 **Final agent** ([results/final-agent](results/final-agent/agent.yaml)): a short prompt and
@@ -341,6 +356,21 @@ rounds in a row with nothing kept, which is what ended this one after five of te
 Each round's Insights, whether the eval caught each, and what resolved it are in
 [results/insights](results/insights/README.md).
 
+### Routing: cost against runs passed
+
+> **Placeholder.** The chart below shows the form of the result with illustrative
+> numbers. The routing study runs on the final agent of the rerun; the chart and a table
+> of every route replace this note then.
+
+The final agent on every route of
+[routing/routes.toml](routing/routes.toml): Nemotron 3.5 Super VL alone, Claude Opus 5.5
+alone, and the Switchyard strategies that mix them. Each point is one route: the share of
+runs that pass all six checks against what the route saves on model cost compared with
+Opus 5.5 alone. Up and to the left is better. [Model routing](#model-routing-with-nemo-switchyard)
+has the setup and the commands.
+
+![Placeholder with illustrative numbers: runs passing all six checks against cost savings relative to Claude Opus 5.5 alone, one point per route](assets/routing-cost-accuracy.png)
+
 ### How the eval was built
 
 The eval was created from [ETHOS.md](ETHOS.md) alone, before the first round, by a coding
@@ -396,7 +426,7 @@ take the measuring and the FreeCAD plumbing away.
 
 ## Model routing with NeMo Switchyard
 
-The loop improves what surrounds the model. Routing asks a second question about the
+The loop improves what surrounds the model. Routing is the second lever, applied to the
 finished agent: which calls need an expensive model at all?
 [NeMo Switchyard](https://github.com/NVIDIA-NeMo/switchyard) answers it per call. The agent
 asks for a route by name instead of a model, and the route's algorithm picks the model
@@ -407,21 +437,17 @@ strategy over two models on the Helix gateway:
 | --- | --- | --- |
 | Efficient | Nemotron 3.5 Super VL | $0.15 / $0.50 |
 | Capable | Claude Opus 5.5 | $4.00 / $20.00 |
-| Judge | GLM 5.3 Flash | $0.15 / $0.50 |
+
+Routes that need a judge use the efficient model for it, so the study has two models only.
 
 Prices are [LiteLLM's list prices](https://models.litellm.ai/), the list Harbor uses
 ([routing/prices.json](routing/prices.json)); they are not a bill.
 
-| Route | Switchyard type | What it does |
-| --- | --- | --- |
-| `super`, `capable` | `passthrough` | One model for every call: the two baselines |
-| `random` | `random` | 50/50 per call, fixed seed: mixing with no decision behind it |
-| `auto` | `auto` | Efficient first; signals in the tool results move turns to the capable model |
-| `plan-execute` | `stage_router`, capable first | The capable model plans; after successful writes the efficient model keeps the session |
-| `task` | `llm_classifier`, capability | A judge decides before every request which model serves it |
-| `escalation` | `llm_classifier`, escalation | Efficient until the judge sees trouble twice in a row, then capable for the rest |
-| `composite` | `composite` | The judge picks the starting tier at the user turn; the stage router runs the tool loop |
-| `advisor` | `advisor` | Efficient serves every turn; the capable model reviews its final turns and can send it back |
+The routes are the two single models (`super`, `capable`), a 50/50 `random` control, and
+six Switchyard strategies: `auto` (Stage), `plan-execute` (Plan/Execute via Stage), `task`
+(LLM classifier), `escalation`, `composite` and `advisor`. Switchyard's
+[routing algorithms](https://github.com/NVIDIA-NeMo/Switchyard/tree/main/docs/routing_algorithms)
+explain each one; the comments in `routes.toml` say how each is set here.
 
 Run every route on train, val and test with the final agent, then price and plot it:
 
@@ -437,10 +463,13 @@ uv run --with matplotlib --with adjustText python routing/plot.py experiments/<s
 `run.sh` sets `CAD_MODEL_URL`, so the agent calls the router and sends one session ID per
 run; `analyze.py` joins each run to its model calls in Switchyard's routing log, prices
 input, cached input, cache writes and output separately, and counts a judge's or
-advisor's calls as routing overhead; `plot.py` draws cost per run against runs passed
-with a 95% interval per route.
+advisor's calls as routing overhead; `plot.py` draws runs passed against cost savings
+relative to the capable model alone, in the form of Switchyard's
+[benchmarks](https://github.com/NVIDIA-NeMo/Switchyard/blob/main/docs/benchmarks.md), and
+prints the results table.
 
-**Results** of the study on the final agent follow the rerun. The deployment is
+**Results** of the study on the final agent follow the rerun and go under
+[Routing: cost against runs passed](#routing-cost-against-runs-passed). The deployment is
 smoke-tested: each of the six routing strategies (`auto` to `advisor`) served one train
 task end to end through Switchyard and passed all six checks, with a text-only preview of
 Nemotron 3.5 Super standing in for the efficient tier.
@@ -462,6 +491,9 @@ The test set says what to do next. To take an agent like this to production:
   tolerances and conventions), and reference models of previous designs as examples it can
   study for how a feature tree is structured. The same material belongs in the Ethos where
   it states intent, so Compass and Eval Author hold the agent to it.
+- **Harness and routing together.** Here the routes are measured on a harness built for
+  one model. Running the loop with a route as the agent's model would let it find changes
+  that suit the mix, and show whether a cheaper mix can reach the same result.
 - **Post-train the model.** Harness engineering changes what surrounds the model: tools,
   knowledge and checks. It cannot make the model reason better over what it sees. The eval
   is built to train on as well: every run has a graded reward between 0 and 1, check by
@@ -486,7 +518,7 @@ agent (Step 1), then run the loop with [loop/START.md](loop/START.md), one round
   supports [Claude Code, Codex, Cursor and others](https://github.com/NVIDIA-NeMo/eval-author/blob/main/docs/getting-started.md#install-eval-author-with-npx).
 - **An inference provider** with a tool-calling model for the agent (this example uses
   Nemotron 3.5 Super VL) and one with structured output for Compass. For the routing
-  study, a second, more expensive model for the agent and a fast model for the judge.
+  study, a second, more expensive model for the agent.
 - **A Rust toolchain** (`cargo`), only for the routing study: Switchyard's server is built
   from source.
 
@@ -749,7 +781,7 @@ uv run --python 3.13 --with-requirements requirements.txt python -m unittest dis
 **Expected result:**
 
 ```text
-Ran 27 tests
+Ran 28 tests
 
 OK
 ```
