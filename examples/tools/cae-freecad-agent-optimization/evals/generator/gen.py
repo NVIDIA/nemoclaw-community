@@ -661,6 +661,17 @@ def main():
         slices(shape, placement, f'{out}/controls/slice-stack.FCStd')
     except Exception as e:
         print(f'CONTROL slice-stack not built: {e}')
+    try:  # the reference solution with every expression replaced by its value: nothing follows a dimension
+        doc = App.openDocument(reference)
+        bound = [(o, path) for o in doc.Objects for path, _ in o.ExpressionEngine]
+        for o, path in bound:
+            o.setExpression(path, None)
+        doc.recompute()
+        if bound:
+            doc.saveAs(f'{out}/controls/detached.FCStd')
+        App.closeDocument(doc.Name)
+    except Exception as e:
+        print(f'CONTROL detached not built: {e}')
     print(f'GENERATED {out}: {family} {json.dumps({k: v for k, v in expected.items() if k in ("seed", "size", "hard", "pose", "L", "faces", "features")})}')
 
 

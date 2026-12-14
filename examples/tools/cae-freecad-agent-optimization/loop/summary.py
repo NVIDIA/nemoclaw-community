@@ -25,7 +25,7 @@ def load(job):
             void += 1
             continue
         g = grade(trial)
-        g['task'] = trial.name.rsplit('__', 1)[0]
+        g['task'], g['trial'] = trial.name.rsplit('__', 1)[0], trial
         runs.append(g)
     return runs, void, missing
 

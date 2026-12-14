@@ -4,21 +4,26 @@
 # loop/eval.sh AGENT_DIR OUT SPLIT [ATTEMPTS]: one agent on one split of evals/ (train, val or
 # test), ATTEMPTS runs per task (default 2), then each run's grade onto its trace and a summary.
 # MODEL defaults to Nemotron 3.5 Super VL on the Helix gateway;
-# CAD_SLOTS trials run at once (default 4: 3 GiB each).
+# CAD_SLOTS trials run at once (default 4: 3 GiB each). With RESUME=1 and OUT/SPLIT there already,
+# only the job's VOID runs (lost to the gateway) are run again.
 set -uo pipefail   # a failed step, or summary.py behind tee, fails the script
 AGENT=$(cd "$1" && pwd) || exit 1; SPLIT=$3; N=${4:-2}
 mkdir -p "$2" && OUT=$(cd "$2" && pwd) || exit 1
 cd "$(dirname "$0")/.."   # the example root: harness/, evals/, publish.py, .env
 [ -f .env ] && { set -a; . ./.env; set +a; }
 [ -n "${DOCKER_HOST:-}" ] || [ ! -S "$HOME/.colima/default/docker.sock" ] || export DOCKER_HOST=unix://$HOME/.colima/default/docker.sock
-[ ! -e "$OUT/$SPLIT" ] || { echo "$OUT/$SPLIT exists"; exit 1; }
+[ ! -e "$OUT/$SPLIT" ] || [ "${RESUME:-}" = 1 ] || { echo "$OUT/$SPLIT exists"; exit 1; }
 # Every task's images start from these two.
 docker build -q -t cad-verifier evals/verifier > /dev/null || exit 1
 docker build -q -t cad-env -f harness/Dockerfile harness > /dev/null || exit 1
-date -u +%Y-%m-%dT%H:%M:%SZ > "$OUT/$SPLIT.started"
-PYTHONPATH=harness harbor run -y -p "evals/$SPLIT" -a cad_agent:CadAgent --ak agent_dir="$AGENT" \
-  -m "${MODEL:-nvidia-nvidia-nemotron-3-5-super-vl}" -k "$N" -n "${CAD_SLOTS:-4}" \
-  --max-retries 2 --retry-include GatewayLost --jobs-dir "$OUT" --job-name "$SPLIT" > "$OUT/$SPLIT.out" 2>&1 || { echo "harbor failed: see $OUT/$SPLIT.out"; exit 1; }
+if [ -e "$OUT/$SPLIT" ]; then   # RESUME=1: Harbor re-runs the job's VOID runs from its own config
+  PYTHONPATH=harness harbor jobs resume -p "$OUT/$SPLIT" -f GatewayLost >> "$OUT/$SPLIT.out" 2>&1 || { echo "harbor failed: see $OUT/$SPLIT.out"; exit 1; }
+else
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$OUT/$SPLIT.started"
+  PYTHONPATH=harness harbor run -y -p "evals/$SPLIT" -a cad_agent:CadAgent --ak agent_dir="$AGENT" \
+    -m "${MODEL:-nvidia-nvidia-nemotron-3-5-super-vl}" -k "$N" -n "${CAD_SLOTS:-4}" \
+    --max-retries 2 --retry-include GatewayLost --jobs-dir "$OUT" --job-name "$SPLIT" > "$OUT/$SPLIT.out" 2>&1 || { echo "harbor failed: see $OUT/$SPLIT.out"; exit 1; }
+fi
 date -u +%Y-%m-%dT%H:%M:%SZ > "$OUT/$SPLIT.ended"
 python3 publish.py scores "$OUT/$SPLIT" > "$OUT/$SPLIT.scores" 2>&1 || { echo "publish failed: see $OUT/$SPLIT.scores"; exit 1; }
 python3 loop/summary.py "$OUT/$SPLIT" | tee "$OUT/$SPLIT.summary"

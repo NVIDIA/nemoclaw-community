@@ -132,6 +132,7 @@ The wrong models and the checks each must fail:
 | Named dimensions that drive nothing, beside one that does | `editable` |
 | Profiles pinned by `Block` constraints | `sketch_tree`, `editable` |
 | A stack of traced slices (not buildable for `test-swept-02` and the two hand-made parts) | `compact`, `editable` |
+| The reference solution with every expression replaced by its value (the 26 tasks where one feature sits on another) | `editable` |
 
 After the `editable` check gained its 3% rule, all 36 tasks were proven again on the same models, and
 on one more wrong model: the reference solution with every expression replaced by its value, built for
@@ -194,8 +195,7 @@ python3 evals/generator/build.py runs/regen/tasks train-prismatic-01
 python3 evals/generator/prove.py runs/regen/tasks runs/regen/jobs train-prismatic-01
 ```
 
-The generated mesh is byte-identical to the checked-in one. The wrong model with its expressions
-replaced by values is not made by `build.py`.
+The generated mesh is byte-identical to the checked-in one.
 
 `runs/` is git-ignored. On a Docker that cannot enforce Harbor's network rules, `build.py --open`
 writes tasks with a public network.

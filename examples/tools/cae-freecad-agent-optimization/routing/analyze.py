@@ -7,7 +7,7 @@
 OUT holds one folder per route with the Harbor jobs train, val and test. Each run's model calls
 are the records of switchyard-server's routing log that carry the run's session ID
 (agent/outcome.json); their tokens are priced with routing/prices.json. A judge's or advisor's
-calls (tier "classifier") are the routing overhead. Runs lost to the gateway (VOID) are left out.
+calls (tier "classifier") are the routing overhead. VOID runs (publish.void_reason) are left out.
 Writes OUT/results.json (one row per route and split, and per run) and prints a table.
 """
 import collections
@@ -16,8 +16,12 @@ import json
 import os
 import sys
 import tomllib
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from publish import grade, outcome, void_reason  # noqa: E402
+
 PRICES = json.load(open(os.path.join(HERE, 'prices.json')))['models']
 SPLITS = ('train', 'val', 'test')
 
@@ -32,53 +36,32 @@ def cost(record: dict) -> float:
             + record['completion_tokens'] * price['output'])
 
 
-def runs_of(job: str, calls: dict) -> list[dict]:
+def runs_of(job: str, calls: dict, capable: str) -> list[dict]:
     rows = []
-    for trial in sorted(glob.glob(job + '/*__*')):
-        try:
-            outcome = json.load(open(trial + '/agent/outcome.json'))
-        except (OSError, ValueError):
+    for trial in sorted(p for p in Path(job).glob('*__*') if p.is_dir()):
+        if void_reason(trial):
             continue
-        if outcome.get('ended') == 'gateway':  # VOID
-            continue
-        try:
-            reward = float(open(trial + '/verifier/reward.txt').read())
-        except (OSError, ValueError):
-            reward = 0.0
-        mine = calls.get(outcome.get('session'), [])
+        ended, reward = outcome(trial), grade(trial)['reward']
+        mine = calls.get(ended.get('session'), [])
         answers = [c for c in mine if c['tier'] != 'classifier']
-        row = {'run': os.path.basename(trial), 'task': os.path.basename(trial).split('__')[0], 'reward': reward,
-               'passed': reward == 1.0, 'ended': outcome.get('ended'), 'calls': len(answers),
-               'judge_calls': len(mine) - len(answers), 'cost': sum(map(cost, mine)),
-               'judge_cost': sum(cost(c) for c in mine if c['tier'] == 'classifier'),
-               'tokens': sum(c['prompt_tokens'] + c['completion_tokens'] for c in mine),
-               'by_model': {}}
-        for c in answers:
-            row['by_model'][c['model']] = row['by_model'].get(c['model'], 0) + 1
-        if mine:
-            row['seconds'] = round(seconds(mine))
-        rows.append(row)
+        total, served = sum(map(cost, mine)), sum(map(cost, answers))
+        rows.append({'task': trial.name.rsplit('__', 1)[0], 'reward': reward, 'passed': reward == 1.0,
+                     'ended': ended.get('ended'), 'calls': len(answers), 'cost': total, 'judge_cost': total - served,
+                     'on_capable': sum(c['model'] == capable for c in answers)})
     return rows
 
 
-def seconds(calls: list[dict]) -> float:
-    from datetime import datetime
-    stamps = [datetime.fromisoformat(c['ts'].replace('Z', '+00:00')) for c in calls]
-    return (max(stamps) - min(stamps)).total_seconds()
-
-
-def summary(rows: list[dict], capable: str) -> dict:
+def summary(rows: list[dict]) -> dict:
     n, passed = len(rows), sum(r['passed'] for r in rows)
     total = sum(r['cost'] for r in rows)
     calls = sum(r['calls'] for r in rows)
-    on_capable = sum(r['by_model'].get(capable, 0) for r in rows)
-    return {'runs': n, 'passed': passed, 'pass_rate': round(passed / n, 3) if n else None,
+    return {'runs': n, 'tasks': len({r['task'] for r in rows}), 'passed': passed,
+            'pass_rate': round(passed / n, 3) if n else None,
             'mean_reward': round(sum(r['reward'] for r in rows) / n, 3) if n else None,
             'cost_per_run': round(total / n, 4) if n else None,
             'cost_per_passed_run': round(total / passed, 4) if passed else None,
             'judge_cost_share': round(sum(r['judge_cost'] for r in rows) / total, 3) if total else None,
-            'capable_share_of_calls': round(on_capable / calls, 3) if calls else None,
-            'tokens_per_run': round(sum(r['tokens'] for r in rows) / n) if n else None,
+            'capable_share_of_calls': round(sum(r['on_capable'] for r in rows) / calls, 3) if calls else None,
             'stopped_by_limit': sum(r['ended'] == 'timeout' for r in rows),
             'runs_without_calls': sum(r['calls'] == 0 for r in rows)}
 
@@ -89,18 +72,20 @@ def main(out: str, log: str) -> None:
         record = json.loads(line)
         if record.get('model'):  # a model call; Switchyard also logs each routing decision
             calls[record['session_id']].append(record)
-    capable = tomllib.load(open(os.path.join(HERE, 'routes.toml'), 'rb'))['targets']['capable']['id']
-    results = {'prices': PRICES, 'routes': {}, 'runs': {}}
+    targets = tomllib.load(open(os.path.join(HERE, 'routes.toml'), 'rb'))['targets']
+    capable = targets['capable']['id']
+    names = {tier: {k: PRICES[targets[tier]['id']][k] for k in ('name', 'short')} for tier in ('super', 'capable')}
+    results = {'models': names, 'routes': {}, 'runs': {}}
     for route in sorted(os.path.basename(p) for p in glob.glob(out + '/*') if os.path.isdir(p + '/train')):
         results['routes'][route], results['runs'][route] = {}, {}
         every = []
         for split in SPLITS:
-            rows = runs_of(f'{out}/{route}/{split}', calls)
+            rows = runs_of(f'{out}/{route}/{split}', calls, capable)
             if rows:
-                results['routes'][route][split] = summary(rows, capable)
+                results['routes'][route][split] = summary(rows)
                 results['runs'][route][split] = rows
                 every += rows
-        results['routes'][route]['all'] = summary(every, capable)
+        results['routes'][route]['all'] = summary(every)
     json.dump(results, open(out + '/results.json', 'w'), indent=1)
     head = ('route', 'split', 'runs', 'passed', 'rate', 'reward', '$/run', '$/pass', 'judge', 'capable', 'limit')
     print(' | '.join(head))

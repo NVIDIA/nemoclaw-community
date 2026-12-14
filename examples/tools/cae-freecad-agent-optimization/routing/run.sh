@@ -16,12 +16,16 @@ for ROUTE in "$@"; do
   for SPLIT in ${SPLITS:-train val test}; do
     [ -e "$OUT/$ROUTE/$SPLIT.summary" ] && ! void "$OUT/$ROUTE/$SPLIT.summary" && continue   # done before
     echo "== $ROUTE $SPLIT $(date -u +%H:%M)"
-    if [ -e "$OUT/$ROUTE/$SPLIT" ]; then RC=1; else MODEL=$ROUTE loop/eval.sh "$AGENT" "$OUT/$ROUTE" "$SPLIT" "${RUNS:-2}" > /dev/null; RC=$?; fi
-    for TRY in 1 2 3 4; do
+    for TRY in 0 1 2 3 4; do   # the first pass, then up to 4 re-runs of its VOID runs
+      if [ ! -e "$OUT/$ROUTE/$SPLIT" ]; then
+        MODEL=$ROUTE loop/eval.sh "$AGENT" "$OUT/$ROUTE" "$SPLIT" "${RUNS:-2}" > /dev/null; RC=$?
+      elif void "$OUT/$ROUTE/$SPLIT.summary"; then
+        echo "   re-running VOID runs, try $TRY $(date -u +%H:%M)"
+        RESUME=1 MODEL=$ROUTE loop/eval.sh "$AGENT" "$OUT/$ROUTE" "$SPLIT" "${RUNS:-2}" > /dev/null; RC=$?
+      else
+        echo "FAILED $ROUTE $SPLIT: not a VOID problem"; exit 1
+      fi
       [ $RC -eq 0 ] && break
-      void "$OUT/$ROUTE/$SPLIT.summary" || { echo "FAILED $ROUTE $SPLIT: not a VOID problem"; exit 1; }
-      echo "   re-running VOID runs, try $TRY $(date -u +%H:%M)"
-      routing/rerun-void.sh "$OUT/$ROUTE/$SPLIT" > /dev/null; RC=$?
     done
     [ $RC -eq 0 ] || { echo "STOP $ROUTE $SPLIT: still VOID after 4 re-runs"; exit 1; }
     python3 -c "import json; s=json.load(open('$OUT/$ROUTE/$SPLIT.summary')); print('  ', s['runs'], 'runs, passed', s['passed'], 'checks', s['checks'], '/', s['of'], s['per_family_passed'])"

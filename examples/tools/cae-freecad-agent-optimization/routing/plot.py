@@ -1,84 +1,84 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Cost against runs passed for each route, one panel per split and one for all runs.
+"""Runs passed against cost savings for each route, drawn like NeMo Switchyard's benchmarks.
 
-    uv run --with matplotlib --with adjustText python routing/plot.py OUT        (reads OUT/results.json, writes OUT/cost-performance.png)
+    uv run --with matplotlib --with adjustText python routing/plot.py OUT [SPLIT]
 
-The bars on the "all" panel are 95% intervals from resampling the tasks (both runs of a task together).
+Reads OUT/results.json (routing/analyze.py), writes OUT/cost-accuracy.png and prints the table.
+SPLIT is all (default), train, val or test. Savings compare a route's model cost per run with
+the capable model alone.
 """
-import collections
-import random
+import json
 import sys
 
-import json
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from adjustText import adjust_text
 
-GROUPS = {'One model': ('#2a78d6', ('super', 'capable')),
-          'Rule-based route': ('#eb6834', ('auto', 'plan-execute')),
-          'Judge-based route': ('#1baf7a', ('task', 'escalation', 'composite', 'advisor')),
-          'Random control': ('#8a8983', ('random',))}
-INK, MUTED, GRID, SURFACE = '#1f1f1e', '#6b6a65', '#e6e5e0', '#fcfcfb'
-
-def interval(rows: list[dict]) -> tuple[float, float]:
-    by_task = collections.defaultdict(list)
-    for row in rows:
-        by_task[row['task']].append(row['passed'])
-    tasks, rates = list(by_task), []
-    for _ in range(4000):
-        sample = [p for t in random.choices(tasks, k=len(tasks)) for p in by_task[t]]
-        rates.append(100 * sum(sample) / len(sample))
-    rates.sort()
-    return rates[100], rates[3899]
+ROUTE, SINGLE = '#76b900', '#f3b700'
+INK, MUTED, GRID, AXIS = '#20271f', '#546052', '#e3e7e2', '#aeb8ad'
+NAMES = {'random': 'Random', 'auto': 'Stage', 'plan-execute': 'Plan/Execute via Stage', 'task': 'LLM classifier',
+         'escalation': 'Escalation', 'composite': 'Composite', 'advisor': 'Advisor'}
 
 
-def main(out: str) -> None:
-    random.seed(0)
+def main(out: str, split: str = 'all') -> None:
     results = json.load(open(out + '/results.json'))
-    fig, axes = plt.subplots(2, 2, figsize=(11, 8.2), sharey=True, facecolor=SURFACE)
-    titles = {'all': 'All 72 runs per route', 'train': 'Train (24 runs)', 'val': 'Validation (24 runs)',
-              'test': 'Test (24 runs)'}
-    for ax, (split, title) in zip(axes.flat, titles.items()):
-        ax.set_facecolor(SURFACE)
-        ax.grid(color=GRID, linewidth=0.8)
-        ax.set_axisbelow(True)
-        for side in ('top', 'right'):
-            ax.spines[side].set_visible(False)
-        for side in ('left', 'bottom'):
-            ax.spines[side].set_color(GRID)
-        ax.tick_params(colors=MUTED, length=0, labelsize=9)
-        labels, points = [], []
-        ax.set_title(title, loc='left', fontsize=11, color=INK, fontweight='bold')
-        for group, (colour, routes) in GROUPS.items():
-            for route in routes:
-                s = results['routes'].get(route, {}).get(split)
-                if not s:  # a route or split not measured yet
-                    continue
-                x, y = 100 * s['cost_per_run'], 100 * s['pass_rate']
-                if split == 'all':
-                    low, high = interval([r for rows in results['runs'][route].values() for r in rows])
-                    ax.plot([x, x], [low, high], color=colour, linewidth=1, alpha=0.45, zorder=2)
-                ax.scatter(x, y, s=70, color=colour, edgecolor=SURFACE, linewidth=2, zorder=3,
-                           label=group if route == routes[0] and split == 'all' else None)
-                labels.append(ax.text(x, y, route, fontsize=9, color=INK, zorder=4))
-                points.append((x, y))
-        ax.margins(x=0.18)
-        adjust_text(labels, x=[p[0] for p in points], y=[p[1] for p in points], ax=ax, expand=(1.6, 1.9),
-                    arrowprops={'arrowstyle': '-', 'color': MUTED, 'linewidth': 0.6})
-    for ax in axes[1]:
-        ax.set_xlabel('Model cost per run (US cents, LiteLLM prices)', color=MUTED, fontsize=9)
-    for ax in axes[:, 0]:
-        ax.set_ylabel('Runs passed (%)', color=MUTED, fontsize=9)
-    axes[0, 0].set_ylim(20, 103)
-    fig.legend(loc='upper left', ncol=4, frameon=False, fontsize=9, labelcolor=INK, bbox_to_anchor=(0.0, 0.925))
-    fig.suptitle('Routing between Nemotron 3.5 Super VL and Claude Opus 5.5: cost against runs passed',
-                 x=0.012, ha='left', fontsize=13, color=INK, fontweight='bold')
-    fig.text(0.012, 0.935, 'Up and to the left is better. Bars: 95% interval. Each panel has its own cost scale.', color=MUTED, fontsize=9)
-    fig.tight_layout(rect=(0, 0, 1, 0.9))
-    fig.savefig(out + '/cost-performance.png', dpi=160, facecolor=SURFACE)
+    efficient, capable = results['models']['super'], results['models']['capable']
+    short = capable['short']
+    names = {'super': f'{efficient["short"]} only', 'capable': f'{short} only', **NAMES}
+    stats = {r: s[split] for r, s in results['routes'].items() if s.get(split) and s[split]['runs']}
+    base = stats.get('capable', {}).get('cost_per_run')
+    if not base:
+        sys.exit(f'no priced runs of the capable route on {split}: savings are relative to it')
+    points = sorted(((100 * (1 - s['cost_per_run'] / base), 100 * s['pass_rate'], r) for r, s in stats.items()), reverse=True)
+
+    fig, ax = plt.subplots(figsize=(9.6, 6.55), facecolor='white')
+    fig.subplots_adjust(left=0.09, right=0.86, top=0.82, bottom=0.17)
+    ax.grid(axis='y', color=GRID, linewidth=0.75)
+    ax.set_axisbelow(True)
+    for side in ('top', 'right', 'left'):
+        ax.spines[side].set_visible(False)
+    ax.spines['bottom'].set_color(AXIS)
+    ax.tick_params(colors=MUTED, length=0, labelsize=9.6)
+    labels = []
+    for x, y, route in points:
+        colour = SINGLE if route in ('super', 'capable') else ROUTE
+        ax.scatter(x, y, s=62, color=colour, edgecolor='white', linewidth=1.1, zorder=3)
+        name = names.get(route, route)
+        note = f'{y:.1f}% passed' + ('' if route == 'capable' else f'\n{x:.1f}% savings')
+        labels.append((ax.text(x, y, f'{name}\n{note}', fontsize=9.3, alpha=0, linespacing=1.25), name, note))
+    ys = [p[1] for p in points]
+    ax.set_ylim(10 * (min(ys) // 10) - 10, min(105, 10 * (max(ys) // 10) + 20))
+    ax.set_xlim(104, min(-4, points[-1][0] - 6))  # savings shrink to the right
+    ax.xaxis.set_major_formatter('{x:.0f}%')
+    ax.yaxis.set_major_formatter('{x:.0f}%')
+    adjust_text([t for t, _, _ in labels], x=[p[0] for p in points], y=ys, ax=ax, expand=(1.25, 1.5),
+                arrowprops={'arrowstyle': '-', 'color': AXIS, 'linewidth': 0.6})
+    for text, name, note in labels:  # the placed box, drawn as a bold name over its figures
+        box = text.get_window_extent()
+        x0, y1 = ax.transData.inverted().transform((box.x0, box.y1))
+        ax.annotate(name, (x0, y1), va='top', fontsize=10.8, fontweight='bold', color=INK, zorder=4)
+        ax.annotate(note, (x0, y1), xytext=(0, -14), textcoords='offset points', va='top', fontsize=9.1,
+                    color=MUTED, linespacing=1.25, zorder=4)
+    ax.set_xlabel(f'Cost Savings vs. {short} Only', fontsize=11.8, fontweight='bold', color=INK, labelpad=10)
+    ax.set_ylabel('Runs Passing All Six Checks', fontsize=11, fontweight='bold', color=INK, labelpad=10)
+    runs, tasks = stats['capable']['runs'], stats['capable']['tasks']
+    where = 'train, val and test' if split == 'all' else split
+    fig.text(0.09, 0.925, 'CAD agent: mesh to FreeCAD model', fontsize=22, fontweight='bold', color=INK)
+    fig.text(0.09, 0.885, f'{efficient["name"]} and {capable["name"]} · k={runs // tasks} · {tasks} tasks per run ({where})', fontsize=12, color=MUTED)
+    fig.text(0.09, 0.855, 'Model cost at list prices, judge and advisor calls included.', fontsize=10, color=MUTED)
+    for x, colour, label in ((0.09, ROUTE, 'Switchyard routing'), (0.27, SINGLE, 'Single model')):
+        fig.patches.append(plt.Circle((x + 0.004, 0.047), 0.006, color=colour, transform=fig.transFigure))
+        fig.text(x + 0.016, 0.04, label, fontsize=10.2, color=INK)
+    fig.savefig(out + '/cost-accuracy.png', dpi=200, facecolor='white')
+
+    print(f'| Strategy | Runs passed | Accuracy | Cost per run | Cost savings vs. {short} only |')
+    print('| --- | ---: | ---: | ---: | ---: |')
+    for x, y, route in points:
+        s = stats[route]
+        print(f'| {names.get(route, route)} | {s["passed"]}/{s["runs"]} | {y:.1f}% | ${s["cost_per_run"]:.3f} | {x:.1f}% |')
 
 
 if __name__ == '__main__':
-    main(sys.argv[1].rstrip('/'))
+    main(sys.argv[1].rstrip('/'), *sys.argv[2:3])

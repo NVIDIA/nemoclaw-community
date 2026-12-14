@@ -38,7 +38,7 @@ def chat_model(name: str, base_url: str, api_key: str = 'unused', headers: dict 
     requires one). Streamed, because the trial's egress proxy closes a connection that is idle
     for about 15 s, which cut off every longer non-streamed answer. `headers` go on every call."""
     return ChatOpenAI(model=name, base_url=base_url, api_key=api_key, streaming=True, stream_usage=True,
-                      default_headers=headers or None)
+                      default_headers=headers)
 
 
 def gateway_url(helix: str, workspace: str) -> str:

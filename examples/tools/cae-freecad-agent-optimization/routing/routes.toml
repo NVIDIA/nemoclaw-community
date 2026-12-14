@@ -5,7 +5,7 @@
 #   switchyard-server --config routing/routes.toml --dry-run
 # The efficient tier is Nemotron 3.5 Super VL. The capable tier is a closed model with a list
 # price many times higher (Claude Opus 5.5; to use GPT-6 Sol, change the id of `capable`).
-# The judge is a third, fast model (GLM 5.3 Flash), so judging costs little.
+# The judge is the efficient model as well, so judging costs little and the study has two models.
 schema_version = 1
 
 # Helix needs no key.
@@ -19,10 +19,6 @@ llm_client = "helix"
 
 [targets.capable]
 id = "aws-anthropic-bedrock-claude-opus-5-5"
-llm_client = "helix"
-
-[targets.judge]
-id = "nvidia-zai-org-glm-5-3-flash"
 llm_client = "helix"
 
 # Single-model baselines.
@@ -70,7 +66,7 @@ efficient_sticky = true
 id = "task"
 type = "llm_classifier"
 mode = "capability"
-classifier_target = "judge"
+classifier_target = "super"
 strong_target = "capable"
 weak_target = "super"
 base_threshold = 0.5
@@ -83,7 +79,7 @@ recent_turn_window = 6
 id = "escalation"
 type = "llm_classifier"
 mode = "escalation"
-classifier_target = "judge"
+classifier_target = "super"
 strong_target = "capable"
 weak_target = "super"
 escalation = { confirmations = 2, recent_turn_window = 28, window_message_chars = 500 }
@@ -94,7 +90,7 @@ id = "composite"
 type = "composite"
 
 [routes.composite.classifier]
-target = "judge"
+target = "super"
 base_threshold = 0.5
 classify_trigger = "user_turn"
 
