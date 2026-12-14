@@ -3,27 +3,32 @@
 
 # Results: Nemotron 3.5 Super VL, round by round
 
-The agent runs on **Nemotron 3.5 Super VL**, one container per run with headless FreeCAD
-1.1.3, a shell and a virtual display, 5 minutes and 3 GiB per run. Each round with a new
-kept agent measured it on **train** (20 tasks, one run each); NeMo Compass read those traces
-(rounds 0, 1, 3, 4 and 7; the others reused the last Insights, see
-[insights/](insights/README.md)), the
-orchestrator checked whether the eval caught each Insight, and two fresh experimenters
-([cad-experimenter](../skills/cad-experimenter/SKILL.md)) built one candidate each from
-train alone. Each candidate was measured on **val** (7 tasks, two runs each) and kept only
-if it passed more runs than the agent under study, or as many runs and more checks, with
-no check passing fewer times. **Test** was read once, at the end.
+The outcome of run `21nov-v1`. The agent runs on **Nemotron 3.5 Super VL**, one container
+per run with headless FreeCAD 1.1.3 and a shell, 10 minutes and 3 GiB per run. Each round:
 
-- [final-agent/](final-agent/): the final agent, described in the
-  [README](../README.md#what-the-loop-built).
-- [insights/](insights/README.md): every Compass Insight, whether the eval caught it, and what
-  resolved it.
-- [rounds.json](rounds.json): every agent's results on train, val and test, from which
-  [charts.py](charts.py) draws the charts below.
+- **Train** (12 tasks, one run each): the agent under study runs, NeMo Compass reads those
+  traces, and NeMo Eval Author checks each Insight against the eval
+  ([insights/](insights/README.md)).
+- **Candidates:** two fresh experimenters
+  ([cad-experimenter](../skills/cad-experimenter/SKILL.md)) each build one candidate from
+  train alone, each in a different area (knowledge, verification, process).
+- **Val** (12 tasks, two runs each): a candidate is kept if it passes more runs than the
+  agent under study, or as many runs and more checks with no check passing fewer times.
+  When both candidates meet the rule, the one with more val passes goes forward.
+- **Test** (12 tasks, five runs each) was read once, at the end.
+
+The run had a budget of 10 rounds and stopped after 5 (rounds 0 to 4), because two rounds in
+a row kept no candidate.
+
+| File | Content |
+| --- | --- |
+| [final-agent/](final-agent/) | The final agent, `cad-r3a`: the base prompt plus five sentences, and one skill, `mesh-to-partdesign`. Described in the [README](../README.md#what-the-loop-built). |
+| [insights/](insights/README.md) | Every Compass Insight, whether the eval caught it, and what resolved it. |
+| [rounds.json](rounds.json) | Every agent's results on train, val and test. [charts.py](charts.py) draws the charts below from it. |
 
 ## The kept agent of each round
 
-![Runs passing all nine checks, checks passed and mean IoU of the base agent and each kept agent, on val](../assets/rounds-val.png)
+![Runs passing all six checks, checks passed and mean IoU of the base agent and each kept agent, on val](../assets/rounds-val.png)
 
 ![The same on train](../assets/rounds-train.png)
 
@@ -31,140 +36,135 @@ no check passing fewer times. **Test** was read once, at the end.
 
 ![Median tokens per run, on train](../assets/tokens-train.png)
 
+Mean IoU covers the runs that saved a valid solid; a run with none has no IoU.
+
 ## Every candidate
 
-Every candidate, by the round that measured it. Each round, two experimenters each built
-one candidate from the kept agent; *Where it changed* is the layer and files of the agent
-folder it edited (no candidate used a subagent). *Train* is one run per task, *val* two.
+Every candidate, by the round that measured it. *Where it changed* is the layer and files
+of the agent folder it edited (no candidate used a subagent). *Train* is one run per task,
+*val* two.
 
-| Round | Candidate (change to the kept agent) | Where it changed | Train passed | Val passed | Val checks | Decision |
-| --- | --- | --- | --- | --- | --- | --- |
-| start | base agent: a two-sentence prompt, no skills | the base agent: `agent.yaml` | 0/20 | 0/14 | 0/126 | no run saved a model |
-| 0 | skill `cad-toolkit`: frame finder for posed meshes, section lister, sketch and feature building blocks, verify | prompt; new skill `cad-toolkit` (`SKILL.md`, `measure.py`, `sections.py`, `sketchkit.py`, `verify.py`) | 5/20 | 4/14 | 85/126 | **kept** |
-| 0 | clock, build gate after 90 s, no silent end (middleware) | prompt; new middleware (`middleware.py`) | 0/20 | 0/14 | 25/126 | dropped |
-| 1 | save guard: reopens each save, rolls back a failing one; status line; no silent end | prompt; new middleware (`middleware.py`) | 4/20 | 3/14 | 97/126 | dropped: more valid saves, one pass fewer |
-| 1 | `look.py`: the agent renders mesh and model in the part's frame and reads the image | prompt; skill: `SKILL.md`, new `look.py` | 4/20 | 4/14 | 74/126 | dropped: it caught gross errors, but each look cost a turn |
-| 2 | section shapes: each loop fitted as circle, ellipse, rectangle or polygon; a survey of holes, walls and side loops | skill: `SKILL.md`, `sections.py`, `sketchkit.py` | 5/20 | 6/14 | 91/126 | dropped by one run with no model (mean IoU 0.94 against 0.66) |
-| 2 | save guard and look combined: no look before a valid save, one after it, none under 90 s left | prompt; new middleware (`middleware.py`); skill: `SKILL.md`, new `look.py` | 4/20 | 4/14 | 107/126 | **kept** |
-| 3 | section shapes and survey on the guarded-look agent, one 7-step workflow | skill: `SKILL.md`, `sections.py`, `sketchkit.py` | 9/20 | 7/14 | 114/126 | **kept** (tubs pass) |
-| 3 | named dimensions: polygon edges move whole, a probe after each save | prompt; skill: `SKILL.md`, `sketchkit.py`, `verify.py` | 5/20 | 4/14 | 100/126 | dropped: the probe costs time |
-| 4 | side features: `sides.py` measures each feature off the body (arc and section, or outline) | skill: `SKILL.md`, new `sides.py`, `sketchkit.py` | 10/20 | 8/14 | 110/126 | dropped by one run with no model (cups with handles and brackets pass for the first time) |
-| 4 | the cheap half of the dimension fix | skill: `SKILL.md`, new `dims.py`, `sketchkit.py`, `verify.py` | 6/20 | 5/14 | 114/126 | dropped |
-| 5 | side-feature recipe in a file read on demand, after the first save | skill: `SKILL.md`, new `sides.py` and `SIDES.md`, `sketchkit.py` | 8/20 | 7/14 | 113/126 | dropped by one check |
-| 5 | the agent's own verify 10× faster (it had stalled loft runs for 47-167 s) | skill: `verify.py` | 4/20 | 5/14 | 112/126 | dropped |
-| 6 | a `build.py` skeleton: write once, then edit | middleware; skill: `SKILL.md`, new `build_skeleton.py` | 5/20 | 6/14 | 114/126 | dropped |
-| 6 | side-feature tools, fast verify, and the guard runs `sides.py` at the first save and names what is missing | middleware; skill: `SKILL.md`, new `sides.py` and `SIDES.md`, `sketchkit.py`, `verify.py` | 9/20 | 11/14, re-measured 9/14 | 118/126 | **kept by judgement** (below) |
-| 7 | a save-first gate: after 120 s with no valid model, only code that saves the model runs | middleware | 6/20 | 7/14 | 117/126 | dropped: an early forced save costs passes |
-| 7 | arms measured through 11 cross-sections (their radius had been 17-27% short), built in one call | skill: `SKILL.md`, `SIDES.md`, `sides.py`, `sketchkit.py` | 9/20 | 10/14 | 120/126 | dropped: the kept agent's pass rate over its two val measurements, but `no-missing-feature` 71% against 79% |
-| 8 | `profile.py`: the revolve axis found ignoring arms, the half-section printed exactly | skill: `SKILL.md`, new `profile.py` | 7/20 | **11/14** | **123/126** | **kept: the final agent** (every val run a valid model, mean IoU 0.95) |
-| 8 | the arm fit again, with flat-section arms and false arm reports fixed | skill: `SKILL.md`, `SIDES.md`, `sides.py`, `sketchkit.py` | 7/20 | 11/14 | 114/126 | dropped |
+| Round | Agent | Area | Change to the agent under study | Where it changed | Train passed | Val passed | Val checks | Decision |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| start | `cad-r0` | base agent | a two-sentence prompt, no skills | `agent.yaml` | 0/12 | 0/24 | 21/144 | base agent: no run has a sketch tree |
+| 0 | `cad-r1a` | knowledge | skill `mesh-to-partdesign`: a measuring report in the mesh's own frame, a build helper for sketch-driven PartDesign features, FreeCAD API pitfalls | prompt (five sentences); new skill `mesh-to-partdesign` (`SKILL.md`, `meshtools.py`, `pd.py`) | 6/12 | 13/24 | 108/144 | **kept**: 13 val runs against 0 |
+| 0 | `cad-r1b` | verification | skill `verify-model`: one command that checks the saved file (document, sketches, fit to the mesh, edit test) | prompt (five lines); new skill `verify-model` | 0/12 | 1/24 | 25/144 | dropped: fewer passes than `cad-r1a` |
+| 1 | `cad-r2a` | knowledge | four readings the failing runs got wrong, stated in the measuring report: frame along the cavity opening, revolved outline in drawing order, slanted flat faces, a circle with a notch or tab | skill: `SKILL.md`, `meshtools.py` | 7/12 | 17/24 | 111/144 | **kept**: 17 val runs against 13 |
+| 1 | `cad-r2b` | verification | a shorter check printing tree, solid, fit, surface, edit and a result; run after every save, at most two repairs | prompt (eight lines); new skill `verify-model` | 8/12 | 15/24 | 119/144 | dropped: meets the rule, fewer passes than `cad-r2a` |
+| 2 | `cad-r3a` | knowledge | the build helper ties lengths to named dimensions: pad and pocket take an expression, `pd.save` binds every typed number that repeats a named length | skill: `SKILL.md`, `pd.py` | 7/12 | 20/24 | 129/144 | **kept: the final agent**: 20 val runs against 17 |
+| 2 | `cad-r3b` | verification and process | hand-over gate: the check with a 3% edit test, the best checked save kept, an empty final turn sent back | prompt (eight lines); new skill `verify-model`; new middleware (`middleware.py`); skill: `SKILL.md` | 10/12 | 19/24 | 134/144 | dropped: meets the rule, one pass fewer than `cad-r3a` |
+| 3 | `cad-r4a` | knowledge | the measuring report rewritten as one row per height interval, with named outlines | skill: `SKILL.md`, `meshtools.py` | 7/12 | 17/24 | 112/144 | dropped: three passes fewer |
+| 3 | `cad-r4b` | verification and process | the gate on `cad-r3a`: `pd.save` runs the check itself, a failing fit names the regions that differ, stop by the clock | prompt (six lines); new middleware (`middleware.py`); skill: `SKILL.md`, `pd.py`, new `check_model.py` | 10/12 | 19/24 | 133/144 | dropped: one pass fewer, more checks |
+| 4 | `cad-r5a` | knowledge | the report's section lines always reach the agent and say what they are; holes labelled; a dimension name must be an identifier | skill: `SKILL.md`, `meshtools.py`, `pd.py` | 10/12 | 18/24 | 126/144 | dropped: two passes fewer |
+| 4 | `cad-r5b` | process | the gate plus a staged build: main body first, one feature per stage, a limit on measuring before the first checked build | prompt; new middleware (`middleware.py`); skill: `SKILL.md`, `pd.py`, new `check_model.py` | 10/12 | 19/24 | 136/144 | dropped: one pass fewer, more checks |
 
 ## Every agent the loop measured
 
-*Round* is the round that measured the candidate. Train: one run per task; val: two.
-*Val IoU* is the mean over val runs that saved a model; *tokens* the median per val run,
-from the traces.
+*Val reward* is the mean reward per val run (1 only on a pass). *Val IoU* is the mean over
+the val runs that saved a valid solid, with their number in brackets. *Tokens* is the
+median per val run, input plus output, from the traces. *At the limit* counts val runs
+stopped by the 600 s limit.
 
-| Round | Agent | Decision | Train passed | Train checks | Val passed | Val checks | Val IoU | Val tokens / run |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| start | `base` | base agent | 0/20 | 0/180 | 0/14 | 0/126 | – | 0.87 M |
-| 0 | `r1-skills` | **kept** | 5/20 | 92/180 | 4/14 | 85/126 | 0.66 | 0.45 M |
-| 0 | `r1-process` | dropped | 0/20 | 37/180 | 0/14 | 25/126 | 0.00 | 2.60 M |
-| 1 | `r2-process` | dropped | 4/20 | 127/180 | 3/14 | 97/126 | 0.53 | 0.52 M |
-| 1 | `r2-vision` | dropped | 4/20 | 98/180 | 4/14 | 74/126 | 0.61 | 0.35 M |
-| 2 | `r3-shapes` | dropped | 5/20 | 96/180 | 6/14 | 91/126 | 0.94 | 0.38 M |
-| 2 | `r3-lookguard` | **kept** | 4/20 | 149/180 | 4/14 | 107/126 | 0.61 | 0.60 M |
-| 3 | `r4-shapes` | **kept** | 9/20 | 151/180 | 7/14 | 114/126 | 0.92 | 0.39 M |
-| 3 | `r4-dims` | dropped | 5/20 | 152/180 | 4/14 | 100/126 | 0.61 | 0.46 M |
-| 4 | `r5-sides` | dropped | 10/20 | 150/180 | 8/14 | 110/126 | 0.86 | 0.37 M |
-| 4 | `r5-dims` | dropped | 6/20 | 156/180 | 5/14 | 114/126 | 0.91 | 0.39 M |
-| 5 | `r6-sides` | dropped | 8/20 | 156/180 | 7/14 | 113/126 | 0.88 | 0.38 M |
-| 5 | `r6-fast` | dropped | 4/20 | 149/180 | 5/14 | 112/126 | 0.83 | 0.66 M |
-| 6 | `r7-edit` | dropped | 5/20 | 153/180 | 6/14 | 114/126 | 0.93 | 0.58 M |
-| 6 | `r7-sides` | **kept by judgement** | 9/20 | 145/180 | 11/14 | 118/126 | 0.94 | 0.53 M |
-| 7 | `r8-safe` | dropped | 6/20 | 136/180 | 7/14 | 117/126 | 0.85 | 0.41 M |
-| 7 | `r8-arms` | dropped | 9/20 | 162/180 | 10/14 | 120/126 | 0.89 | 0.36 M |
-| 8 | `r9-body` | **kept: the final agent** | 7/20 | 157/180 | 11/14 | 123/126 | 0.95 | 0.42 M |
-| 8 | `r9-arms` | dropped | 7/20 | 134/180 | 11/14 | 114/126 | 0.95 | 0.43 M |
+| Round | Agent | Decision | Train passed | Train checks | Val passed | Val checks | Val reward | Val IoU | Val tokens / run | At the limit |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| start | `cad-r0` | base agent | 0/12 | 12/72 | 0/24 | 21/144 | 0.09 | 0.58 (11) | 1.01 M | 0 |
+| 0 | `cad-r1a` | **kept** | 6/12 | 48/72 | 13/24 | 108/144 | 0.78 | 0.91 (20) | 0.19 M | 1 |
+| 0 | `cad-r1b` | dropped | 0/12 | 3/72 | 1/24 | 25/144 | 0.17 | 0.37 (8) | 1.81 M | 6 |
+| 1 | `cad-r2a` | **kept** | 7/12 | 56/72 | 17/24 | 111/144 | 0.77 | 0.97 (19) | 0.16 M | 2 |
+| 1 | `cad-r2b` | dropped | 8/12 | 57/72 | 15/24 | 119/144 | 0.83 | 0.93 (22) | 0.29 M | 2 |
+| 2 | `cad-r3a` | **kept: the final agent** | 7/12 | 53/72 | 20/24 | 129/144 | 0.91 | 0.99 (22) | 0.24 M | 1 |
+| 2 | `cad-r3b` | dropped | 10/12 | 68/72 | 19/24 | 134/144 | 0.95 | 0.96 (24) | 0.16 M | 3 |
+| 3 | `cad-r4a` | dropped | 7/12 | 54/72 | 17/24 | 112/144 | 0.78 | 1.00 (19) | 0.24 M | 1 |
+| 3 | `cad-r4b` | dropped | 10/12 | 68/72 | 19/24 | 133/144 | 0.93 | 0.99 (23) | 0.17 M | 3 |
+| 4 | `cad-r5a` | dropped | 10/12 | 65/72 | 18/24 | 126/144 | 0.89 | 0.98 (22) | 0.18 M | 1 |
+| 4 | `cad-r5b` | dropped | 10/12 | 67/72 | 19/24 | 136/144 | 0.96 | 0.98 (24) | 0.13 M | 1 |
 
-Agents are named as in the run's logs, in the order of [Every candidate](#every-candidate)
-(the base agent first). **The keep rule and one judgement.** `r7-sides` (round 6) failed the rule only
-because one of its 14 val runs saved no valid model (a self-intersecting solid), which
-costs every structural check at once. Measured again, it passed 9 of 14 against the kept
-agent's 7, and was kept by that judgement; rounds 7 and 8 compared candidates with both of
-its measurements. Every other decision is the rule's. The charts show its first
-measurement.
+**How firm the last decisions are.** The hand-over gate (`cad-r3b`, `cad-r4b`, `cad-r5b`)
+was dropped three times by one val run, 19 of 24 against 20, each time with more checks
+than `cad-r3a` and 10 of 12 on train against 7. That margin is inside the noise of two runs
+per task: the same agent, `cad-r3a`, passed 7 of 12 train runs in round 3 and 9 of 12 on a
+fresh draw in round 4. The keep rule was applied as written; whether the gate is an
+improvement is not settled by this run.
 
 ## The final agent on every split
 
-Each sheet shows the final agent's best run per task: its model (orange) beside the mesh
-(blue).
+Runs passing all six checks, and runs passing each check:
 
-**Train** (one run per task; 7 of 20 passed). Every turned part passes, and two of the
-four brackets and one tub; no cup reaches the IoU bar (0.51-0.87), and no scoop does
-(0.06-0.29: its bowl and handle defeat the agent's reading of the part).
+| Split | Agent | Passed | Checks | Mean reward | `valid` | `sketch_tree` | `editable` | `compact` | `surface_match` | `iou` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Train (12 runs) | base | 0/12 | 12/72 | 0.13 | 8/12 | 0/12 | 0/12 | 0/12 | 2/12 | 2/12 |
+| Train (12 runs) | final | **7/12** | 53/72 (74%) | 0.77 | 10/12 | 10/12 | 9/12 | 10/12 | 7/12 | 7/12 |
+| Val (24 runs) | base | 0/24 | 21/144 | 0.09 | 11/24 | 0/24 | 0/24 | 0/24 | 5/24 | 5/24 |
+| Val (24 runs) | final | **20/24** | 129/144 (90%) | 0.91 | 22/24 | 22/24 | 22/24 | 22/24 | 20/24 | 21/24 |
+| Test (60 runs) | base | 0/60 | 46/360 | 0.09 | 26/60 | 0/60 | 0/60 | 0/60 | 10/60 | 10/60 |
+| Test (60 runs) | final | **22/60** | 189/360 (52%) | 0.54 | 36/60 | 36/60 | 30/60 | 34/60 | 24/60 | 29/60 |
 
-![The final agent's best train model per task](../assets/final-train.png)
+Runs passing all six checks, by part family:
 
-**Val** (two runs per task; 11 of 14 passed, and every task at least once).
+| Split | Agent | Lofted | Prismatic | Revolved | Shell | Swept | Handmade |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Train | final | 2/3 | 2/3 | 2/3 | 1/3 | not in the split | not in the split |
+| Val | final | 6/6 | 5/6 | 5/6 | 4/6 | not in the split | not in the split |
+| Test | base | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 |
+| Test | final | 9/10 | 6/10 | 2/10 | 5/10 | 0/10 | 0/10 |
 
-![The final agent's best val model per task](../assets/final-val.png)
+- **Train** is the final agent's measurement in round 2 (7 of 12). A fresh draw in round 4
+  passed 9 of 12.
+- **Val:** the four failed runs are on the harder prismatic, revolved and shell parts,
+  which pass 2 of their 6 runs. Every other val run passes.
+- **Test** holds what train and val do not: the harder variant of each family from a third
+  seed, two size classes outside the train range, the swept family, and the two hand-made
+  parts.
+- **What transfers:** the trained families at new sizes, and the harder lofted part.
+- **What does not:** the swept family and the hand-made parts pass 0 of 20 runs.
+- **Where test runs fail:** 17 of the final agent's 60 test runs were stopped by the limit
+  (base agent: 2), and 24 have no valid solid. The base agent saves a valid solid in
+  26 of 60 runs but never one with a sketch tree.
+- **Tokens per test run:** median 0.73 M for the final agent against 1.46 M for the
+  base agent (mean 1.11 M against 1.95 M).
 
-**Test** (five runs per task, read once):
+## Eval Author proposals
 
-| Test slice | Base agent | Final agent |
-| --- | --- | --- |
-| Sizes outside the training range (3 tasks) | 0/15 | **7/15** (turned part 5/5, tub 1/5, cup 1/5) |
-| A family never trained on (2 tee fittings) | 0/10 | 0/10 |
-| The two hand-made parts | 0/10 | 0/10 |
-| **Runs passing all nine checks** | **0/35** | **7/35** |
-| **Checks passed** | **1/315** | **256/315 (81%)** |
+Each round, Eval Author checked the round's Insights against the eval and a sample of
+passing models against the Ethos. It made three proposals. The owner decided each: logged
+for the next run, the eval left as proven, no stored run regraded.
 
-![The final agent's best test model per task](../assets/final-test.png)
+| Proposal | Evidence | Stored models affected | Status |
+| --- | --- | --- | --- |
+| `valid` counts every visible top-level shape | a constructed model with a stray wire passes | none | logged for the next run |
+| `compact` fails a surface entered in pieces | a constructed taper in four sampled intervals passes | none | logged for the next run |
+| `editable` fails a 3% change that opens or closes a hole | a stored run at reward 1 whose four through holes turn blind | two passing runs of `cad-r2a` (one train, one val) | logged for the next run |
 
-Every test run of the final agent saves a native feature tree that recomputes after
-reopening (35/35), and all but one a single valid solid; what fails is fidelity
-(`mesh-fidelity` 7/35) and missing features (`no-missing-feature` 17/35).
+## Model routing
 
-## Why val reads higher than train
-
-The final agent passes 79% of val runs but 35% of train runs. No val task, mesh or trace
-is named in any agent or experimenter file, and the agent's container holds only its own
-task; the gap has two sources:
-
-- **The split was drawn without balancing families.** Val has no scoop, the family the
-  agent fails on train every time, and proportionally more turned parts, which it passes
-  every time. At its train pass rate per family, val would score about 6 of 14.
-- **Selection on 14 runs.** Each round kept the candidate that scored best on val, which
-  flatters the winner: `r7-sides` passed 11 of 14 and then 9 of 14 on the same agent.
-
-Test agrees with the lower number: 7 of 15 on new sizes of the trained families. A next
-run should draw val with every family in it, and use more tasks and runs per task.
+A study of routing the final agent's model calls between a cheaper and a more expensive
+model with NeMo Switchyard ([routing/](../routing/)) is run after the next optimization
+run, on its final agent. Its results will be added here.
 
 ## What we learned
 
-- **Vision helps when it is gated.** The model reads its renders and catches errors no
-  number names (a solid where the part is hollow, a square body for a round one). Looking
-  before a valid model is saved costs the run; one look after it pays.
-- **Time is the binding constraint.** With 5-minute runs and model turns that can take a
-  minute, several dropped candidates lost a run to the clock. Knowledge that is printed by a
-  tool, ready to copy, costs less time than knowledge the model has to read and apply.
-- **The experimenters found real bugs by measuring.** An IoU estimate that tested 20,000
-  points one at a time; an arm radius 17-27% short because the arc was fitted only to the
-  surface outside the body; a polygon helper that turned rectangles into trapezoids.
-- **Small val sets need care.** Fourteen runs make one bad run decisive, and an
-  unbalanced split makes val easier than train. Re-measuring before a judgement, and
-  reading test once at the end, kept the report honest.
-- **Generated tasks generalize within their families.** The agent learned the generator's
-  parts, not yet parts in general.
+- **One skill carried the run.** Every kept change is in the knowledge area: what the agent
+  is told about the mesh and a helper that builds the feature tree. The base agent saves a
+  solid in about half its runs and never a sketch tree; 22 of 24 val runs of the final agent
+  have one.
+- **Tokens fell by about four fifths.** The measuring tool prints what the base agent
+  worked out in its own reasoning: median 1.01 M tokens per val run for the base agent,
+  0.24 M for the final agent.
+- **The remaining failures are the hard parts and time.** The first build of a hard part
+  comes late in the 600 s, after long model turns spent writing measuring scripts.
+- **Verification did not win a round.** The gate raised checks passed and train passes each
+  time, and lost by one val run each time.
+- **Two runs per val task are too few** to decide a one-run difference.
 
-## Open points
+## Regenerate
 
-- **The method transfers within the families it was improved on**, not yet to a new
-  family (tee fittings, 0/10) or to the two hand-made parts (0/10).
-- **Tokens do not fall round by round.** Richer toolkits add some back; the final agent
-  uses about half the base agent's tokens (val 0.87 M to 0.42 M per run).
-- **Dimensions that move the part independently** pass every val run but fail 7 of 35
-  test runs.
+From the example root, with NeMo Helix running (tokens are read from each run's trace):
 
-Run folders, traces and experimenter notes stay in the git-ignored `experiments/` folder.
+```bash
+python3 results/collect.py experiments/<run>    # writes results/rounds.json
+uv run --with plotly==7.1.0 --with kaleido==1.5.0 python results/charts.py   # writes assets/rounds-*.png, tokens-*.png
+```
+
+`collect.py` reads `experiments/<run>/results.spec.json`: the agents the run
+measured, in order, with the folder of each one's Harbor jobs. Run folders, traces and
+experimenter notes stay in the git-ignored `experiments/` folder.

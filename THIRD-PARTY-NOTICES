@@ -682,5 +682,11 @@ the Harbor task the skills authored.
 Component: Harbor
 License: Apache-2.0
 Source: https://pypi.org/project/harbor/
-Notes: Installed by the reader (harbor==0.22.0) to run the eval in
+Notes: Installed by the reader (harbor==0.28.0) to run the eval in
+examples/tools/cae-freecad-agent-optimization. Not vendored.
+
+Component: NeMo Switchyard (switchyard-server)
+License: Apache-2.0
+Source: https://github.com/NVIDIA-NeMo/switchyard
+Notes: Built from source by the reader to route model calls in
 examples/tools/cae-freecad-agent-optimization. Not vendored.

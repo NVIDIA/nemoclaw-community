@@ -41,7 +41,7 @@ def rounds(split: str, agents: list) -> go.Figure:
     iou = [100 * statistics.mean(m['ious']) if m['ious'] else 0 for m in ms]
     fig = go.Figure()
     for name, ys, color, text in (
-            ('Runs passing all 9 checks', runs, GREY, [f"{v:.0f}%<br>{m['passed']}/{m['runs']}" for v, m in zip(runs, ms)]),
+            ('Runs passing all 6 checks', runs, GREY, [f"{v:.0f}%<br>{m['passed']}/{m['runs']}" for v, m in zip(runs, ms)]),
             ('Checks passed', checks, BLUE, [f'{v:.0f}%' for v in checks]),
             ('Mean IoU', iou, ORANGE, [f'{v:.0f}%' if m['ious'] else 'no<br>model' for v, m in zip(iou, ms)])):
         fig.add_bar(x=xs, y=ys, name=name, marker_color=color, marker_line_width=0, text=text,

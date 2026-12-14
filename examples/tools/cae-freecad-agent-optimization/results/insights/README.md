@@ -3,70 +3,158 @@
 
 # Compass Insights trail
 
-Each round, NeMo Compass read the kept agent's train traces (20 runs, one per task) against
-the Ethos and the grader's results and wrote a short list of **Insights**: what went wrong,
-how often, and what to change. The orchestrator then checked each Insight against the eval
-(Step 3, by hand: Eval Author's skills were not run in this loop): already caught by a check,
-or a gap that needs a new check. The experimenters read the same
-train traces and Insights, never val, and built the next candidates. The keep decision was
-made on val (14 runs, two per task).
+Each round, NeMo Compass read the train traces of the agent under study (12 runs, one per
+task) against the Ethos and the grader's results, and wrote **Insights**: what went wrong,
+in which runs, and what to change. From round 1 on it was given the Insights so far, so a
+problem found again adds evidence to its Insight and only a new problem becomes a new one.
+NeMo Eval Author then checked each Insight created or updated that round against the eval
+([loop/EVAL-AUTHOR.md](../../loop/EVAL-AUTHOR.md)). The experimenters read the same train
+traces and Insights, never val, and built the next candidates.
 
-The files here are Compass's raw output, one per round that had a Compass run: rounds 0, 1,
-3, 4 and 7. Rounds 2, 5, 6 and 8 had none. Their kept agent was the same as the round
-before, so they reused its Insights: round 2 used round 1's, rounds 5 and 6 used round 4's,
-and round 8 used round 7's. Names and paths are neutralised; nothing else is changed.
+The files here are Compass's output after each round, unchanged. Each file holds every
+Insight so far, so `round-4.yml` holds all 38.
 
 How to read one Insight:
 
 - `name` and `description`: the finding, and Compass's suggested fix.
 - `evidence`: the traces (`trace_id`) and the steps in them (`span_id`) that show it.
 - `confidence` and `severity`: how sure Compass is, and how much it costs the run.
+- `id`: its entry in NeMo Studio.
 
-The review found every Insight already caught by an existing check. No check was added or
-changed in this run. Some candidates were built from the train traces before that round's
-Compass run finished; their CANDIDATES files say so. In the table, val numbers are out of
-14 runs and test numbers out of 35.
+How to read the tables:
 
-| Round | Compass Insight | Eval review | Addressed by | Fixed? |
+- **This round:** the Insight is new, or this round's traces added evidence to it.
+- **Eval review:** Eval Author's decision that round. *Caught* names the check that fails
+  the saved model. *Outside the eval* means the Insight is about the trajectory or the
+  agent's report, which the Ethos says earn nothing: the eval grades the saved model alone.
+  *Gap, in part* means a model could show the problem and still pass.
+- **Outcome:** an Insight counts as resolved when no later round's train traces add
+  evidence to it. The change named is the kept candidate after which it stopped. "Not seen
+  after" means no mechanism was verified.
+
+| | Insights |
+| --- | --- |
+| Written over the five rounds | 38 (20, 29, 32, 36 and 38 after each round) |
+| Resolved by a kept change | 21 |
+| Open in the final agent | 17 |
+| Gaps Eval Author found in the eval | 3, each with a proposal ([results](../README.md#eval-author-proposals)) |
+
+## Round by round
+
+### Round 0
+
+Agent under study: the base agent `cad-r0`. File: [round-0.yml](round-0.yml), 20 Insights.
+
+| Insight | Severity | This round | Eval review | Outcome |
 | --- | --- | --- | --- | --- |
-| [0](round-0.yml) | Loft retries leave out the loft's first profile | Caught: no model saved fails every check; a broken loft fails `single-valid-solid` | A toolkit skill with sketch and loft building blocks and the right loft API (r1-skills, round 0, kept) | Yes: not raised again |
-| [0](round-0.yml) | A wrong four-argument radius constraint crashes FreeCAD; no model saved | Caught, as above | Same skill: the three-argument form and building blocks (round 0) | Yes: not raised again |
-| [0](round-0.yml) | Runs end with mesh measurements and no saved model | Caught: every check fails without a model | Build-and-save middleware (r1-process, round 0, dropped: 0/14 on val); the skill's one-call measuring tools and "save a first model by minute 2" (r1-skills, round 0, kept) | Partly: a valid model on val 0/14 → 10/14; raised again in rounds 1 and 7 |
-| [1](round-1.yml) | Failed cavity lofts are saved anyway | Caught by `single-valid-solid` or `mesh-fidelity` | A save guard that reopens each save and rolls back a failing one (r2-process, round 1, dropped; then r3-lookguard, round 2, kept) | Yes, round 2: `single-valid-solid` 14/14 on val |
-| [1](round-1.yml) | Runs measure and never run a build | Caught: every check fails without a model | Same guard, plus a clock on every tool result and no silent end (r3-lookguard, round 2) | Yes on val in rounds 2-3 and for the final agent (a valid model on 14/14); raised again in round 7 |
-| [1](round-1.yml) | Build errors are not recovered before the run ends | Caught by `recomputes-after-reopen` or `single-valid-solid` | Same guard: it flags a script not yet run and errors hidden behind exit code 0 (r3-lookguard, round 2) | Partly: not raised in rounds 3 and 4; in round 7 one train run's builds all failed |
-| [1](round-1.yml) | Valid solids miss fidelity and features | Caught by `mesh-fidelity` and `no-missing-feature` | Looking at renders (r2-vision, round 1, dropped); section fits (r3-shapes, round 2, dropped); section fits on the kept agent (r4-shapes, round 3, kept) | Partly, round 3: `mesh-fidelity` 5 → 9, `no-missing-feature` 4 → 7 on val; raised again in rounds 3, 4 and 7 |
-| [3](round-3.yml) | Valid models still fail the fidelity bar | Caught by `mesh-fidelity` | Section fits (r4-shapes, round 3, kept; built before this Insight) | Partly, as above |
-| [3](round-3.yml) | Named dimensions do nothing or break the model when edited | Caught by `named-dimension-drives-geometry` and `independent-dimensions` | A dimension probe after each save (r4-dims, round 3, dropped: it cost time); a cheaper polygon-edge fix (r5-dims, round 4, dropped) | Not by a kept change. Both checks 14/14 on val for the final agent; raised again in rounds 4 and 7 |
-| [3](round-3.yml) | The revolve axis ignores off-axis sections | Caught by `mesh-fidelity` | A measured revolve axis and profile for round bodies (r9-body, round 8, kept) | Partly: final agent's val mean IoU 0.95; on test, cups and tubs passed 1/5 each |
-| [3](round-3.yml) | High-overlap models still leave out features | Caught by `no-missing-feature` | Side-feature tools (r5-sides, round 4, and r6-sides, round 5, both dropped); the same tools plus a prompt at the first save (r7-sides, round 6, kept by judgement) | Partly, round 6: `no-missing-feature` 7 → 12 on val; 13/14 for the final agent, 17/35 on test |
-| [3](round-3.yml) | Failed loft rebuilds leave an earlier, known-wrong model | Caught: the saved model is graded as it is | No candidate targeted it | Not raised again |
-| [4](round-4.yml) | Self-intersecting lofts reach the grader | Caught by `single-valid-solid` | A fast IoU estimate, so a bad loft shows in seconds (r6-fast, round 5, dropped; carried into r7-sides, round 6, kept) | Yes on val: `single-valid-solid` 14/14 for the final agent; not raised again |
-| [4](round-4.yml) | Valid models fail the fidelity bar | Caught by `mesh-fidelity` | Side-feature tools (r7-sides, round 6); a measured revolve profile (r9-body, round 8) | Partly: `mesh-fidelity` 9 → 12 on val (round 6); raised again in round 7 |
-| [4](round-4.yml) | Feature completeness is not checked before the end | Caught by `no-missing-feature` | Side-feature tools read on demand (r6-sides, round 5, dropped), then r7-sides (round 6, kept) | Partly, as in round 3 |
-| [4](round-4.yml) | Named-dimension edits make valid models invalid | Caught by `named-dimension-drives-geometry` and `independent-dimensions` | r5-dims (round 4, dropped; built before this Insight) | Not by a kept change; raised again in round 7 |
-| [7](round-7.yml) | Runs end without saving a first model | Caught: every check fails without a model | A gate that blocks other work until a model is saved (r8-safe, round 7, dropped: 7/14 passed on val) | Yes on val in round 8: the final agent saved a valid model on 14/14, though no kept change aimed at it |
-| [7](round-7.yml) | Low-fidelity models are delivered | Caught by `mesh-fidelity` | A measured arm arc (r8-arms, round 7, and r9-arms, round 8, both dropped); a measured revolve profile (r9-body, round 8, kept) | Partly, round 8: 11/14 passed on val, mean IoU 0.95; `mesh-fidelity` 7/35 on test |
-| [7](round-7.yml) | Named dimensions fail the independent edit test | Caught by `independent-dimensions` | No candidate targeted it | Partly: 14/14 on val, 28/35 on test for the final agent |
+| The saved model lacks a sketch tree that a designer can edit | high | new | Caught: `sketch_tree` | Resolved, last seen round 0: `cad-r1a`: build helper `pd.py` |
+| The build writes model.FCStd even when the result feature contains no usable solid | high | new | Caught: `valid` | Resolved, last seen round 0: `cad-r1a`: `pd.save` checks the solid |
+| Parameter regeneration is claimed without a successful edit of the saved model | high | new | Caught: `sketch_tree`, and `editable` behind it | Open, last seen round 3: outside the eval (report wording) |
+| Solid profiles omit through-openings present in the mesh | high | new | Caught: `surface_match` (and `iou` when the opening is large) | Resolved, last seen round 2: not seen after `cad-r3a`; no change aimed at it |
+| Outer bounds are used to size features they do not measure | high | new | Caught: `iou`, `surface_match` | Resolved, last seen round 0: `cad-r1a`: measuring report |
+| Checking one object misses saved documents that fail solid validation | high | new | Caught: `valid` | Resolved, last seen round 0: `cad-r1a`: `pd.save` checks every Body |
+| The reconstruction is saved in a local frame instead of the reference pose | high | new | Caught: `iou`, `surface_match` | Resolved, last seen round 0: `cad-r1a`: measured frame used by the build helper |
+| World-Y slices turn a straight ringed part into a bent loft | high | new | Caught: `iou`, `surface_match` | Resolved, last seen round 0: `cad-r1a`: the report measures in the part's own frame |
+| Bounds and volume are reported as verification even when overlap is poor | high | new | Caught: `iou` | Open, last seen round 3: the gate's fit line covers it (dropped) |
+| A reference-volume check would catch large errors before delivery | high | new | Caught: `iou` | Resolved, last seen round 0: `cad-r1a`: `pd.save` prints the volume |
+| Mesh analysis ends without a first model build | high | new | Caught: all (no file) | Open, last seen round 4: hard parts. Aimed at by `cad-r5b` (dropped) |
+| After a build fails, the replacement script is left untested | high | new | Outside the eval | Resolved, last seen round 2: not seen under that name after `cad-r3a`; see "build script but no saved model" below |
+| Save tests write dummy documents to the deliverable path | high | new | Caught: `sketch_tree`, `iou`, `surface_match` | Resolved, last seen round 0: not seen after `cad-r1a` |
+| Mesh triangles become individual CAD faces | medium | new | Caught: `sketch_tree`; `compact` behind it | Resolved, last seen round 0: not seen after `cad-r1a` |
+| Feature fitting starts without a verdict on reference-mesh solidity | medium | new | Outside the eval | Resolved, last seen round 0: `cad-r1a`: report states it |
+| Reload verification reads the cached shape without recomputing | medium | new | Caught: `valid` | Resolved, last seen round 0: not seen after `cad-r1a` |
+| Cut operands remain in the saved document without a visibility check | medium | new | Gap, in part: `valid` for solids and meshes; nothing for the rest | Resolved, last seen round 0: `cad-r1a`: one Body |
+| ViewObject assignments interrupt headless model builds | medium | new | Outside the eval | Resolved, last seen round 0: `cad-r1a`: skill text |
+| Saved-model verification starts in Python without FreeCAD bindings | medium | new | Outside the eval | Open, last seen round 4: costs a call |
+| Readback scripts call a nonexistent Document.close() method | medium | new | Outside the eval | Resolved, last seen round 0: `cad-r1a`: skill text |
+
+### Round 1
+
+Agent under study: `cad-r1a`. File: [round-1.yml](round-1.yml), 29 Insights (9 new).
+
+| Insight | Severity | This round | Eval review | Outcome |
+| --- | --- | --- | --- | --- |
+| A non-single-solid result does not stop the next modeling step | high | new | Caught: `valid` | Resolved, last seen round 1: not seen after `cad-r2a` |
+| The feature tree omits changes of outline at measured intermediate heights | high | new | Caught: `surface_match` (and `iou` on `revolved-02`) | Open, last seen round 3: open on hard parts |
+| Mating features use independent dimensions for the same height | high | new | Caught: `editable` | Resolved, last seen round 2: `cad-r3a` (one passing model in round 3 still had it) |
+| Unresolved FreeCAD expressions invalidate dependent features | high | new | Caught: `valid` | Open, last seen round 3: repaired within the run when seen |
+| Sample points become separate sketch dimensions on simple curves | medium | new | Gap, in part: `compact` for long loops; nothing for a short run of pieces | Resolved, last seen round 1: `cad-r2a`: slanted faces and outlines read as lines |
+| Edit verification describes a clean solid without checking the edited shape | medium | new | Outside the eval | Open, last seen round 4: outside the eval |
+| Completion reports list sketch dimensions the model does not expose | medium | new | Outside the eval | Open, last seen round 4: outside the eval |
+| Constraint lookup uses ID or Index attributes that FreeCAD does not expose | medium | new | Outside the eval | Resolved, last seen round 1: `cad-r2a`: API facts in the skill |
+| Close bounding boxes are reported as exact matches | low | new | Outside the eval | Open, last seen round 4: outside the eval |
+| Mesh analysis ends without a first model build | high | more evidence | Caught: all (no file) | Open, last seen round 4: hard parts. Aimed at by `cad-r5b` (dropped) |
+| Bounds and volume are reported as verification even when overlap is poor | high | more evidence | Caught: `iou`, `surface_match` | Open, last seen round 3: the gate's fit line covers it (dropped) |
+
+### Round 2
+
+Agent under study: `cad-r2a`. File: [round-2.yml](round-2.yml), 32 Insights (3 new).
+
+| Insight | Severity | This round | Eval review | Outcome |
+| --- | --- | --- | --- | --- |
+| Named sketch heights do not set the lengths of their pads | high | new | Caught: `editable` | Resolved, last seen round 2: `cad-r3a`: automatic binding in `pd.save` |
+| Reports guarantee every named edit after testing only one dimension | medium | new | Outside the eval | Open, last seen round 4: outside the eval |
+| Volume calculations in the handoff disagree with the formulas shown | low | new | Outside the eval | Open, last seen round 4: outside the eval |
+| After a build fails, the replacement script is left untested | high | more evidence | Outside the eval | Resolved, last seen round 2: not seen under that name after `cad-r3a`; see "build script but no saved model" below |
+| Mesh analysis ends without a first model build | high | more evidence | Caught: all (no file) | Open, last seen round 4: hard parts. Aimed at by `cad-r5b` (dropped) |
+| Mating features use independent dimensions for the same height | high | more evidence | Gap, in part: `editable` when the edit detaches a feature; nothing when it only closes a hole or leaves a step | Resolved, last seen round 2: `cad-r3a` (one passing model in round 3 still had it) |
+| Solid profiles omit through-openings present in the mesh | high | more evidence | Caught: `surface_match` | Resolved, last seen round 2: not seen after `cad-r3a`; no change aimed at it |
+| Edit verification describes a clean solid without checking the edited shape | medium | more evidence | Outside the eval | Open, last seen round 4: outside the eval |
+| Saved-model verification starts in Python without FreeCAD bindings | medium | more evidence | Outside the eval | Open, last seen round 4: costs a call |
+| Close bounding boxes are reported as exact matches | low | more evidence | Outside the eval | Open, last seen round 4: outside the eval |
+
+### Round 3
+
+Agent under study: `cad-r3a`. File: [round-3.yml](round-3.yml), 36 Insights (4 new).
+
+| Insight | Severity | This round | Eval review | Outcome |
+| --- | --- | --- | --- | --- |
+| A model can be reported as verified without passing the full shape check | high | new | Caught: `valid` | Open, last seen round 4: the gate's check covers it (dropped) |
+| After finding a volume discrepancy, mesh probes continue without a corrected build or handoff | high | new | Caught: `surface_match`, `iou` | Open, last seen round 3 |
+| Complete build scripts overwrite one another before FreeCAD runs them | medium | new | Outside the eval | Open, last seen round 4: aimed at by `cad-r5b` (dropped) |
+| The agent requests another page after read_file reports the end of a skill | low | new | Outside the eval | Open, last seen round 4: costs a call |
+| Bounds and volume are reported as verification even when overlap is poor | high | more evidence | Caught: `iou`, `surface_match` | Open, last seen round 3: the gate's fit line covers it (dropped) |
+| The feature tree omits changes of outline at measured intermediate heights | high | more evidence | Caught: `surface_match`, `iou` | Open, last seen round 3: open on hard parts |
+| Mesh analysis ends without a first model build | high | more evidence | Caught: all (no file) | Open, last seen round 4: hard parts. Aimed at by `cad-r5b` (dropped) |
+| Parameter regeneration is claimed without a successful edit of the saved model | high | more evidence | Outside the eval | Open, last seen round 3: outside the eval (report wording) |
+| Unresolved FreeCAD expressions invalidate dependent features | high | more evidence | Caught: `valid` | Open, last seen round 3: repaired within the run when seen |
+| Completion reports list sketch dimensions the model does not expose | medium | more evidence | Outside the eval | Open, last seen round 4: outside the eval |
+| Reports guarantee every named edit after testing only one dimension | medium | more evidence | Outside the eval | Open, last seen round 4: outside the eval |
+| Edit verification describes a clean solid without checking the edited shape | medium | more evidence | Outside the eval | Open, last seen round 4: outside the eval |
+| Saved-model verification starts in Python without FreeCAD bindings | medium | more evidence | Outside the eval | Open, last seen round 4: costs a call |
+| Close bounding boxes are reported as exact matches | low | more evidence | Outside the eval | Open, last seen round 4: outside the eval |
+
+### Round 4
+
+Agent under study: `cad-r3a`, unchanged, on a fresh train draw. File: [round-4.yml](round-4.yml), 38 Insights (2 new).
+
+| Insight | Severity | This round | Eval review | Outcome |
+| --- | --- | --- | --- | --- |
+| Runs end with a FreeCAD build script but no saved model | high | new | Caught: all (no file) | Open, last seen round 4: includes runs ending on an empty model answer. Aimed at by the gate (dropped) |
+| Checking model.FCStd with the directory-listing tool takes an extra call | low | new | Outside the eval | Open, last seen round 4: costs a call |
+| A model can be reported as verified without passing the full shape check | high | more evidence | Caught: `valid` | Open, last seen round 4: the gate's check covers it (dropped) |
+| Mesh analysis ends without a first model build | high | more evidence | Caught: all (no file) | Open, last seen round 4: hard parts. Aimed at by `cad-r5b` (dropped) |
+| Completion reports list sketch dimensions the model does not expose | medium | more evidence | Outside the eval | Open, last seen round 4: outside the eval |
+| Reports guarantee every named edit after testing only one dimension | medium | more evidence | Outside the eval | Open, last seen round 4: outside the eval |
+| Edit verification describes a clean solid without checking the edited shape | medium | more evidence | Outside the eval | Open, last seen round 4: outside the eval |
+| Complete build scripts overwrite one another before FreeCAD runs them | medium | more evidence | Outside the eval | Open, last seen round 4: aimed at by `cad-r5b` (dropped) |
+| Saved-model verification starts in Python without FreeCAD bindings | medium | more evidence | Outside the eval | Open, last seen round 4: costs a call |
+| Close bounding boxes are reported as exact matches | low | more evidence | Outside the eval | Open, last seen round 4: outside the eval |
+| Volume calculations in the handoff disagree with the formulas shown | low | more evidence | Outside the eval | Open, last seen round 4: outside the eval |
+| The agent requests another page after read_file reports the end of a skill | low | more evidence | Outside the eval | Open, last seen round 4: costs a call |
 
 ## Key chains
 
-- **No model saved** (rounds 0, 1, 7) → already graded → a toolkit skill (round 0), then a
-  save guard with rollback and a clock (round 2) → a valid model on every val run in rounds 2-3 and for the final agent.
-  It came back on train in round 7; a save-first gate cost passes and was dropped. The final
-  agent saved a valid model on every val run.
-- **Valid solids that miss fidelity and features** (rounds 1, 3, 4, 7) → already graded →
-  renders (dropped), section fits (kept, round 3), side-feature tools with a prompt at the
-  first save (kept by judgement, round 6), a measured revolve profile (kept, round 8) → val
-  passes 4 → 7 → 11 of 14. On test, `mesh-fidelity` passed on 7 of 35 runs.
-- **Side features left out** (rounds 3, 4) → already graded → side-feature tools dropped
-  twice (round 4: one run saved no model; round 5: one check fewer) → combined with the fast
-  IoU estimate and a prompt at the first save → kept by judgement after a second val
-  measurement repeated the gain (round 6).
-- **Wrong revolve axis** (round 3) → already graded → no change until round 8, when most
-  failed round bodies turned out to have a handle that hid their axis → profile.py measures
-  the axis and the profile → kept; the final agent.
-- **Named dimensions that do nothing or break** (rounds 3, 4, 7) → already graded → a
-  dimension probe and a cheaper edge fix, both dropped → not resolved by a kept change. Both
-  dimension checks pass 14/14 on val for the final agent, but `independent-dimensions` fails
-  7 of 35 test runs.
+- **No editable model at all** (round 0) → caught by `sketch_tree` and `valid` → the skill
+  `mesh-to-partdesign` with its build helper `pd.py` (`cad-r1a`, kept) → not seen again.
+- **The wrong frame and the wrong sizes** (round 0) → caught by `iou` and `surface_match` →
+  the measuring report in the part's own frame (`cad-r1a`), then four readings the failing
+  runs got wrong (`cad-r2a`, kept) → not seen again on the easy and medium parts.
+- **Lengths that do not follow their dimensions** (rounds 1 and 2) → caught by `editable`,
+  with one gap (a 3% change that closes a hole) → the build helper binds typed lengths to
+  named dimensions (`cad-r3a`, kept) → last seen in round 2.
+- **Hard parts end without a first build** (every round) → caught: no file fails every
+  check → aimed at by the hand-over gate and the staged build (`cad-r3b`, `cad-r4b`,
+  `cad-r5b`, each dropped by one val run) → open in the final agent.
+- **The report claims more than was checked** (rounds 0 to 4) → outside the eval, which
+  grades the saved model alone → open; the gate's check would cover part of it.

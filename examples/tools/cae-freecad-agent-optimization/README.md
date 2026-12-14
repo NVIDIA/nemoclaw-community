@@ -7,17 +7,16 @@
 
 | Catalog field | Value |
 | --- | --- |
-| Description | Runs a CAD agent next to headless FreeCAD, traces every run to NeMo Helix, finds its failures with NeMo Compass, holds it to a proven Harbor eval built with NeMo Eval Author, and keeps only changes that improve it on parts it never saw. |
+| Description | Runs a CAD agent next to headless FreeCAD, traces every run to NeMo Helix, finds its failures with NeMo Compass, holds it to a proven Harbor eval built with NeMo Eval Author, keeps only changes that improve it on parts it never saw, and routes its model calls with NeMo Switchyard. |
 | Industry | 🏭 Manufacturing |
-| Requirements | Python 3.12+ · NeMo Helix 0.10.0 · Docker (Colima on macOS) · Harbor 0.26.0 · a coding agent · inference credentials |
+| Requirements | Python 3.12+ · NeMo Helix 0.11.1 · Docker (Colima on macOS) · Harbor 0.28.0 · a coding agent · inference credentials |
 | NemoClaw | N/A |
 | Harness | LangChain Deep Agents 0.7.41 |
 | OpenShell | N/A |
 
-> **Being rerun.** The results, the eval and its checks described below are those of the
-> previous run. The eval was removed from this branch and is recreated from
-> [ETHOS.md](ETHOS.md) by the next run ([loop/START.md](loop/START.md)); this README is
-> rewritten from that run's report.
+> **Status.** The results below are those of run `21nov-v1`. A rerun on the current pins
+> (three runs per val task) and the model routing study on its final agent are in
+> preparation; the results sections are regenerated from that run.
 
 A worked, end-to-end loop for improving an AI agent that drives an engineering tool.
 The agent here turns a 3D scan-like mesh of a part into an editable CAD model in
@@ -26,23 +25,23 @@ parts, its runs are analysed for recurring problems, a coding agent changes the 
 and the change is kept only if it does better on parts the coding agent never saw. At
 the end, the final agent is measured once on a test set.
 
-The agent runs on **Nemotron 3.5 Super VL**, a model that reads images, so it can render
-its own model beside the mesh and look at the difference. From a two-sentence prompt
-that saved no model on train or val, nine rounds built an agent that passes all nine checks on
-**11 of 14** validation runs, and **7 of 35** test runs against 0 for the base agent
-([Results](#results)). The test set also shows where it stops: it builds valid, editable
-models of new sizes of the parts it was improved on, but not yet of a new family of
-parts or of the two hand-made parts.
+The agent runs on **Nemotron 3.5 Super VL**. From a two-sentence prompt that passed no
+run, three kept changes in five rounds built an agent that passes all six checks on
+**20 of 24** validation runs and **22 of 60** test runs, against 0 for the base agent, at
+about a quarter of its tokens per run on val ([Results](#results)). The test set also
+shows where it stops: it builds valid, editable models of new sizes of the families it
+was improved on, but not of a family it never saw or of the two hand-made parts.
 
 ## Screenshot
 
 ![Each validation mesh in blue beside the final agent's model in orange](assets/final-val.png)
 
 The task: rebuild each blue mesh as an editable FreeCAD model. Orange is the final agent's
-best run on each validation part, which no experimenter saw: turned parts, lofted tubs,
-cups with handles and a ribbed bracket, each in a random pose, built from sketches and
-PartDesign features driven by named dimensions. The agent measured the mesh, chose the features and wrote the code itself; every model here
-passes all nine checks. Rendered headless with
+best run on each validation part, which no experimenter saw: revolved, prismatic, shell
+and lofted parts, each in a random pose, built from sketches and PartDesign features
+driven by named dimensions. The agent measured the mesh, chose the features and wrote the
+code itself. Eleven of the twelve models shown pass all six checks; `shell-hard` cuts its
+window as an open slot and does not. Rendered headless with
 [skills/cad-experimenter/render](skills/cad-experimenter/render/).
 
 ## At A Glance
@@ -51,14 +50,14 @@ passes all nine checks. Rendered headless with
 | --- | --- |
 | Category | Developer Tool |
 | Contributor or provenance | NVIDIA |
-| Use this when | You have a specialised agent that drives an engineering tool, and you want to find its failures in traces, hold it to a proven eval, and improve it against measurement on tasks it was not tuned on. |
-| You will get | A containerized Deep Agents CAD agent with every run traced to Helix; Compass Insights in Studio; a proven Harbor eval of 34 parts with nine checks each, split into train, val and test; and a measured, round-by-round run with its final agent. |
+| Use this when | You have a specialised agent that drives an engineering tool, and you want to find its failures in traces, hold it to a proven eval, improve it against measurement on tasks it was not tuned on, and compare what it costs on different models. |
+| You will get | A containerized Deep Agents CAD agent with every run traced to Helix; Compass Insights in Studio; a proven Harbor eval of 36 parts with six checks each, split into train, val and test; a measured, round-by-round run with its final agent; and a NeMo Switchyard deployment that routes the agent between a cheap and an expensive model. |
 | Runs on | Any host with Docker and NeMo Helix; verified on macOS with Colima. |
 | Requires | See [Prerequisites](#prerequisites). |
-| Verified on | macOS, Colima (4 CPU, 16 GiB), FreeCAD 1.1.3 (conda-forge, in the images), NeMo Helix 0.8.1, Deep Agents 0.7.32, NeMo Relay 0.10.4, NeMo Compass 0.1.0, NeMo Eval Author `48c2b3b`, Harbor 0.24.0 (the results); the current pins (Relay 0.11.0, Compass 0.2.0, Harbor 0.25.0) are smoke-tested. |
-| Evidence level | Live end to end with Nemotron 3.5 Super VL (see [Results](#results)); unit tests for the IoU math, `publish.py` and the eval's consistency. |
-| Support and maturity | Compass and Eval Author are research previews. [Best-effort community support](../../../SUPPORT.md). Pin versions. |
-| External access, data, and actions | Installation downloads packages and images. Live runs send prompts, geometry descriptions, renders, traces and the Ethos to your inference endpoints and write telemetry to your Helix instance. The agent runs Python it writes, inside its own container, which can reach only Helix. |
+| Verified on | macOS, Colima (4 CPU, 16 GiB), FreeCAD 1.1.3 (conda-forge, in the images), Deep Agents 0.7.41, NeMo Relay 0.11.1. The results were measured with NeMo Helix 0.10.0, Harbor 0.26.0, NeMo Compass 0.2.1 and the NeMo Eval Author skills of 2026-11-20; the current pins (Helix 0.11.1, Harbor 0.28.0, Compass `41ef11a`, Eval Author skills of 2026-12-14, Switchyard `6effede`) are smoke-tested end to end. |
+| Evidence level | Live end to end with Nemotron 3.5 Super VL (see [Results](#results)); offline unit tests for `publish.py`, the keep rule and the eval's consistency. |
+| Support and maturity | Compass, Eval Author and Switchyard are research previews. [Best-effort community support](../../../SUPPORT.md). Pin versions. |
+| External access, data, and actions | Installation downloads packages and images. Live runs send prompts, geometry descriptions, traces and the Ethos to your inference endpoints and write telemetry to your Helix instance. The agent runs Python it writes, inside its own container, which can reach only the Helix host. |
 | Start here | [Prerequisites](#prerequisites) |
 | Confirm success | [Verification](#verification) |
 
@@ -70,13 +69,14 @@ renders of every run stay in the git-ignored `experiments/`.
 | Step | What you do | Checked-in artefacts | Made by |
 | --- | --- | --- | --- |
 | Specify | Write what the agent is for and must not do | [ETHOS.md](ETHOS.md) | you |
-| Eval | Tasks and checks, proven before use | [34 tasks in train, val and test](evals/), [splits](evals/splits.json), [proof](evals/README.md#proof), [manifest](evals/manifest.json) | NeMo Eval Author |
+| Eval | Tasks and checks, proven before use | [36 tasks in train, val and test](evals/), [splits](evals/splits.json), [proof](evals/README.md#proof) | NeMo Eval Author |
 | 1 · Run and score | The agent under study on train (and val), one container per run | [every agent's grades and tokens](results/rounds.json) | [loop/eval.sh](loop/eval.sh) |
 | 2 · Find problems | NeMo Compass on the round's train traces | [each round's Insights](results/insights/) | [loop/compass.sh](loop/compass.sh) |
 | 3 · Check the eval | Is each Insight caught? Do passing models fit the Ethos? | [Insight-to-check trail](results/insights/README.md) | [loop/EVAL-AUTHOR.md](loop/EVAL-AUTHOR.md) |
 | 4 · Experiment and keep | Candidates from train; the keep rule on val | [every candidate](results/README.md#every-candidate), [round charts](assets/rounds-val.png) | [cad-experimenter](skills/cad-experimenter/SKILL.md), [loop/summary.py](loop/summary.py) |
 | Test | The final agent and the base agent, once | [test results](results/README.md#the-final-agent-on-every-split), [renders](assets/final-test.png) | [loop/eval.sh](loop/eval.sh) |
 | Result | The agent the loop built | [final agent](results/final-agent/), [browser chat](chat/README.md) | the loop |
+| Route | The final agent on two models, one route per strategy | [routing/](routing/) | NeMo Switchyard, [routing/run.sh](routing/run.sh) |
 
 ## Why this exists
 
@@ -96,16 +96,17 @@ on parts the change was not made for.
 | Piece | What it does in this example |
 | --- | --- |
 | **Ethos** ([ETHOS.md](ETHOS.md)) | The agent's specification in plain language: purpose, success criteria, what to do and never do, what may change. Compass, Eval Author and the experimenter all read it, and the loop optimizes what it says. |
-| **Eval** ([evals/](evals/README.md)), run with **[Harbor](https://github.com/harbor-framework/harbor)** | 34 tasks (34 parts) split into **train**, **val** and **test**, each graded by nine pass/fail **checks** in a separate container with no network. A run scores 1 only if every check passes. Harbor runs each trial in its own container, many in parallel. |
-| **Inference provider** | Serves the models: a tool-calling model for the agent (here **Nemotron 3.5 Super VL**, which also reads images) and a model with structured output for Compass. |
+| **Eval** ([evals/](evals/README.md)), run with **[Harbor](https://github.com/harbor-framework/harbor)** | 36 tasks (36 parts) split into **train**, **val** and **test**, each graded by six pass/fail **checks** in a separate container with no network. A run scores 1 only if every check passes. Harbor runs each trial in its own container, many in parallel. |
+| **Inference provider** | Serves the models: a tool-calling model for the agent (here **Nemotron 3.5 Super VL**) and a model with structured output for Compass. |
 | **[NeMo Helix](https://github.com/NVIDIA-NeMo/nemo-helix)** | The platform around the agent: an **inference gateway** in front of your provider (the agent calls one URL, without a key), **Intake**, which stores every run's trace with its score, and **Studio**, where Compass's Insights are shown. |
 | **[NeMo Relay](https://github.com/NVIDIA/NeMo-Relay)** | Records each run as a trace in the open ATIF format (every model call and tool call, with the tool schemas) and sends it to Intake. |
 | **[LangChain Deep Agents](https://github.com/langchain-ai/deepagents)** | The agent runtime: the model loop, a shell, skills, subagents and middleware. The agent is a folder of these ([agent/](agent/agent.yaml)). |
 | **FreeCAD 1.1.3**, headless | The engineering tool the agent drives, inside the trial's container, with a virtual display for renders. |
-| **[NeMo Compass](https://github.com/NVIDIA-NeMo/nemo-compass)** | NeMo Compass analyzes stored agent traces and evaluation evidence to find recurring failures, expose evaluation gaps, and prioritize what teams should improve next. Here it reads from Intake; it also reads local ATIF files and other trace stores (Braintrust, LangSmith, Langfuse, MLflow). |
-| **[NeMo Eval Author](https://github.com/NVIDIA-NeMo/eval-author)** | NeMo Eval Author measures evaluation coverage and generates candidate agent-specific tasks, environments, and verifiers to address identified coverage gaps. Here its skills help a coding agent build and review the eval, and every check is proven against empty, known-good, and realistic wrong answers. |
+| **[NeMo Compass](https://github.com/NVIDIA-NeMo/nemo-compass)** | NeMo Compass analyzes stored agent traces and evaluation evidence to find recurring failures, expose evaluation gaps, and prioritize what teams should improve next. Here it reads from Intake; it also reads local ATIF files and other trace stores. |
+| **[NeMo Eval Author](https://github.com/NVIDIA-NeMo/eval-author)** | NeMo Eval Author measures evaluation coverage and generates candidate agent-specific tasks, environments, and verifiers to address identified coverage gaps. Here its skills guide a coding agent to build the eval from the Ethos and to review it every round, and every check is proven against empty, known-good and realistic wrong answers. |
+| **[NeMo Switchyard](https://github.com/NVIDIA-NeMo/switchyard)** | A model router: the agent asks for a route by name, and Switchyard decides per call which model serves it. Here it sits between the agent and the Helix gateway and routes between a cheap and an expensive model ([Model routing](#model-routing-with-nemo-switchyard)). |
 | **Coding agent** and the **experimenter** ([skills/cad-experimenter](skills/cad-experimenter/SKILL.md)) | Your coding agent (Claude Code, Codex, Cursor and others) runs Eval Author's skills and the experimenter skill, which diagnoses from the Insights and train traces and builds candidate agents. |
-| **Docker** ([Colima](https://github.com/abiosoft/colima) on macOS) | Runs every trial in its own container, its network limited to Helix. |
+| **Docker** ([Colima](https://github.com/abiosoft/colima) on macOS) | Runs every trial in its own container, its network limited to the Helix host. |
 
 **IoU** (intersection over union), used throughout, is how much the model's volume and the
 mesh's volume overlap: 0 is none, 1 is identical. One check requires IoU ≥ 0.9.
@@ -117,7 +118,7 @@ blue in the trial's containers, green in NeMo Helix):
 flowchart LR
   H["<b>Harbor</b><br/>runs trials in parallel"]
   C["<b>CAD agent</b><br/>Deep Agents · FreeCAD<br/>NeMo Relay traces it"]
-  V["<b>Verifier</b><br/>no network<br/>9 checks"]
+  V["<b>Verifier</b><br/>no network<br/>6 checks"]
   P["<b>publish.py</b><br/>grade onto the trace"]
   I["<b>Helix Intake</b><br/>traces + grades"]
   CO["<b>NeMo Compass</b><br/>traces → Insights"]
@@ -153,17 +154,17 @@ flowchart TB
   E[["<b>ETHOS.md</b><br/>intent · success criteria · do · don't<br/>read by every step · updated when ③ finds a gap"]]
   subgraph R["One round"]
     direction LR
-    S1["<b>① Run</b><br/>agent on <b>train</b><br/>20 parts × 1 run"]
+    S1["<b>① Run</b><br/>agent on <b>train</b><br/>12 parts × 1 run"]
     S2["<b>② Find problems</b><br/>NeMo Compass<br/>traces → Insights"]
     S3["<b>③ Check the eval</b><br/>NeMo Eval Author<br/>Insights caught?<br/>passing models fit<br/>the intent?"]
     S4["<b>④ Experiment</b><br/>coding agent<br/>reads train only<br/>2 candidates"]
-    S5{"<b>⑤ Keep?</b><br/>on <b>val</b><br/>7 parts × 2 runs"}
+    S5{"<b>⑤ Keep?</b><br/>on <b>val</b><br/>12 parts × 3 runs"}
     S1 --> S2 --> S3 --> S4 --> S5
     S5 -- "better: next round<br/>starts from it" --> S1
   end
-  T(["<b>⑥ Test, once</b> · 7 parts × 5 runs<br/>new sizes · a new family · hand-made parts"])
+  T(["<b>⑥ Test, once</b> · 12 parts × 5 runs<br/>harder parts · new sizes · a new family · hand-made parts"])
   E <-.-> R
-  R -- "budget reached" --> T
+  R -- "budget reached, or two<br/>rounds with nothing kept" --> T
   classDef step fill:#eef4fc,stroke:#2a78d6,stroke-width:2px,color:#1b1b1a
   classDef keep fill:#fdf0e8,stroke:#eb6834,stroke-width:2px,color:#1b1b1a
   classDef ethos fill:#f1f6e9,stroke:#76b900,stroke-width:2px,color:#1b1b1a
@@ -205,20 +206,20 @@ is CAD-specific: swap FreeCAD for your solver, mesher or CAD kernel.
 ## How it runs
 
 Each eval run (a *trial*) gets its own container, built from the
-[agent's image](evals/environment/Dockerfile) plus the task's mesh: headless FreeCAD 1.1.3 with a virtual display, the Deep Agents runtime, NeMo Relay
-for tracing, and the part's mesh. A separate container with no network grades the saved
-model.
+[agent's image](harness/Dockerfile) plus the task's mesh: headless FreeCAD 1.1.3 with a
+virtual display, the Deep Agents runtime, NeMo Relay for tracing, and the part's mesh. A
+separate container with no network grades the saved model.
 
 | Piece | What it does |
 | --- | --- |
 | [agent/](agent/agent.yaml) | The agent: `agent.yaml` (name, model, a short system prompt), with `skills/` and an optional `middleware.py` beside it. This folder is all the loop changes. |
 | [harness/agent.py](harness/agent.py) | Builds the Deep Agents agent from the folder: a real shell rooted at `/app`, its skills, subagents and middleware, and retries of model-gateway errors. |
-| [harness/run_agent.py](harness/run_agent.py) | Inside the container: runs that agent through the Helix gateway; traces the run with NeMo Relay; records a run lost to the gateway; stops it, and every process it started, at the run limit (5 minutes). |
+| [harness/run_agent.py](harness/run_agent.py) | Inside the container: runs that agent through the Helix gateway (or a router, with `CAD_MODEL_URL`); traces the run with NeMo Relay; records a run lost to the gateway as VOID; stops it, and every process it started, at the run limit (10 minutes). |
 | [harness/cad_agent.py](harness/cad_agent.py) | The Harbor agent: uploads the agent folder and the runner and starts it in each trial's container. |
-| [evals/](evals/README.md) | 34 Harbor tasks with one instruction, in `train/`, `val/` and `test/`, and the verifier they share in `verifier/`. |
+| [evals/](evals/README.md) | 36 Harbor tasks with one instruction, in `train/`, `val/` and `test/`, the grader they share in `verifier/`, and the generator that made the parts. |
 | [loop/](loop/) | `eval.sh` runs an agent on one split and grades it; `summary.py` applies the keep rule; `compass.sh` runs Compass on a round; [EVAL-AUTHOR.md](loop/EVAL-AUTHOR.md) is the Step 3 prompt; [START.md](loop/START.md) runs the whole loop. |
 | [publish.py](publish.py) | After a job, attaches each run's grade to its trace; publishes Compass Insights to Studio. |
-| [controls/](controls/) | Generates negative controls from the reference solutions, and grades a saved model, to prove each check fails what it should. |
+| [routing/](routing/) | The Switchyard deployment (`routes.toml`), a relay that keeps streamed calls open, and the scripts that run every route and price its tokens. |
 | [skills/cad-experimenter](skills/cad-experimenter/SKILL.md) | The experiment step, written for this task: how one round diagnoses and builds candidates, including rendering models to look at them. Design your own for your agent. |
 | [chat/](chat/README.md) | A browser chat with any agent folder: upload a mesh, watch the agent work, compare and download its model. |
 
@@ -229,15 +230,14 @@ pieces and keep the loop:
 | --- | --- |
 | `agent/` (your agent: prompt, skills, middleware) | `loop/` (run, Compass, keep rule, the prompts) |
 | `ETHOS.md` (what your agent is for) | `harness/` (Deep Agents in a container, retries, tracing) |
-| `evals/environment/Dockerfile` (your tool in place of FreeCAD) and each task's input | `publish.py` (grades onto traces, Insights to Studio) |
-| `evals/verifier/` (your checks, proven with Eval Author) and each task's `tests/` | `analyst.yaml` (Compass on Intake) |
-| `skills/cad-experimenter` (how an experimenter reads your traces and tests a change) | `results/charts.py` (round charts from a results file) |
+| `harness/Dockerfile` (your tool in place of FreeCAD) and each task's input | `publish.py` (grades onto traces, Insights to Studio) |
+| `evals/` (your tasks and checks, built and proven with Eval Author) | `analyst.yaml` (Compass on Intake) |
+| `skills/cad-experimenter` (how an experimenter reads your traces and tests a change) | `results/charts.py` (round charts from a results file), `routing/` |
 
 The agent sees real paths: the mesh at `/app/reference.obj`, its skills under
 `/agent/skills/`, and any file it writes, so a skill can ship code the agent runs with
-`freecadcmd`, and `read_file` on an image it renders returns the image to the model. The
-container's network reaches only Helix, so a run cannot see other runs, other tasks, the
-eval's solution, or the rest of your machine.
+`freecadcmd`. The container's network reaches only the Helix host, so a run cannot see
+other runs, other tasks, the eval's solution, or the rest of your machine.
 
 ## Results
 
@@ -245,44 +245,46 @@ eval's solution, or the rest of your machine.
 > rounds that led to it. [Start Here](#start-here) walks through running each step
 > yourself; [results/](results/README.md) has every agent the loop measured.
 
-**Final agent** ([results/final-agent](results/final-agent/agent.yaml)): a seven-line prompt,
-one skill (`cad-toolkit`: tools to find the part's frame, fit its sections, measure its
-profile and side features, build, verify and render) and a middleware that checks every
-save. On Nemotron 3.5 Super VL:
+**Final agent** ([results/final-agent](results/final-agent/agent.yaml)): a short prompt and
+one skill, `mesh-to-partdesign`: a measuring tool that reads the part in its own frame
+(`meshtools.py`), a build helper that makes sketch-driven PartDesign features and ties
+their lengths to named dimensions (`pd.py`), and the method that uses them (`SKILL.md`).
+No middleware and no subagents. On Nemotron 3.5 Super VL:
 
 | | Base agent | Final agent |
 | --- | --- | --- |
-| **Val** (7 parts, 2 runs each): runs passing all nine checks | 0/14 | **11/14 (79%)** |
-| Val: checks passed | 0/126 | **123/126 (98%)** |
-| Val: mean IoU | no model saved | **0.95** |
-| Val: tokens per run (median) | 0.87 M | **0.42 M** |
-| **Test** (7 parts, 5 runs each): runs passing all nine checks | 0/35 | **7/35** |
-| Test: checks passed | 1/315 | **256/315 (81%)** |
+| **Val** (12 parts, 2 runs each): runs passing all six checks | 0/24 | **20/24 (83%)** |
+| Val: checks passed | 21/144 | **129/144 (90%)** |
+| Val: mean IoU (runs with a valid model) | 0.58 (11 runs) | **0.99** (22 runs) |
+| Val: tokens per run (median) | 1.01 M | **0.24 M** |
+| **Test** (12 parts, 5 runs each): runs passing all six checks | 0/60 | **22/60 (37%)** |
+| Test: checks passed | 46/360 | **189/360 (52%)** |
+| Test: tokens per run (median) | 1.46 M | **0.73 M** |
 
-A run passes only when all nine checks pass:
+A run passes only when all six checks pass; otherwise its reward is the weighted share of
+the checks it passed ([evals/](evals/README.md)):
 
 | Check | What it verifies |
 | --- | --- |
-| `recomputes-after-reopen` | Every feature rebuilds from its inputs after the file is reopened. |
-| `single-valid-solid` | One PartDesign body with one solid that passes FreeCAD's full shape check, including self-intersections. |
-| `native-feature-tree` | The solid is built from sketches by native PartDesign features, not a scripted shape. |
-| `named-dimension-drives-geometry` | Changing a named dimension by 10% rebuilds one clean solid whose size changes by at least 1%. |
-| `independent-dimensions` | Two named dimensions each move the part in a different way: design intent, not one stretch. |
-| `mesh-fidelity` | IoU with the reference mesh ≥ 0.9. |
-| `no-missing-feature` | No whole feature is left out: the largest piece of the part the model misses is at most 1.2% of its volume. |
-| `single-visible-object` | Only the finished model is visible when the file is opened. |
-| `compact-model` | At most 10× the faces of the reference solution: a designer's model, not a stack of slices. |
+| `valid` | The file opens and recomputes with no object in error, and shows exactly one visible, valid solid with no self-intersection. |
+| `sketch_tree` | The solid is a PartDesign body of sketch-based features (and fillets, chamfers and patterns on them), with a driving dimension in each profile: not a scripted shape. |
+| `editable` | At least two named dimensions change the solid in different ways, none drives nothing, each returns the solid to where it was when set back, and a 3% change up or down to any named dimension or typed feature length still rebuilds one solid. |
+| `compact` | A designer's model, not a stack of slices: its faces, features and sketch geometry stay within a small multiple of the reference solution's. |
+| `surface_match` | No point of either surface is farther from the other than 2% of the mesh's bounding-box diagonal: no whole feature is left out. |
+| `iou` | IoU with the mesh ≥ 0.9, in the mesh's own position. |
 
 ### The tasks
 
-Parametric FreeCAD parts from six families (turned parts, lofted tubs, cups with handles,
-scoops, ribbed brackets, tee fittings), each in a random pose and mesh resolution, each
-proved like the hand-made tasks ([evals/](evals/README.md#proof)).
+Parametric FreeCAD parts from four families (revolved, prismatic, shell and lofted), each
+in a random pose, made by the eval's [generator](evals/generator/) and proven one by one
+([evals/](evals/README.md#proof)).
 
-- **Train**, 20 parts, 4 per family except tees: everything the experimenters see.
-- **Val**, 7 parts from the same families, two runs each: the keep decision.
-- **Test**, read once at the end: 3 parts at sizes outside the training range, 2 tee
-  fittings (a family never trained on), and the two hand-made parts.
+- **Train**, 12 parts, three per family, one of them harder: everything the experimenters
+  see.
+- **Val**, 12 parts from the same families with other seeds: the keep decision.
+- **Test**, 12 parts, read once at the end: the harder variant of each family, four parts at
+  sizes outside the training range, two swept parts (a family never trained on), and the
+  two hand-made parts in [parts/](parts/).
 
 ![The generated tasks: each mesh (blue) beside its proved reference solution (orange); train, val and test](assets/generated-tasks.png)
 
@@ -290,11 +292,11 @@ proved like the hand-made tasks ([evals/](evals/README.md#proof)).
 
 The base agent and the agent each round kept, on val:
 
-![Runs passing all nine checks, checks passed and mean IoU of the base agent and each kept agent, on val](assets/rounds-val.png)
+![Runs passing all six checks, checks passed and mean IoU of the base agent and each kept agent, on val](assets/rounds-val.png)
 
-Tokens per run fell to about half of the base agent's: the tools print the numbers
-the model used to work out in its own reasoning. They do not fall round by round, as
-richer toolkits add some back.
+Tokens per run fell to about a quarter of the base agent's with the first kept change:
+the skill's tools print the measurements the model otherwise worked out in long turns of
+its own.
 
 ![Median tokens per run of the base agent and each kept agent, on val](assets/tokens-val.png)
 
@@ -305,71 +307,75 @@ final agent and the base agent, five runs per task:
 
 | Test slice | Base agent | Final agent |
 | --- | --- | --- |
-| Sizes outside the training range (3 tasks, trained families) | 0/15 | **7/15** (a turned part 5/5 at IoU 0.96; a tub and a cup 1/5 each, the cup's four failing runs at IoU 0.85-0.89, just under the bar) |
-| A family never trained on (2 tee fittings) | 0/10 | 0/10 (IoU 0.30-0.76: the main tube, a misplaced branch) |
-| The two hand-made parts | 0/10 | 0/10 (IoU 0.01-0.32: a solid egg for the cup, a flat sheet for the scoop) |
+| Sizes outside the training range (4 tasks, trained families) | 0/20 | **16/20** (large prismatic and large shell 5/5, small lofted 4/5, small revolved 2/5) |
+| The harder variant of each trained family (4 tasks) | 0/20 | **6/20** (lofted 5/5, prismatic 1/5, shell 0/5 at mean reward 0.64, revolved 0/5) |
+| A family never trained on (2 swept parts) | 0/10 | 0/10 (mean reward 0.11 and 0.27) |
+| The two hand-made parts | 0/10 | 0/10 (mean reward 0.27 and 0.15) |
 
 ![The final agent's best test model for each task (orange) beside its mesh (blue)](assets/final-test.png)
 
-Every test run of the final agent delivers a native feature tree that recomputes after
-reopening; what fails is fidelity and missing features. Its knowledge transfers to new
-sizes and poses of the families it was improved on, but a new arrangement of features, or
-a hand-made shape whose surfaces are not the generator's, defeats its reading of the part.
+Of the final agent's 38 failed test runs, 17 were stopped by the 10-minute limit and 13
+saved no model. Its method transfers to new sizes of the families it was improved on. A
+sweep along a path is not in its skill, the hand-made parts need more features than any
+train part, and on the harder parts the first build comes late in the run.
 
 ### How the agent got there
 
-The base agent and every change the loop kept, with the Compass Insights it targeted
-(in parentheses, the round whose Insights it answers) and where in the agent folder it
-changed: the system prompt, the middleware, or a skill and its files. Every candidate, kept or
-dropped, is in [results/](results/README.md#every-candidate).
+The base agent and every change the loop kept, with where in the agent folder it
+changed. Every candidate, kept or dropped, is in
+[results/](results/README.md#every-candidate).
 
-| Round | Compass Insight targeted | Change kept | Where it changed | Val passed | Val checks |
-| --- | --- | --- | --- | --- | --- |
-| start | | Base agent: a two-sentence prompt, no skills | `agent.yaml` | 0/14 | 0/126 |
-| 0 | FreeCAD API mistakes (loft profiles, radius constraints); runs that end with measurements and no saved model (0) | Skill `cad-toolkit`: a frame finder for posed meshes, a section lister, sketch and feature building blocks, a verify | prompt; new skill `cad-toolkit` (`SKILL.md`, `measure.py`, `sections.py`, `sketchkit.py`, `verify.py`) | 4/14 | 85/126 |
-| 2 | Failed lofts saved anyway; runs that never run a build; build errors not recovered (1) | A save guard that reopens each save and rolls back a failing one, a status line with the time, and a look at a render after the first valid save (at most two) | prompt; new middleware (`middleware.py`); skill: `SKILL.md`, new `look.py` | 4/14 | 107/126 |
-| 3 | Valid solids that miss fidelity and features (1) | Section shapes: each section fitted as circle, ellipse, rectangle or polygon, and a survey of holes, walls and side loops | skill: `SKILL.md`, `sections.py`, `sketchkit.py` | 7/14 | 114/126 |
-| 6 | Models that leave out features; self-intersecting lofts that reach the grader (3, 4) | Side-feature tools, a verify 10× faster, and a guard that names missing side features at the first save | middleware; skill: `SKILL.md`, new `sides.py` and `SIDES.md`, `sketchkit.py`, `verify.py` | 11/14 (9/14 measured again) | 118/126 |
-| 8 | The revolve axis ignores off-axis sections (3); low-fidelity models (7) | `profile.py`: the revolve axis found ignoring arms, and the exact half-section to revolve | skill: `SKILL.md`, new `profile.py` | **11/14** | **123/126** |
+| Round | Change kept | Where it changed | Val passed | Val checks |
+| --- | --- | --- | --- | --- |
+| start | Base agent: a two-sentence prompt, no skills | `agent.yaml` | 0/24 | 21/144 |
+| 0 | Skill `mesh-to-partdesign`: measuring in the mesh's own frame, sketch-driven PartDesign building blocks, FreeCAD API pitfalls | prompt; new skill (`SKILL.md`, `meshtools.py`, `pd.py`) | 13/24 | 108/144 |
+| 1 | Four readings the failing runs got wrong, stated by the measuring report: the frame along a cavity's opening, a revolved outline in drawing order, slanted flat faces, a circle with a notch or tab | skill: `SKILL.md`, `meshtools.py` | 17/24 | 111/144 |
+| 2 | The build helper ties typed lengths to named dimensions itself, and lists dimensions nothing follows | skill: `pd.py`, `SKILL.md` | **20/24** | **129/144** |
+| 3, 4 | Nothing kept: four candidates passed 17 to 19 of 24 | | | |
 
 **The keep rule.** A candidate is kept when, on val, it passes more runs than the agent
-under study, or as many runs and more checks, with no check passing fewer times. One
-exception: in round 6 a candidate lost only because one of its 14 runs saved no valid model;
-measured again, it still passed more runs (9 against 7) and was kept by judgement.
+under study, or as many runs and more checks with no check passing fewer times
+([loop/summary.py](loop/summary.py)). The run stops at its round budget or after two
+rounds in a row with nothing kept, which is what ended this one after five of ten rounds.
 
 Each round's Insights, whether the eval caught each, and what resolved it are in
 [results/insights](results/insights/README.md).
 
 ### How the eval was built
 
-The nine checks were built with Eval Author from Compass Insights in earlier runs of this
-loop on the two hand-made parts, and each closes a way to pass while missing what the Ethos
-asks for. Each is proven: it fails an empty model (NOP), passes the reference solution
-(Oracle), and fails a realistic model that games the gap ([evals/](evals/README.md#proof)).
+The eval was created from [ETHOS.md](ETHOS.md) alone, before the first round, by a coding
+agent following Eval Author's skills ([loop/START.md](loop/START.md), step 3): the tasks,
+their environment, the grader with its pass and its reward, and the three splits. Every
+task was accepted only once proven: an empty answer scores 0, the reference solution
+scores 1, a second way of building the same part scores 1, and every realistic wrong
+model fails at least one check and scores below the reference solution. The wrong models
+are the ways to look right while missing what the Ethos asks for:
 
-- **Slice stacks.** Stacks of thin flat slices, about 1,700 faces, passed IoU. Eval Author
-  added `compact-model`.
-- **One stretch instead of design intent.** One traced shape whose only real dimension
-  made the part taller met the Ethos as first written. The owner revised the Ethos (the
-  agent writes its own model; dimensions carry design intent; the method generalizes), and
-  Eval Author added `independent-dimensions`.
-- **A missing feature.** Models that left out a branch still passed. Eval Author added
-  `no-missing-feature`.
-- **Holes in the verifier itself.** Its review found that a tree broken on reopen passed
-  `single-valid-solid`, and that a scripted base shape passed `native-feature-tree`. Both
-  holes were closed in the verifier.
+- **A scripted shape.** The right solid made in Python, alone or wrapped in a body. It
+  fails `sketch_tree`.
+- **A stack of traced slices.** High IoU from hundreds of thin pads. It fails `compact`.
+- **A missing feature.** The part without one of its features. It fails `surface_match`.
+- **Dimensions that drive nothing**, and profiles pinned in place. They fail `editable`
+  and `sketch_tree`.
+- **Features that do not follow their dimensions.** A model whose named dimensions work
+  but where a 3% change detaches or buries a feature. It fails `editable`; this check was
+  added after the first run of this eval, when passing models showed it.
 
-Each of these was found by looking at what passed, not at what failed: a model met every
-check, and the Ethos as written, while missing what the designer wanted. That is the loop's
-main risk. An optimization finds the cheapest way to pass, so the eval and the Ethos have
-to be watched as closely as the agent:
+Then, every round, Eval Author checks the eval against what the loop found
+([loop/EVAL-AUTHOR.md](loop/EVAL-AUTHOR.md)): is each new Compass Insight caught by a
+check, and do the models that pass every check meet the Ethos when a designer looks at
+them? That second question matters most. An optimization finds the cheapest way to pass,
+so the eval and the Ethos have to be watched as closely as the agent:
 
-- **Run Eval Author every round**, on the new Insights and on samples of passing models: is
-  each problem caught by a check, and could a model pass every check and still be wrong?
+- **Run Eval Author every round**, on the new Insights and on samples of passing models.
 - **Look at the passing solutions** against the designer's intent (renders, the feature
   tree, the named dimensions), not only at the failing ones.
 - **Update the Ethos when it is missing something**, then have Eval Author turn the change
   into a proven check, and regrade the stored runs.
+
+In this run the per-round check raised three proposals, each a way for a constructed model
+to pass that no stored run relied on; they are logged for the next run in
+[results/](results/README.md).
 
 ## What the loop built
 
@@ -379,18 +385,65 @@ middleware. From the [base agent](agent/agent.yaml) (two sentences, nothing else
 
 | Layer | Final agent | Why (round) |
 | --- | --- | --- |
-| System prompt | Seven lines: read the toolkit, follow the `[status]` line, save a valid body first, then look once and fix the first difference. | The base agent measured until the clock ran out (0) |
-| `measure.py` | Finds the part's own frame in a posed mesh. | Measuring in world axes wasted every run (0) |
-| `sections.py all` | One call: each section fitted as circle, ellipse, rectangle or polygon; holes, walls, side loops, where each starts and stops. | Raw section points led to rectangles where the part was oval (2, 3) |
-| `profile.py` | The revolve axis found ignoring arms; the exact half-section to revolve. | A handle tilted the frame, so round bodies were revolved about the wrong axis (8) |
-| `sides.py` and `SIDES.md` | Each feature off the body: its plane, thickness, and arc and section, or outline; the recipe read only when needed. | Ribs and handles were left out or guessed (4 to 6) |
-| `sketchkit.py`, `verify.py` | Building blocks with named dimensions; a verify that takes seconds. | API mistakes, and a verify that took minutes on lofts (0, 5) |
-| `look.py` | The mesh and the model rendered in the part's frame, read back as an image. | Saved models were grossly wrong in ways no number named (1, 2) |
-| Middleware | Reopens every save and rolls back a failing one; a status line with the time; a look after the first valid save (at most two); at that save, runs `sides.py` and names the missing features. | Runs ended with no model, an invalid one, or a skipped feature (1, 2, 6) |
-| Subagents | none | No experimenter proposed one; middleware and tools covered what the traces showed |
+| System prompt | What a model is (a PartDesign body from sketches with named dimensions, not a shape made in Python), read the skill first, a few decisive steps: measure, build, check. | The base agent saved scripted shapes or nothing (0) |
+| `SKILL.md` | The method: measure the part in its own frame, choose the features from the measurements, build with the helper, check the result. | Runs spent their time on measuring scripts of their own (0) |
+| `meshtools.py` | One measuring report in the mesh's own frame, with the four readings failing runs got wrong stated outright. | Measuring in world axes; wrong frame on cavities, revolved outlines out of order (0, 1) |
+| `pd.py` | Sketch-driven pads, pockets, revolves and lofts with named dimensions; lengths typed twice are bound to the dimension they repeat; a list of dimensions nothing follows. | FreeCAD API mistakes; features that did not follow a changed dimension (0, 2) |
+| Middleware, subagents | none | Candidates with a check-and-repair gate passed more checks but fewer runs on val, and were dropped (1 to 4) |
 
 The agent still decides which features describe the part and writes the code; the tools
 take the measuring and the FreeCAD plumbing away.
+
+## Model routing with NeMo Switchyard
+
+The loop improves what surrounds the model. Routing asks a second question about the
+finished agent: which calls need an expensive model at all?
+[NeMo Switchyard](https://github.com/NVIDIA-NeMo/switchyard) answers it per call. The agent
+asks for a route by name instead of a model, and the route's algorithm picks the model
+that serves each call. [routing/routes.toml](routing/routes.toml) deploys one route per
+strategy over two models on the Helix gateway:
+
+| Tier | Model | List price, input / output per million tokens |
+| --- | --- | --- |
+| Efficient | Nemotron 3.5 Super VL | $0.15 / $0.50 |
+| Capable | Claude Opus 5.5 | $4.00 / $20.00 |
+| Judge | GLM 5.3 Flash | $0.15 / $0.50 |
+
+Prices are [LiteLLM's list prices](https://models.litellm.ai/), the list Harbor uses
+([routing/prices.json](routing/prices.json)); they are not a bill.
+
+| Route | Switchyard type | What it does |
+| --- | --- | --- |
+| `super`, `capable` | `passthrough` | One model for every call: the two baselines |
+| `random` | `random` | 50/50 per call, fixed seed: mixing with no decision behind it |
+| `auto` | `auto` | Efficient first; signals in the tool results move turns to the capable model |
+| `plan-execute` | `stage_router`, capable first | The capable model plans; after successful writes the efficient model keeps the session |
+| `task` | `llm_classifier`, capability | A judge decides before every request which model serves it |
+| `escalation` | `llm_classifier`, escalation | Efficient until the judge sees trouble twice in a row, then capable for the rest |
+| `composite` | `composite` | The judge picks the starting tier at the user turn; the stage router runs the tool loop |
+| `advisor` | `advisor` | Efficient serves every turn; the capable model reviews its final turns and can send it back |
+
+Run every route on train, val and test with the final agent, then price and plot it:
+
+```bash
+switchyard-server --config routing/routes.toml --host 127.0.0.1 --port 4000 \
+  --routing-log-file experiments/<study>/routing.jsonl &
+uv run --with aiohttp python routing/keepalive.py &
+routing/run.sh results/final-agent experiments/<study> super capable random auto plan-execute task escalation composite advisor
+python3 routing/analyze.py experiments/<study>
+uv run --with matplotlib --with adjustText python routing/plot.py experiments/<study>
+```
+
+`run.sh` sets `CAD_MODEL_URL`, so the agent calls the router and sends one session ID per
+run; `analyze.py` joins each run to its model calls in Switchyard's routing log, prices
+input, cached input, cache writes and output separately, and counts a judge's or
+advisor's calls as routing overhead; `plot.py` draws cost per run against runs passed
+with a 95% interval per route.
+
+**Results** of the study on the final agent follow the rerun. The deployment is
+smoke-tested: each of the six routing strategies (`auto` to `advisor`) served one train
+task end to end through Switchyard and passed all six checks, with a text-only preview of
+Nemotron 3.5 Super standing in for the efficient tier.
 
 ## Taking this further
 
@@ -398,10 +451,10 @@ The test set says what to do next. To take an agent like this to production:
 
 - **A broader train set.** More families, and hand-made parts in train
   ([Test](#test-what-transfers-and-what-does-not)).
-- **A balanced, larger val set**, with every family in it and enough runs that one bad run
-  does not decide a keep.
-- **More checks from the Ethos.** Every principle the eval cannot check (here: whether a
-  missing small feature is caught, whether the model's surfaces are clean) is a way to pass
+- **More runs per decision.** With 24 val runs, the last two rounds were decided by one
+  run on parts where the same agent varies by more than that; the loop now measures val
+  with three runs per task.
+- **More checks from the Ethos.** Every principle the eval cannot check is a way to pass
   while getting worse; Eval Author can turn each into a proven check.
 - **Your organisation's design knowledge.** The agent here learned from generated parts.
   In practice, give it what your engineers already have: design guidelines and modelling
@@ -410,11 +463,10 @@ The test set says what to do next. To take an agent like this to production:
   study for how a feature tree is structured. The same material belongs in the Ethos where
   it states intent, so Compass and Eval Author hold the agent to it.
 - **Post-train the model.** Harness engineering changes what surrounds the model: tools,
-  knowledge and checks. It cannot make the model reason better over what it sees: the tools
-  measure the part, but the model still has to turn numbers and renders into the right
-  FreeCAD features, which is where the failed test runs went wrong. Post-training puts that
-  skill in the weights, and the loop leaves what it needs: a proven eval, the harness, and
-  traces graded check by check (for fine-tuning on passing runs, and as a reward for RL).
+  knowledge and checks. It cannot make the model reason better over what it sees. The eval
+  is built to train on as well: every run has a graded reward between 0 and 1, check by
+  check, and the loop leaves the harness and the graded traces (for fine-tuning on passing
+  runs, and as a reward for RL).
 
 ## Adapt it to your own task
 
@@ -433,15 +485,18 @@ agent (Step 1), then run the loop with [loop/START.md](loop/START.md), one round
 - **A coding agent** for Eval Author's skills and the experiment step. Eval Author
   supports [Claude Code, Codex, Cursor and others](https://github.com/NVIDIA-NeMo/eval-author/blob/main/docs/getting-started.md#install-eval-author-with-npx).
 - **An inference provider** with a tool-calling model for the agent (this example uses
-  Nemotron 3.5 Super VL; a model that reads images lets the agent look at its renders) and
-  one with structured output for Compass.
+  Nemotron 3.5 Super VL) and one with structured output for Compass. For the routing
+  study, a second, more expensive model for the agent and a fast model for the judge.
+- **A Rust toolchain** (`cargo`), only for the routing study: Switchyard's server is built
+  from source.
 
 Install NeMo Helix, Harbor and Compass, then start Helix and Colima:
 
 ```bash
-uv tool install "nemo-helix[all]==0.10.0"
-uv tool install harbor==0.26.0
-uv tool install --with mcp nemo-compass==0.2.1  # mcp: missing from its dependencies
+uv tool install "nemo-helix[all]==0.11.1"
+uv tool install harbor==0.28.0
+# Compass 0.3.0 plus one fix; mcp is missing from its dependencies
+uv tool install --with mcp "git+https://github.com/NVIDIA-NeMo/nemo-compass@41ef11abc924622b91bbe82ba3590be871f4a467"
 nemo setup
 colima start --cpu 4 --memory 16
 export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
@@ -455,6 +510,13 @@ Then tell the tools where Helix is:
 ```bash
 export NHX_BASE_URL=http://localhost:8080                 # from this host
 export CAD_HELIX_URL=http://host.docker.internal:8080     # from the containers
+```
+
+For the routing study, build Switchyard's server:
+
+```bash
+cargo install --locked --git https://github.com/NVIDIA-NeMo/switchyard \
+  --rev 6effede0f6725f8a598eb2becbf32f9399c50c1b switchyard-server
 ```
 
 ## Start Here
@@ -482,20 +544,21 @@ things before you spend any time on the loop:
 ### Step 1: Run the agent and score every run
 
 [agent/agent.yaml](agent/agent.yaml) is the base agent: a two-sentence prompt and no
-skills. Run it on train, one run per task, for the evidence, and on val, two runs per
-task, as the baseline every candidate is compared with ([loop/eval.sh](loop/eval.sh) runs
-Harbor four trials at a time, attaches each run's grade to its trace and prints a summary;
-`MODEL` picks another model from `nemo models list --all-pages`):
+skills. Run it on train, one run per task, for the evidence, and on val, three runs per
+task, as the baseline every candidate is compared with ([loop/eval.sh](loop/eval.sh) builds
+the two images, runs Harbor four trials at a time, attaches each run's grade to its trace
+and prints a summary; `MODEL` picks another model from `nemo models list --all-pages`):
 
 ```bash
 loop/eval.sh agent experiments/<run>/round-0/runs train 1
-loop/eval.sh agent experiments/<run>/round-0/runs val 2
+loop/eval.sh agent experiments/<run>/round-0/runs val 3
 ```
 
-The first build of the task image takes a few minutes. Each trial's
-`verifier/results` lists the nine checks; `agent/run.log` starts with the run's trace
-ID, and `publish.py scores` has attached the reward, IoU, failed checks and complexity to
-that trace, so Compass can see how each run was graded.
+The first build of the images takes a few minutes. Each trial's `verifier/results` lists
+the six checks; `agent/outcome.json` has the run's trace ID and how it ended, and
+`publish.py scores` has attached the reward, IoU, failed checks and complexity to that
+trace, so Compass can see how each run was graded. A run lost to the model gateway is
+VOID: Harbor retries it, and it is never counted.
 
 The scores measure what the [Ethos](ETHOS.md) asks for: an IoU of 0.9 or more *from a
 native, editable, compact feature tree*, never one without the other
@@ -504,7 +567,7 @@ native, editable, compact feature tree*, never one without the other
 ### Step 2: Find the problems with NeMo Compass
 
 [NeMo Compass](https://github.com/NVIDIA-NeMo/nemo-compass) reads a set of traces and
-reports recurring problems as **Insights**, each backed by at least two traces. It
+reports recurring problems as **Insights**, each with the traces that show it. It
 finds them with [Compass signals](https://github.com/NVIDIA-NeMo/nemo-compass/blob/main/docs/compass-signals.md),
 each of which runs only when the traces carry what it needs:
 
@@ -513,7 +576,7 @@ each of which runs only when the traces carry what it needs:
 | Ethos divergence | Behavior that breaks the agent's purpose, rules or boundaries | `ETHOS.md` |
 | Grader failures | What poorly scored runs have in common | Scores on the traces, from Step 1 |
 | Tool issues | Failing, invalid or misused tool calls | Tool spans and schemas, which NeMo Relay records |
-| Anomalies and patterns | Unusual runs and recurring behavior | Varied traces |
+| Cost efficiency | Recurring prompt-cache misses after the tool list changes within a session | Model-call usage, timing and tool definitions on the traces |
 | User sentiment | Recurring user complaints | User messages and an embedding model (off here) |
 
 Run it over the round's train runs, then publish its Insights to Studio:
@@ -531,7 +594,7 @@ From round 1 on, Compass also reads the run's Insights so far (`experiments/<run
 with `--existing-insights`): a problem it finds again updates its Insight, with the same
 Studio entry and status, and only new problems become new Insights.
 
-![One Compass Insight in NeMo Studio: failed loft refinements that leave an earlier, known-wrong model, with its description, suggested fix and the two traces that show it](assets/studio-insight.png)
+![One Compass Insight in NeMo Studio, with its description, suggested fix and the traces that show it](assets/studio-insight.png)
 
 ### Step 3: Check the Insights against the eval with NeMo Eval Author
 
@@ -549,9 +612,9 @@ The eval here is already built ([How the eval was built](#how-the-eval-was-built
 round, paste [loop/EVAL-AUTHOR.md](loop/EVAL-AUTHOR.md) into your coding agent: Eval Author
 (`eval-author-task-create`, proposal mode) decides whether a check catches each new Insight
 and reviews a few passing models against the Ethos, since a model that passes every check
-can still miss the intent. It writes its decisions to the round's folder and stops for you. If a gap shows, update the Ethos and have
-Eval Author propose and prove a new check ([evals/](evals/README.md) has the checks, the
-controls and how to rerun them).
+can still miss the intent. It writes its decisions to the round's folder and stops for you
+on any proposal. If a gap shows, update the Ethos and have Eval Author propose and prove a
+new check ([evals/](evals/README.md) has the checks, the proof and how to rerun it).
 
 ### Step 4: Change the agent and measure it
 
@@ -567,10 +630,10 @@ npx skills add ./skills --skill cad-experimenter --agent <your-coding-agent> --y
 
 A candidate is a copy of the agent folder: system prompt, skills (with helper scripts),
 subagents or middleware; the Ethos's Change Scope says what may change. Measure it on val,
-two runs per task, and compare it with the agent under study on val:
+three runs per task, and compare it with the agent under study on val:
 
 ```bash
-loop/eval.sh experiments/<run>/round-0/candidates/<name>/agent experiments/<run>/round-0/candidates/<name>/runs val 2
+loop/eval.sh experiments/<run>/round-0/candidates/<name>/agent experiments/<run>/round-0/candidates/<name>/runs val 3
 python3 loop/summary.py experiments/<run>/round-0/candidates/<name>/runs/val experiments/<run>/round-0/runs/val
 ```
 
@@ -597,22 +660,22 @@ round at a time:
 4. **Stop** at the round budget, or after two rounds in a row with no kept candidate.
    Then read test once: the final agent and the base agent, five runs per task.
 
-To have your coding agent run all of it, from Step 0 to the test and a report, paste
-[loop/START.md](loop/START.md) into a fresh session in this folder. It stops for your "go"
-once, before the first round.
+To have your coding agent run all of it, from creating the eval to the test and a report,
+paste [loop/START.md](loop/START.md) into a fresh session in this folder. It stops for you
+at each Eval Author checkpoint and once before the first round.
 
 ### Try the final agent
 
 [chat/](chat/README.md) runs any agent folder in the browser, built exactly as the eval
-builds it: upload a mesh, ask the agent to rebuild it, watch its steps and the renders it
-reads, compare its model with the mesh in 3D, and download `model.FCStd`.
+builds it: upload a mesh, ask the agent to rebuild it, watch its steps, compare its model
+with the mesh in 3D, and download `model.FCStd`.
 
 ```bash
-docker build -t cad-env evals/environment   # once: the agent's image
+docker build -t cad-env -f harness/Dockerfile harness   # once: the agent's image
 chat/chat.sh          # the final agent; open http://localhost:8765
 ```
 
-![The chat with the final agent: its model in the 3D view, its steps, the fix it found and its report](assets/chat.png)
+![The chat with the final agent: its model in the 3D view, its steps and its report](assets/chat.png)
 
 ## Environment variables
 
@@ -625,12 +688,13 @@ read from your shell:
 | `CAD_HELIX_URL` | `http://host.docker.internal:8080` | Helix as the containers reach it: the model gateway and Intake. |
 | `NHX_WORKSPACE` | `default` | The Helix workspace, for both. |
 | `DOCKER_HOST` | Docker's default | The Colima socket on macOS. |
-| `CAD_AGENT_TIMEOUT` | `300` | The run limit in seconds, read when Harbor starts a trial; up to 1800 fits the tasks' hard stop. |
-| `MODEL` | `nvidia-nvidia-nemotron-3-5-super-vl` | The agent's model, for `loop/eval.sh`. |
+| `CAD_AGENT_TIMEOUT` | `600` | The run limit in seconds, set in each task's `task.toml`. |
+| `MODEL` | `nvidia-nvidia-nemotron-3-5-super-vl` | The agent's model, for `loop/eval.sh`: a model on the Helix gateway, or a route of `routing/routes.toml` when `CAD_MODEL_URL` is set. |
+| `CAD_MODEL_URL` | unset | The models' endpoint as the containers reach it, if not the Helix gateway: the Switchyard relay (`routing/run.sh` sets it). |
 | `CAD_SLOTS` | `4` | Trials `loop/eval.sh` runs at once (3 GiB each). |
 
-The default run limit and the memory cap live in each task's
-[task.toml](evals/test/part-1-reconstruction/task.toml). Keep credentials in Helix
+The run limit and the memory cap live in each task's
+[task.toml](evals/train/train-prismatic-01/task.toml). Keep credentials in Helix
 (`nemo setup`) or `.env`, never in `agent.yaml`.
 
 ## Troubleshooting
@@ -639,44 +703,39 @@ The default run limit and the memory cap live in each task's
 | --- | --- | --- |
 | `harbor run` stops at a prompt about environment variables | The tasks read `CAD_HELIX_URL` and `NHX_WORKSPACE` from your shell. | Pass `-y` (`loop/eval.sh` does). |
 | The verifier or agent container fails to start | Docker Desktop on macOS cannot enforce Harbor's network rules. | Use Colima, with the example under your home folder. |
-| Every run fails to reach the model | The container cannot resolve or reach `CAD_HELIX_URL`. | Check Helix's port; on native Linux, map `host.docker.internal` to the host gateway. For Helix on another host, also change `allowed_hosts` in each `task.toml`. |
+| Every run fails to reach the model | The container cannot resolve or reach `CAD_HELIX_URL`, or the provider no longer serves the model. | Check Helix's port and call the model once through the gateway; on native Linux, map `host.docker.internal` to the host gateway. For Helix on another host, also change `allowed_hosts` in each `task.toml`. |
 | `publish.py scores` skips a trial | Its trace never reached Intake (the run was killed before NeMo Relay sent it). | Rerun the trial. |
 | `publish.py scores` prints `skipped: void` | The run was lost to the model gateway or the infrastructure, not to the agent; it is not graded on its trace. | Rerun the trial (`--max-retries` already retries a lost gateway once or twice). |
 | Compass finds no traces | Its query filters on the agent's name, which comes from `agent.yaml`. | Run it with `loop/compass.sh`, which sets the name and time window from the round. |
-| A trial is killed by memory | FreeCAD's full shape check on a model with thousands of faces needs several GB. | That is the 3 GiB cap working; such a model fails `compact-model` anyway. |
+| A trial is killed by memory | FreeCAD's full shape check on a model with thousands of faces needs several GB. | That is the 3 GiB cap working; such a model fails `compact` anyway. |
+| Behind Switchyard, calls on `escalation` or `advisor` are cut after about 15 s | Those routes hold a turn back while it is judged, and Harbor's egress proxy closes a silent connection. | Run `routing/keepalive.py` and point `CAD_MODEL_URL` at it (`routing/run.sh` does). |
 
 ## Known limitations
 
 - **It generalizes within its training families, not beyond**
   ([Test](#test-what-transfers-and-what-does-not)).
-- **Val overstates the agent.** The split was drawn at random without balancing families:
-  val has no scoop, the family the agent always fails, and more turned parts, which it
-  always passes. With 14 runs per decision, keeping the best candidate also flatters it
-  (the one re-measured agent went from 11 to 9 of 14). Test, read once, is the number to
-  quote.
-- **The tools were shaped on the training families.** `cad-toolkit` grew round by round on
-  turned parts, tubs, cups, scoops and brackets, and most of each model comes from what it
-  measures. A different kind of part may need new tools.
-- **The measurement tools suggest feature calls.** The agent decides the features and
-  writes the model, and Compass found no Ethos divergence, but the hints sit close to the
-  Ethos's "no reconstruction routine" line.
-- **`independent-dimensions` can be met by two stretches along different axes.** It is a
-  starting point for design intent; Compass reads the Ethos for the rest.
+- **Hard parts run out of time.** On the harder parts the first build comes at about 470
+  of 600 seconds, after long model turns spent on measuring scripts of the agent's own;
+  17 of 60 test runs were stopped by the limit.
+- **Keep decisions on 24 val runs are noisy.** The last two rounds dropped candidates that
+  were one run behind and ahead on checks. The loop now uses three runs per val task; test,
+  read once, is the number to quote.
+- **A run can end on an empty model answer.** Two of 24 train runs of the final agent ended
+  on an answer with reasoning only. They count as failed runs.
+- **`editable` is not fully deterministic.** A model with a profile sketch that is not fully
+  constrained does not always get the same result, because FreeCAD's solver places the free
+  geometry differently between recomputes.
+- **The void rule assumes the agent's model speed.** A run stopped by the limit is VOID when
+  its model calls took far longer than their tokens take to write at 200 tokens per second.
+  Behind a router the rule is off, since a slower model is not a stall.
 - **The agent's report can overstate.** The saved file is what is graded.
-- **`single-visible-object` reads saved visibility.** A file whose Body is hidden but whose
-  tip is visible passes; whether FreeCAD's GUI then shows the part is unconfirmed.
 - **The eval's network rule is per host.** The agent's container can reach any port on
   the Helix host, not only Helix.
-- **Intake shows every span as "success".** Deep Agents reports every shell command as a
-  success, and `freecadcmd` exits 0 after a script raises. The harness marks failed
-  commands (`MarkFailedCommands` in [harness/agent.py](harness/agent.py)); Relay 0.11.0
-  ([NeMo-Relay#1416](https://github.com/NVIDIA/NeMo-Relay/pull/1416)) carries the mark in
-  the trace, and Compass reads it. Intake's span status needs
-  [nemo-helix#1265](https://github.com/NVIDIA-NeMo/nemo-helix/pull/1265) (not in 0.8.1).
+- **Routing costs are list prices.** They price the tokens Switchyard logged with LiteLLM's
+  list; your provider's bill may differ.
 - **Helix deployments cannot run this agent.** Helix's Deep Agents adapter gives the agent
   a virtual file system and no shell, so the agent runs in the task container and Helix
-  provides the model, traces and analysis. Platform feedback: a real-path workspace and a
-  shell backend would let the same agent deploy on Helix.
+  provides the model, traces and analysis.
 
 ## Verification
 
@@ -690,35 +749,36 @@ uv run --python 3.13 --with-requirements requirements.txt python -m unittest dis
 **Expected result:**
 
 ```text
-Ran 52 tests
+Ran 27 tests
 
 OK
 ```
 
-**This verifies:** the verifier's IoU arithmetic, how `publish.py` reads trace IDs and
-grades, that the verifier's check list is complete, and that each task's
-reference face count matches the one recorded from its reference solution in
-`evals/manifest.json`, without credentials, services or Docker.
+**This verifies:** how `publish.py` reads trace IDs and grades, the keep rule in
+`loop/summary.py`, and that every task of the eval is in a split with a family, has its
+instruction, tests, solution and run limit, and that the grader's check list is the six
+checks, without credentials, services or Docker.
 
-**This does not verify:** the live path. For that, run the controls in
-[evals/](evals/README.md#rerun) (NOP 0 and Oracle 1 on every task, every negative 0), then
-Step 1: trials that each report nine checks, and their traces in Intake with `reward` and
-`iou` attached.
+**This does not verify:** the live path. For that, rerun the proof in
+[evals/](evals/README.md#rerun) (an empty answer 0 and the reference solution 1 on every
+task), then Step 1: trials that each report six checks, and their traces in Intake with
+`reward` and `iou` attached.
 
 ## Teardown
 
 ```bash
+nemo services stop
 colima stop
 ```
 
-`runs/` and `experiments/` are git-ignored; delete them freely. Harbor removes each
-trial's containers; `docker image prune` removes the task images.
+`experiments/` is git-ignored; delete it freely. Harbor removes each trial's containers;
+`docker image prune` removes the task images.
 
 ## Provenance and license
 
 Contributed by NVIDIA under the repository's [Apache-2.0 license](../../../LICENSE).
-The eval's checks and hand-made tasks were authored with NeMo Eval Author; the generated
-tasks were made from parametric FreeCAD models and proved with the same controls; the
-`cad-experimenter` skill was written for this example. NeMo Helix, NeMo Relay, NeMo
-Compass, NeMo Eval Author, Harbor, Deep Agents and FreeCAD are installed by the reader
-(FreeCAD from conda-forge inside the task images) and not vendored here.
+The eval (tasks, generator, grader and its proof) was authored with NeMo Eval Author from
+the Ethos; the two hand-made parts were modelled by hand; the `cad-experimenter` skill was
+written for this example. NeMo Helix, NeMo Relay, NeMo Compass, NeMo Eval Author, NeMo
+Switchyard, Harbor, Deep Agents and FreeCAD are installed by the reader (FreeCAD from
+conda-forge inside the task images) and not vendored here.
