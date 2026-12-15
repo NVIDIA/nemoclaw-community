@@ -37,7 +37,7 @@ FACES, FEATURES, GEOMETRY = (2, 4), (2, 2), (3, 8)
 # tree, editable dimensions, then fidelity. They sum to 1.
 WEIGHTS = {'valid': 0.20, 'sketch_tree': 0.25, 'editable': 0.25, 'compact': 0.05, 'surface_match': 0.10, 'iou': 0.15}
 CHECKS = list(WEIGHTS)
-SWEEP_S = 100  # the dimension sweep ends this long after the start: grade.sh stops the grader at 150 s
+SWEEP_S = 100  # the dimension sweep ends this long after the start: grade.sh stops the grader at 280 s
 SWEEP_END = time.time() + SWEEP_S
 
 SKETCH_BASED = {'PartDesign::Pad', 'PartDesign::Pocket', 'PartDesign::Revolution', 'PartDesign::Groove',

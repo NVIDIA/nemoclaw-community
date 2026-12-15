@@ -5,7 +5,8 @@
 # test), ATTEMPTS runs per task (default 2), then each run's grade onto its trace and a summary.
 # MODEL defaults to Nemotron 3.5 Super VL on the Helix gateway;
 # CAD_SLOTS trials run at once (default 4: 3 GiB each). With RESUME=1 and OUT/SPLIT there already,
-# only the job's VOID runs (publish.void_reason) are run again.
+# only the job's VOID runs (publish.void_reason) are run again; do that before other runs of the same
+# agent, since loop/compass.sh reads the traces between the job's start and its last end.
 set -uo pipefail   # a failed step, or summary.py behind tee, fails the script
 AGENT=$(cd "$1" && pwd) || exit 1; SPLIT=$3; N=${4:-2}
 mkdir -p "$2" && OUT=$(cd "$2" && pwd) || exit 1
@@ -19,8 +20,9 @@ docker build -q -t cad-env -f harness/Dockerfile harness > /dev/null || exit 1
 if [ -e "$OUT/$SPLIT" ]; then   # RESUME=1: the VOID runs are removed and Harbor runs what the job lacks, from its own config
   python3 -c "import shutil, sys; from pathlib import Path; from publish import void_reason
 for trial in Path(sys.argv[1]).iterdir():
-    if (trial / 'config.json').exists() and trial.is_dir() and void_reason(trial):
-        shutil.rmtree(trial)" "$OUT/$SPLIT" || exit 1
+    task = Path('evals', sys.argv[2], trial.name.rsplit('__', 1)[0])  # a task no longer in the split is not re-run
+    if (trial / 'config.json').exists() and task.is_dir() and void_reason(trial):
+        shutil.rmtree(trial)" "$OUT/$SPLIT" "$SPLIT" || exit 1
   PYTHONPATH=harness harbor jobs resume -p "$OUT/$SPLIT" >> "$OUT/$SPLIT.out" 2>&1 || { echo "harbor failed: see $OUT/$SPLIT.out"; exit 1; }
 else
   date -u +%Y-%m-%dT%H:%M:%SZ > "$OUT/$SPLIT.started"

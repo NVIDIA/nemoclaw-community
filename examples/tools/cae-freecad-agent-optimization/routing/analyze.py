@@ -88,6 +88,9 @@ def main(out: str, log: str) -> None:
                 every += rows
         results['routes'][route]['all'] = summary(every)
     json.dump(results, open(out + '/results.json', 'w'), indent=1)
+    unpriced = [route for route, splits in results['routes'].items() if splits['all']['runs_without_calls']]
+    if unpriced:  # such a run counts as $0, so its route looks cheaper than it was
+        sys.exit(f'no model calls in {log} for some runs of {", ".join(unpriced)}: is this the log of these runs?')
     head = ('route', 'split', 'runs', 'passed', 'rate', 'reward', '$/run', '$/pass', 'judge', 'capable', 'limit')
     print(' | '.join(head))
     for route, splits in results['routes'].items():
