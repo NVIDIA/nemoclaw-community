@@ -9,9 +9,9 @@ per run with headless FreeCAD 1.1.3 and a shell, 10 minutes and 3 GiB per run. E
 - **Train** (12 tasks, one run each): the agent under study runs, NeMo Compass reads those
   traces, and NeMo Eval Author checks each Insight against the eval
   ([insights/](insights/README.md)).
-- **Candidates:** two fresh experimenters
-  ([cad-experimenter](../skills/cad-experimenter/SKILL.md)) each build one candidate from
-  train alone, each in a different area (knowledge, verification, process).
+- **Candidates:** two candidates are built from train alone
+  ([cad-experimenter](../skills/cad-experimenter/SKILL.md)), each in a different area
+  (knowledge, verification, process).
 - **Val** (12 tasks, two runs each): a candidate is kept if it passes more runs than the
   agent under study, or as many runs and more checks with no check passing fewer times.
   When both candidates meet the rule, the one with more val passes goes forward.
@@ -21,7 +21,7 @@ Three rounds (0 to 2), each of which kept one candidate.
 
 | File | Content |
 | --- | --- |
-| [final-agent/](final-agent/) | The final agent, `cad-r3a`: the base prompt plus five sentences, and one skill, `mesh-to-partdesign`. Described in the [README](../README.md#what-the-loop-built). |
+| [final-agent/](final-agent/) | The final agent, `cad-r3a`: the base prompt plus five sentences, and one skill, `mesh-to-partdesign`. Described in the [README](../README.md#how-the-agent-got-there). |
 | [insights/](insights/README.md) | Every Compass Insight, whether the eval caught it, and what resolved it. |
 | [rounds.json](rounds.json) | Every agent's results on train, val and test. [charts.py](charts.py) draws the charts below from it. |
 
@@ -153,5 +153,4 @@ uv run --with plotly==7.1.0 --with kaleido==1.5.0 python results/charts.py   # w
 ```
 
 `collect.py` reads `experiments/<run>/results.spec.json`: the agents the run
-measured, in order, with the folder of each one's Harbor jobs. Run folders, traces and
-experimenter notes stay in the git-ignored `experiments/` folder.
+measured, in order, with the folder of each one's Harbor jobs.

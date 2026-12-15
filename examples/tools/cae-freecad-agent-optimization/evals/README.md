@@ -93,7 +93,7 @@ failed, reward 0 and `grader_crashed` in `metrics.json`.
 
 | Split | Tasks | Used for |
 | --- | --- | --- |
-| `train/` | 12: three per family (revolved, prismatic, shell, lofted), one of the three a harder variant | Everything the experimenters see. |
+| `train/` | 12: three per family (revolved, prismatic, shell, lofted), one of the three a harder variant | All that changes to the agent are proposed from. |
 | `val/` | 12: the same families and layout, from other seeds | The keep decision. Experimenters never see it. |
 | `test/` | 8, listed below | Read once, at the end. |
 | `extra/` | 4, listed below | Outside the splits: not run by the loop. |

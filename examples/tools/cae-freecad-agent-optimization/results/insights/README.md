@@ -8,8 +8,8 @@ task) against the Ethos and the grader's results, and wrote **Insights**: what w
 in which runs, and what to change. From round 1 on it was given the Insights so far, so a
 problem found again adds evidence to its Insight and only a new problem becomes a new one.
 NeMo Eval Author then checked each Insight created or updated that round against the eval
-([loop/EVAL-AUTHOR.md](../../loop/EVAL-AUTHOR.md)). The experimenters read the same train
-traces and Insights, never val, and built the next candidates.
+([loop/EVAL-AUTHOR.md](../../loop/EVAL-AUTHOR.md)). The next candidates were built from the
+same train traces and Insights, never val.
 
 The files here are Compass's output after each round, unchanged. Each file holds every
 Insight so far, so `round-2.yml` holds all 32.

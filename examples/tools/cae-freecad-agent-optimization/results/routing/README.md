@@ -32,14 +32,7 @@ between cost and pass rate.
 | Cost | Every model call in Switchyard's routing log, priced with LiteLLM's public list ([routing/prices.json](../../routing/prices.json)). Judge, classifier and advisor calls are included. |
 
 A run passes when it passes all six checks. [results.json](results.json) has every route
-and every run. From the example root, `analyze.py` writes it from a study folder and
-`plot.py` draws the two charts from it:
-
-```bash
-python3 routing/analyze.py experiments/<study>            # writes experiments/<study>/results.json
-uv run --with matplotlib python routing/plot.py results/routing val
-uv run --with matplotlib python routing/plot.py results/routing test
-```
+and every run.
 
 ## Val
 
@@ -177,6 +170,32 @@ error.
 4. **Super VL fails by the clock, not by being wrong.** Alone, 9 of its 20 runs stopped at
    the 10-minute limit. The configured routes give the first build to Opus 5.5, and
    between them one run of 60 reached the limit.
+
+## Run the study
+
+From the example root, with Helix running and Switchyard's server built
+([Prerequisites](../../README.md#prerequisites)): every route on val and test with the
+final agent, one run per task, then priced and plotted.
+
+```bash
+switchyard-server --config routing/routes.toml --host 127.0.0.1 --port 4000 \
+  --routing-log-file experiments/<study>/routing.jsonl &
+uv run --with aiohttp python routing/keepalive.py &
+SPLITS="val test" RUNS=1 routing/run.sh results/final-agent experiments/<study> \
+  super capable random auto plan-execute task escalation composite advisor \
+  opus-first opus-until-clean opus-on-errors
+python3 routing/analyze.py experiments/<study>            # writes experiments/<study>/results.json
+uv run --with matplotlib python routing/plot.py experiments/<study> val
+uv run --with matplotlib python routing/plot.py experiments/<study> test
+```
+
+`run.sh` points the agent at the router and sends one session ID per run, and runs again
+any run lost to the gateway. `analyze.py` joins each run to its model calls in
+Switchyard's routing log and prices them, a judge's or advisor's calls included.
+`plot.py` draws the charts in the form of Switchyard's
+[benchmarks](https://github.com/NVIDIA-NeMo/Switchyard/blob/main/docs/benchmarks.md) and
+prints the results table. The charts here were drawn from [results.json](results.json)
+with `routing/plot.py results/routing val` and `test`.
 
 ## What to try next
 
