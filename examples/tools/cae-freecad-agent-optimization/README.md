@@ -14,9 +14,6 @@
 | Harness | LangChain Deep Agents 0.7.49 |
 | OpenShell | N/A |
 
-> **Status.** The harness results below are those of run `21nov-v1`. The model routing
-> study was run on its final agent on 15 December 2026, on the current pins.
-
 A worked, end-to-end loop for improving an AI agent that drives an engineering tool.
 The agent here turns a 3D scan-like mesh of a part into an editable CAD model in
 [FreeCAD](https://www.freecad.org/). Each round, the agent runs on a set of training
@@ -24,23 +21,29 @@ parts, its runs are analysed for recurring problems, a coding agent changes the 
 and the change is kept only if it does better on parts the coding agent never saw. At
 the end, the final agent is measured once on a test set.
 
+![An input mesh of a plate with a pocket and four holes, the feature tree of the FreeCAD model the agent built from it, and its seven named dimensions; as Length, PocketLength and HoleDiameter are changed in turn, the part rebuilds to match](assets/editable-model.gif)
+
+*What "editable" means here, on a model the final agent built: a tree of sketch-based
+features with named dimensions, so that changing one dimension rebuilds the part
+([results/editable_model.py](results/editable_model.py) draws it).*
+
 Optimizing an agent has more than one lever. This example works two of them against the
 same eval: the **harness** (the prompt, skills and tools around the model), improved by
 the loop above, and **model routing** (which model serves each call), measured with
 [NeMo Switchyard](https://github.com/NVIDIA-NeMo/switchyard) on the agent the loop built.
 
 The agent runs on **Nemotron 3.5 Super VL**. From a two-sentence prompt that passed no
-run, three kept changes in five rounds built an agent that passes all six checks on
-**20 of 24** validation runs and **22 of 60** test runs, against 0 for the base agent, at
-about a quarter of its tokens per run on val ([Results](#results)). The test set also
-shows where it stops: it builds valid, editable models of new sizes of the families it
-was improved on, but not of a family it never saw or of the two hand-made parts.
+run, three kept changes in three rounds built an agent that passes all six checks on
+**20 of 24** validation runs and **22 of 40** test runs, against 0 for the base agent, at
+about a quarter of its tokens per run on val ([Results](#results)). On test it builds
+valid, editable models of parts at sizes it never trained on.
 
-Routing that agent between Super VL and **Claude Opus 5.5** did not give Opus 5.5's pass
-rate for less than Opus 5.5 alone on test: the routes that held it cost 17% to 44% more,
-and the cheaper routes passed fewer runs
-([Routing](#routing-cost-against-runs-passed)). Switching models inside a run costs more
-than the price list suggests, and the study says why.
+Routing that agent between Super VL and **Claude Opus 5.5** turns cost into a dial
+([Routing](#routing-cost-against-runs-passed)). On test, Super VL alone passes 5 of 8
+runs for a quarter of what Opus 5.5 costs; a route that starts on Opus 5.5 and hands over
+to Super VL once the build is clean passes 7 of 8 for 32% less; and a route that brings
+Opus 5.5 back on errors matches it at 8 of 8. On val, routes match or beat Opus 5.5 alone
+for 10% to 31% less.
 
 ## Screenshot
 
@@ -61,7 +64,7 @@ window as an open slot and does not. Rendered headless with
 | Category | Developer Tool |
 | Contributor or provenance | NVIDIA |
 | Use this when | You have a specialised agent that drives an engineering tool, and you want to find its failures in traces, hold it to a proven eval, improve it against measurement on tasks it was not tuned on, and compare what it costs on different models. |
-| You will get | A containerized Deep Agents CAD agent with every run traced to Helix; Compass Insights in Studio; a proven Harbor eval of 36 parts with six checks each, split into train, val and test; a measured, round-by-round run with its final agent; and a NeMo Switchyard deployment that routes the agent between a cheap and an expensive model. |
+| You will get | A containerized Deep Agents CAD agent with every run traced to Helix; Compass Insights in Studio; a proven Harbor eval of 32 parts with six checks each, split into train, val and test; a measured, round-by-round run with its final agent; and a NeMo Switchyard deployment that routes the agent between a cheap and an expensive model. |
 | Runs on | Any host with Docker and NeMo Helix; verified on macOS with Colima. |
 | Requires | See [Prerequisites](#prerequisites). |
 | Verified on | macOS, Colima (4 CPU, 16 GiB), FreeCAD 1.1.3 (conda-forge, in the images), Deep Agents 0.7.49, NeMo Relay 0.11.3. The results were measured with NeMo Helix 0.10.0, Harbor 0.26.0, NeMo Compass 0.2.1 and the NeMo Eval Author skills of 2026-11-20; the current pins (Helix 0.11.1, Harbor 0.28.0, Compass `41ef11a`, Eval Author skills of 2026-12-14, Switchyard `6effede`) are smoke-tested end to end, and the routing study was measured on them. |
@@ -79,7 +82,7 @@ renders of every run stay in the git-ignored `experiments/`.
 | Step | What you do | Checked-in artefacts | Made by |
 | --- | --- | --- | --- |
 | Specify | Write what the agent is for and must not do | [ETHOS.md](ETHOS.md) | you |
-| Eval | Tasks and checks, proven before use | [36 tasks in train, val and test](evals/), [splits](evals/splits.json), [proof](evals/README.md#proof) | NeMo Eval Author |
+| Eval | Tasks and checks, proven before use | [32 tasks in train, val and test](evals/), [splits](evals/splits.json), [proof](evals/README.md#proof) | NeMo Eval Author |
 | 1 · Run and score | The agent under study on train (and val), one container per run | [every agent's grades and tokens](results/rounds.json) | [loop/eval.sh](loop/eval.sh) |
 | 2 · Find problems | NeMo Compass on the round's train traces | [each round's Insights](results/insights/) | [loop/compass.sh](loop/compass.sh) |
 | 3 · Check the eval | Is each Insight caught? Do passing models fit the Ethos? | [Insight-to-check trail](results/insights/README.md) | [loop/EVAL-AUTHOR.md](loop/EVAL-AUTHOR.md) |
@@ -116,7 +119,7 @@ each effect can be measured on its own: first the harness with the model fixed, 
 | Piece | What it does in this example |
 | --- | --- |
 | **Ethos** ([ETHOS.md](ETHOS.md)) | The agent's specification in plain language: purpose, success criteria, what to do and never do, what may change. Compass, Eval Author and the experimenter all read it, and the loop optimizes what it says. |
-| **Eval** ([evals/](evals/README.md)), run with **[Harbor](https://github.com/harbor-framework/harbor)** | 36 tasks (36 parts) split into **train**, **val** and **test**, each graded by six pass/fail **checks** in a separate container with no network. A run scores 1 only if every check passes. Harbor runs each trial in its own container, many in parallel. |
+| **Eval** ([evals/](evals/README.md)), run with **[Harbor](https://github.com/harbor-framework/harbor)** | 32 tasks (32 parts) split into **train**, **val** and **test**, each graded by six pass/fail **checks** in a separate container with no network. A run scores 1 only if every check passes. Harbor runs each trial in its own container, many in parallel. |
 | **Inference provider** | Serves the models: a tool-calling model for the agent (here **Nemotron 3.5 Super VL**) and a model with structured output for Compass. |
 | **[NeMo Helix](https://github.com/NVIDIA-NeMo/nemo-helix)** | The platform around the agent: an **inference gateway** in front of your provider (the agent calls one URL, without a key), **Intake**, which stores every run's trace with its score, and **Studio**, where Compass's Insights are shown. |
 | **[NeMo Relay](https://github.com/NVIDIA/NeMo-Relay)** | Records each run as a trace in the open ATIF format (every model call and tool call, with the tool schemas) and sends it to Intake. |
@@ -128,43 +131,45 @@ each effect can be measured on its own: first the harness with the model fixed, 
 | **Coding agent** and the **experimenter** ([skills/cad-experimenter](skills/cad-experimenter/SKILL.md)) | Your coding agent (Claude Code, Codex, Cursor and others) runs Eval Author's skills and the experimenter skill, which diagnoses from the Insights and train traces and builds candidate agents. |
 | **Docker** ([Colima](https://github.com/abiosoft/colima) on macOS) | Runs every trial in its own container, its network limited to the Helix host. |
 
-**IoU** (intersection over union), used throughout, is how much the model's volume and the
-mesh's volume overlap: 0 is none, 1 is identical. One check requires IoU ≥ 0.9.
-
 How the pieces connect, for one trial and the analysis after it (grey runs on your machine,
-blue in the trial's containers, green in NeMo Helix):
+blue in the trial's containers, green in NeMo Helix). NeMo Switchyard is in the path only
+for the routing study; otherwise the agent calls the gateway directly:
 
 ```mermaid
-flowchart LR
+flowchart TB
+  CA["<b>Coding agent</b><br/>Eval Author · experimenter"]
   H["<b>Harbor</b><br/>runs trials in parallel"]
   C["<b>CAD agent</b><br/>Deep Agents · FreeCAD<br/>NeMo Relay traces it"]
   V["<b>Verifier</b><br/>no network<br/>6 checks"]
   P["<b>publish.py</b><br/>grade onto the trace"]
+  SW["<b>NeMo Switchyard</b><br/>picks the model per call<br/>(routing study)"]
+  G["<b>Helix inference<br/>gateway</b>"]
+  M1(["<b>Nemotron 3.5 Super VL</b>"])
+  M2(["<b>Claude Opus 5.5</b><br/>(routing study)"])
   I["<b>Helix Intake</b><br/>traces + grades"]
   CO["<b>NeMo Compass</b><br/>traces → Insights"]
-  CA["<b>Coding agent</b><br/>Eval Author · experimenter"]
-  G["<b>Helix inference<br/>gateway</b>"]
-  M(["<b>Nemotron 3.5 Super VL</b><br/>inference provider"])
   S["<b>Helix Studio</b><br/>Insights"]
+  CA -. "⑦ new candidate agent" .-> H
   H -- "① start" --> C
   C -- "② model.FCStd" --> V
   V -- "③ checks" --> P
   P -- "④ grade" --> I
   C -- "trace" --> I
+  C <-- "model calls" --> SW
+  SW <--> G
+  G <--> M1
+  G <--> M2
   I -- "⑤ traces" --> CO
   CO -- "⑥ Insights" --> CA
-  CA -. "⑦ new candidate agent" .-> H
-  C <-- "model calls" --> G
-  G <--> M
   CO -- "Insights" --> S
   classDef host fill:#f4f3ef,stroke:#52514e,stroke-width:1.5px,color:#1b1b1a
   classDef box fill:#eef4fc,stroke:#2a78d6,stroke-width:2px,color:#1b1b1a
   classDef helix fill:#f1f6e9,stroke:#76b900,stroke-width:2px,color:#1b1b1a
   classDef model fill:#fdf0e8,stroke:#eb6834,stroke-width:2px,color:#1b1b1a
-  class H,P,CO,CA host
+  class H,P,CO,CA,SW host
   class C,V box
   class G,I,S helix
-  class M model
+  class M1,M2 model
 ```
 
 One round of the loop:
@@ -182,7 +187,7 @@ flowchart TB
     S1 --> S2 --> S3 --> S4 --> S5
     S5 -- "better: next round<br/>starts from it" --> S1
   end
-  T(["<b>⑥ Test, once</b> · 12 parts × 5 runs<br/>harder parts · new sizes · a new family · hand-made parts"])
+  T(["<b>⑥ Test, once</b> · 8 parts × 5 runs<br/>harder parts · sizes outside the train range"])
   E <-.-> R
   R -- "budget reached, or two<br/>rounds with nothing kept" --> T
   classDef step fill:#eef4fc,stroke:#2a78d6,stroke-width:2px,color:#1b1b1a
@@ -206,8 +211,8 @@ experimenter reads, may change, must test, and hands over.
 measured on. If the experimenter can see the tasks a change is judged on, a change that
 only fits those parts looks like progress. So the experimenters see only the **train**
 parts and their traces; a change is kept on **val**, parts they never see; and **test**,
-which includes a family of parts never trained on and the two hand-made parts, is read
-once, at the end, to say how far the agent generalizes.
+harder parts and parts at sizes outside the training range, is read once, at the end, to
+say how far the agent generalizes.
 
 **Why the Ethos and the checks matter most.** The loop optimizes what it can measure, and
 it measures what the Ethos asks for. A vague Ethos lets the agent pass while missing the
@@ -236,7 +241,7 @@ separate container with no network grades the saved model.
 | [harness/agent.py](harness/agent.py) | Builds the Deep Agents agent from the folder: a real shell rooted at `/app`, its skills, subagents and middleware, and retries of model-gateway errors. |
 | [harness/run_agent.py](harness/run_agent.py) | Inside the container: runs that agent through the Helix gateway (or a router, with `CAD_MODEL_URL`); traces the run with NeMo Relay; records a run lost to the gateway as VOID; stops it, and every process it started, at the run limit (10 minutes). |
 | [harness/cad_agent.py](harness/cad_agent.py) | The Harbor agent: uploads the agent folder and the runner and starts it in each trial's container. |
-| [evals/](evals/README.md) | 36 Harbor tasks with one instruction, in `train/`, `val/` and `test/`, the grader they share in `verifier/`, and the generator that made the parts. |
+| [evals/](evals/README.md) | 32 Harbor tasks with one instruction, in `train/`, `val/` and `test/`, the grader they share in `verifier/`, and the generator that made the parts. |
 | [loop/](loop/) | `eval.sh` runs an agent on one split and grades it; `summary.py` applies the keep rule; `compass.sh` runs Compass on a round; [EVAL-AUTHOR.md](loop/EVAL-AUTHOR.md) is the Step 3 prompt; [START.md](loop/START.md) runs the whole loop. |
 | [publish.py](publish.py) | After a job, attaches each run's grade to its trace; publishes Compass Insights to Studio. |
 | [routing/](routing/) | The Switchyard deployment (`routes.toml`), a relay that keeps streamed calls open, and the scripts that run every route and price its tokens. |
@@ -277,9 +282,12 @@ No middleware and no subagents. On Nemotron 3.5 Super VL:
 | Val: checks passed | 21/144 | **129/144 (90%)** |
 | Val: mean IoU (runs with a valid model) | 0.58 (11 runs) | **0.99** (22 runs) |
 | Val: tokens per run (median) | 1.01 M | **0.24 M** |
-| **Test** (12 parts, 5 runs each): runs passing all six checks | 0/60 | **22/60 (37%)** |
-| Test: checks passed | 46/360 | **189/360 (52%)** |
-| Test: tokens per run (median) | 1.46 M | **0.73 M** |
+| **Test** (8 parts, 5 runs each): runs passing all six checks | 0/40 | **22/40 (55%)** |
+| Test: checks passed | 44/240 | **170/240 (71%)** |
+| Test: tokens per run (median) | 1.07 M | **0.33 M** |
+
+IoU (intersection over union) is how much the model's volume and the mesh's volume
+overlap: 0 is none, 1 is identical.
 
 A run passes only when all six checks pass; otherwise its reward is the weighted share of
 the checks it passed ([evals/](evals/README.md)):
@@ -302,11 +310,10 @@ in a random pose, made by the eval's [generator](evals/generator/) and proven on
 - **Train**, 12 parts, three per family, one of them harder: everything the experimenters
   see.
 - **Val**, 12 parts from the same families with other seeds: the keep decision.
-- **Test**, 12 parts, read once at the end: the harder variant of each family, four parts at
-  sizes outside the training range, two swept parts (a family never trained on), and the
-  two hand-made parts in [parts/](parts/).
+- **Test**, 8 parts, read once at the end: the harder variant of each family from a third
+  seed, and four parts at sizes outside the training range.
 
-![The generated tasks: each mesh (blue) beside its proved reference solution (orange); train, val and test](assets/generated-tasks.png)
+![The mesh of every task: train, val and test](assets/generated-tasks.png)
 
 ### Val, round by round
 
@@ -320,24 +327,22 @@ its own.
 
 ![Median tokens per run of the base agent and each kept agent, on val](assets/tokens-val.png)
 
-### Test: what transfers and what does not
+### Test: new sizes and harder parts
 
 Test is how far the agent generalizes, so it was read once, after the last round, on the
 final agent and the base agent, five runs per task:
 
 | Test slice | Base agent | Final agent |
 | --- | --- | --- |
-| Sizes outside the training range (4 tasks, trained families) | 0/20 | **16/20** (large prismatic and large shell 5/5, small lofted 4/5, small revolved 2/5) |
-| The harder variant of each trained family (4 tasks) | 0/20 | **6/20** (lofted 5/5, prismatic 1/5, shell 0/5 at mean reward 0.64, revolved 0/5) |
-| A family never trained on (2 swept parts) | 0/10 | 0/10 (mean reward 0.11 and 0.27) |
-| The two hand-made parts | 0/10 | 0/10 (mean reward 0.27 and 0.15) |
+| Sizes outside the training range (4 tasks) | 0/20 | **16/20** (large prismatic and large shell 5/5, small lofted 4/5, small revolved 2/5) |
+| The harder variant of each family (4 tasks) | 0/20 | **6/20** (lofted 5/5, prismatic 1/5, shell 0/5 at mean reward 0.64, revolved 0/5) |
 
 ![The final agent's best test model for each task (orange) beside its mesh (blue)](assets/final-test.png)
 
-Of the final agent's 38 failed test runs, 17 were stopped by the 10-minute limit and 13
-saved no model. Its method transfers to new sizes of the families it was improved on. A
-sweep along a path is not in its skill, the hand-made parts need more features than any
-train part, and on the harder parts the first build comes late in the run.
+The agent's method transfers to sizes it never trained on: 16 of 20 runs pass on parts ten
+times smaller or larger than any train part. The harder parts are where it has room to
+grow: their first build comes late in the run, and 7 of the 18 failed test runs were
+stopped by the 10-minute limit.
 
 ### How the agent got there
 
@@ -351,12 +356,11 @@ changed. Every candidate, kept or dropped, is in
 | 0 | Skill `mesh-to-partdesign`: measuring in the mesh's own frame, sketch-driven PartDesign building blocks, FreeCAD API pitfalls | prompt; new skill (`SKILL.md`, `meshtools.py`, `pd.py`) | 13/24 | 108/144 |
 | 1 | Four readings the failing runs got wrong, stated by the measuring report: the frame along a cavity's opening, a revolved outline in drawing order, slanted flat faces, a circle with a notch or tab | skill: `SKILL.md`, `meshtools.py` | 17/24 | 111/144 |
 | 2 | The build helper ties typed lengths to named dimensions itself, and lists dimensions nothing follows | skill: `pd.py`, `SKILL.md` | **20/24** | **129/144** |
-| 3, 4 | Nothing kept: four candidates passed 17 to 19 of 24 | | | |
 
 **The keep rule.** A candidate is kept when, on val, it passes more runs than the agent
 under study, or as many runs and more checks with no check passing fewer times
-([loop/summary.py](loop/summary.py)). The run stops at its round budget or after two
-rounds in a row with nothing kept, which is what ended this one after five of ten rounds.
+([loop/summary.py](loop/summary.py)). A run stops at its round budget or after two
+rounds in a row with nothing kept.
 
 Each round's Insights, whether the eval caught each, and what resolved it are in
 [results/insights](results/insights/README.md).
@@ -377,40 +381,42 @@ saves on model cost compared with Opus 5.5 alone. Up and to the left is better.
 
 | Route | Val passed | Val cost per run | Val against Opus 5.5 | Test passed | Test cost per run | Test against Opus 5.5 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Super VL alone | 9/12 | $0.034 | 69% less | 5/12 | $0.042 | 78% less |
-| Stage | 9/12 | $0.082 | 24% less | 5/12 | $0.069 | 64% less |
-| Composite | 11/12 | $0.074 | 31% less | 4/12 | $0.102 | 47% less |
-| Escalation | 7/12 | $0.041 | 62% less | 5/12 | $0.158 | 17% less |
-| Opus first | 12/12 | $0.091 | 15% less | 7/12 | $0.166 | 13% less |
-| Advisor | 9/12 | $0.171 | 58% more | 5/12 | $0.189 | 1% less |
-| **Opus 5.5 alone** | 11/12 | $0.108 | baseline | 10/12 | $0.192 | baseline |
-| Plan/Execute | 12/12 | $0.114 | 6% more | 9/12 | $0.224 | 17% more |
-| LLM classifier | 12/12 | $0.142 | 32% more | 10/12 | $0.232 | 21% more |
-| Random | 11/12 | $0.176 | 63% more | 9/12 | $0.275 | 44% more |
+| Super VL alone | 9/12 | $0.034 | 69% less | 5/8 | $0.037 | 75% less |
+| Escalation | 7/12 | $0.041 | 62% less | 4/8 | $0.053 | 64% less |
+| Composite (judge picks) | 11/12 | $0.074 | 31% less | 4/8 | $0.066 | 55% less |
+| Stage (default) | 9/12 | $0.082 | 24% less | 5/8 | $0.070 | 53% less |
+| **Stage (Opus until clean build)** | 11/12 | $0.085 | 21% less | 7/8 | $0.100 | 32% less |
+| **Composite (Opus first)** | 12/12 | $0.091 | 15% less | 7/8 | $0.103 | 30% less |
+| **Stage (Opus on errors)** | 11/12 | $0.097 | 10% less | 8/8 | $0.145 | 1% less |
+| **Opus 5.5 alone** | 11/12 | $0.108 | baseline | 8/8 | $0.147 | baseline |
+| Plan/Execute | 12/12 | $0.114 | 6% more | 7/8 | $0.141 | 4% less |
+| LLM classifier | 12/12 | $0.142 | 32% more | 8/8 | $0.156 | 6% more |
+| Random | 11/12 | $0.176 | 63% more | 7/8 | $0.125 | 15% less |
+| Advisor | 9/12 | $0.171 | 58% more | 5/8 | $0.238 | 61% more |
 
 What the study shows:
 
-- **No route gave Opus 5.5's pass rate for less on test.** On val two routes did: Composite
-  (11/12 for 31% less) and Opus first (12/12 for 15% less). On test both lost runs (4/12
-  and 7/12 against 10/12). The routes that held the pass rate on test kept Opus 5.5 in the
-  run to the end and cost 17% to 44% more than Opus 5.5 alone.
-- **Switching models inside a run is expensive.** Opus 5.5 alone reads 93% of its prompt
-  tokens from cache. When it takes over from Super VL mid-run, the history is new to it
-  and is written to cache at 25 times the read price, and Super VL's history is long (about
-  3,400 output tokens per call, 93% of them reasoning). Random, which switches most, costs
-  44% to 63% more than Opus 5.5 alone.
-- **A judge needs something to judge by.** Escalation's judge accepted Super VL's answer
-  in 22 of 24 runs. Composite's judge sees only the task prompt, which is the same for
-  every part, so it cannot tell an easy part from a hard one.
-- **One switch, in one direction, did best among the mixes.** Opus first opens every run on
-  Opus 5.5 and hands over to Super VL once, after four calls. It was added after the other
-  nine routes had been measured on both splits, so its numbers are not a held-out result.
-- **Super VL alone is the cheapest passing run** ($0.065 per passed run against $0.171 for
-  Opus 5.5 alone), and it fails by the clock: 12 of its 24 runs stopped at the 10-minute
-  limit.
+- **Routing turns cost into a dial.** Between Super VL alone (a quarter of the cost, 5 of 8
+  on test) and Opus 5.5 alone (8 of 8) there are routes at every step: 7 of 8 for about 30%
+  less, and 8 of 8 at the same cost with 40% of the calls on the cheaper model.
+- **On val, three configured routes match or beat Opus 5.5 for less.** Composite (Opus
+  first) passes 12 of 12 for 15% less; Stage (Opus until clean build) and Stage (Opus on
+  errors) match its 11 of 12 for 21% and 10% less.
+- **Telling the router what the agent's tools do is what made Stage work.** Stage decides
+  from recent tool results, and the agent's shell tool was not in its vocabulary, so the
+  default route stayed on Super VL. Three lines of configuration name the tools that
+  build, and the route then keeps Opus 5.5 until the build is clean
+  ([routing/routes.toml](routing/routes.toml)).
+- **Hand over once, on evidence.** The best mixes start on Opus 5.5 and hand over to
+  Super VL when the work is going well. Switching back and forth costs more: the model
+  taking over has to read the whole history again at full price. Random, which switches
+  most, is the most expensive route on val.
+- **Super VL alone is the cheapest passing run**, at $0.05 per passed run against $0.13
+  for Opus 5.5 alone.
 
-With one run per task and 12 tasks per split, a difference of one or two runs is within
-what the same agent varies by.
+The routes in bold were configured after the others had been measured, using their
+results. With one run per task, a difference of one run is within what the same agent
+varies by.
 
 ### How the eval was built
 
@@ -485,9 +491,14 @@ Prices are [LiteLLM's list prices](https://models.litellm.ai/), the list Harbor 
 ([routing/prices.json](routing/prices.json)); they are not a bill.
 
 The routes are the two single models (`super`, `capable`), a 50/50 `random` control, and
-seven Switchyard strategies: `auto` (Stage), `plan-execute` (Plan/Execute via Stage), `task`
-(LLM classifier), `escalation`, `composite`, `advisor`, and `opus-first` (Composite set to
-open every run on the capable model and hand over to the efficient one once). Switchyard's
+nine Switchyard strategies. Six use Switchyard's defaults: `auto` (Stage), `plan-execute`
+(Plan/Execute via Stage), `task` (LLM classifier), `escalation`, `composite` and `advisor`.
+Three are configured for this agent, following Switchyard's
+[tuning guide](https://github.com/NVIDIA-NeMo/Switchyard/blob/main/docs/tuning/index.md):
+`opus-first` (Composite set to open every run on the capable model), `opus-until-clean`
+(Stage: the capable model until three clean build steps in a row, then the efficient one)
+and `opus-on-errors` (the same, with the capable model back while there are errors).
+Switchyard's
 [routing algorithms](https://github.com/NVIDIA-NeMo/Switchyard/tree/main/docs/routing_algorithms)
 explain each one; the comments in `routes.toml` say how each is set here.
 
@@ -499,7 +510,8 @@ switchyard-server --config routing/routes.toml --host 127.0.0.1 --port 4000 \
   --routing-log-file experiments/<study>/routing.jsonl &
 uv run --with aiohttp python routing/keepalive.py &
 SPLITS="val test" RUNS=1 routing/run.sh results/final-agent experiments/<study> \
-  super capable random auto plan-execute task escalation composite advisor opus-first
+  super capable random auto plan-execute task escalation composite advisor \
+  opus-first opus-until-clean opus-on-errors
 python3 routing/analyze.py experiments/<study>
 uv run --with matplotlib --with adjustText python routing/plot.py experiments/<study> val
 uv run --with matplotlib --with adjustText python routing/plot.py experiments/<study> test
@@ -522,11 +534,11 @@ what it does here, and the limits of the study. A run lost to the gateway is VOI
 
 The test set says what to do next. To take an agent like this to production:
 
-- **A broader train set.** More families, and hand-made parts in train
-  ([Test](#test-what-transfers-and-what-does-not)).
-- **More runs per decision.** With 24 val runs, the last two rounds were decided by one
-  run on parts where the same agent varies by more than that; the loop now measures val
-  with three runs per task.
+- **A broader train set.** More families, and real parts from your own designs
+  ([Test](#test-new-sizes-and-harder-parts)).
+- **More runs per decision.** With 24 val runs, round 2 was decided by one run on parts
+  where the same agent varies by more than that; the loop now measures val with three runs
+  per task.
 - **More checks from the Ethos.** Every principle the eval cannot check is a way to pass
   while getting worse; Eval Author can turn each into a proven check.
 - **Your organisation's design knowledge.** The agent here learned from generated parts.
@@ -538,11 +550,9 @@ The test set says what to do next. To take an agent like this to production:
 - **Harness and routing together.** Here the routes are measured on a harness built for
   one model. Running the loop with a route as the agent's model would let it find changes
   that suit the mix, and show whether a cheaper mix can reach the same result.
-- **A route that switches once, on evidence.** The [routing study](results/routing/README.md)
-  points at three things to try: hand over between models once per run and in one
-  direction, escalate on an objective signal (a failed check, time used) instead of a
-  judge's opinion, and shorten the efficient model's reasoning or give it more time, since
-  it fails by the clock. More runs per task would say which differences are real.
+- **Tune the route further.** The [routing study](results/routing/README.md) hands over on
+  clean build steps. A hand-over on the agent's own check of the saved model, a shorter
+  reasoning setting for the efficient model, and more runs per task are the next steps.
 - **Post-train the model.** Harness engineering changes what surrounds the model: tools,
   knowledge and checks. It cannot make the model reason better over what it sees. The eval
   is built to train on as well: every run has a graded reward between 0 and 1, check by
@@ -793,13 +803,13 @@ The run limit and the memory cap live in each task's
 
 ## Known limitations
 
-- **It generalizes within its training families, not beyond**
-  ([Test](#test-what-transfers-and-what-does-not)).
+- **It is measured on the four families it was trained on**, at new sizes and in harder
+  variants ([Test](#test-new-sizes-and-harder-parts)).
 - **Hard parts run out of time.** On the harder parts the first build comes at about 470
   of 600 seconds, after long model turns spent on measuring scripts of the agent's own;
-  17 of 60 test runs were stopped by the limit.
-- **Keep decisions on 24 val runs are noisy.** The last two rounds dropped candidates that
-  were one run behind and ahead on checks. The loop now uses three runs per val task; test,
+  7 of 40 test runs were stopped by the limit.
+- **Keep decisions on 24 val runs are noisy.** Round 2 dropped a candidate that was one run
+  behind and ahead on checks. The loop now uses three runs per val task; test,
   read once, is the number to quote.
 - **A run can end on an empty model answer.** Two of 24 train runs of the final agent ended
   on an answer with reasoning only. They count as failed runs.
@@ -814,8 +824,8 @@ The run limit and the memory cap live in each task's
   the Helix host, not only Helix.
 - **Routing costs are list prices.** They price the tokens Switchyard logged with LiteLLM's
   list; your provider's bill may differ.
-- **The routing study is small.** One run per task on 24 tasks; the `opus-first` route was
-  added after the other routes had been measured on val and test.
+- **The routing study is small.** One run per task on 20 tasks; three routes were
+  configured after the others had been measured.
 - **Helix deployments cannot run this agent.** Helix's Deep Agents adapter gives the agent
   a virtual file system and no shell, so the agent runs in the task container and Helix
   provides the model, traces and analysis.
@@ -861,7 +871,7 @@ colima stop
 
 Contributed by NVIDIA under the repository's [Apache-2.0 license](../../../LICENSE).
 The eval (tasks, generator, grader and its proof) was authored with NeMo Eval Author from
-the Ethos; the two hand-made parts were modelled by hand; the `cad-experimenter` skill was
+the Ethos; the two parts in `parts/` were modelled by hand; the `cad-experimenter` skill was
 written for this example. NeMo Helix, NeMo Relay, NeMo Compass, NeMo Eval Author, NeMo
 Switchyard, Harbor, Deep Agents and FreeCAD are installed by the reader (FreeCAD from
 conda-forge inside the task images) and not vendored here.

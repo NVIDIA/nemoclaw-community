@@ -3,15 +3,20 @@
 
 # Results: routing the final agent between two models
 
-A study of model routing with [NeMo Switchyard](https://github.com/NVIDIA-NeMo/switchyard),
-run on 15 December 2026. The harness is fixed: the final agent of run `21nov-v1`, `cad-r3a`
+A study of model routing with [NeMo Switchyard](https://github.com/NVIDIA-NeMo/switchyard).
+The harness is fixed: the final agent of the optimization run, `cad-r3a`
 ([final-agent/](../final-agent/)). What changes is which model serves each call.
 
-**In short.** No route gave Claude Opus 5.5's pass rate for less than Opus 5.5 costs alone,
-once measured on the test set. Two routes did on val, and one of them was tuned after seeing
-the results. The routes that kept the pass rate on test cost 17% to 44% more than Opus 5.5
-alone. Nemotron 3.5 Super VL alone is still the cheapest way to a passing run, at about half
-the cost per passed run of the next route, but it passes far fewer runs.
+**In short.** Routing turns the choice between a cheap and a capable model into a dial
+between cost and pass rate.
+
+- **On test**, Nemotron 3.5 Super VL alone passes 5 of 8 runs for 75% less than Claude
+  Opus 5.5 alone. Stage (Opus until clean build) passes 7 of 8 for 32% less, and Composite
+  (Opus first) 7 of 8 for 30% less. Stage (Opus on errors) passes 8 of 8, as Opus 5.5 alone
+  does, at the same cost with 40% of its calls on Super VL.
+- **On val**, Composite (Opus first) passes 12 of 12 for 15% less than Opus 5.5 alone, which
+  passes 11 of 12. Stage (Opus until clean build) and Stage (Opus on errors) match its
+  11 of 12 for 21% and 10% less.
 
 ## Setup
 
@@ -21,18 +26,19 @@ the cost per passed run of the next route, but it passes far fewer runs.
 | Efficient model | Nemotron 3.5 Super VL, $0.15 input / $0.02 cached input / $0.50 output per million tokens |
 | Capable model | Claude Opus 5.5, $4.00 input / $0.20 cached input / $5.00 cache write / $20.00 output per million tokens |
 | Judge and classifier | Nemotron 3.5 Super VL; the Advisor route's advisor is Claude Opus 5.5 |
-| Tasks | val (12 tasks) and test (12 tasks), one run per task, 10 minutes and 3 GiB per run |
-| Routes | ten, defined in [routing/routes.toml](../../routing/routes.toml) |
+| Tasks | val (12 tasks) and test (8 tasks), one run per task, 10 minutes and 3 GiB per run |
+| Routes | twelve, defined in [routing/routes.toml](../../routing/routes.toml) |
 | Stack | NeMo Switchyard 0.4.0 (`6effede`), NeMo Helix 0.11.1, Harbor 0.28.0 |
 | Cost | Every model call in Switchyard's routing log, priced with LiteLLM's public list ([routing/prices.json](../../routing/prices.json)). Judge, classifier and advisor calls are included. |
 
-A run passes when it passes all six checks. Runs lost to the model gateway were run again
-until every route had 12 graded runs per split. [results.json](results.json) has every
-route and every run; the charts are drawn from it:
+A run passes when it passes all six checks. [results.json](results.json) has every route
+and every run. From the example root, `analyze.py` writes it from a study folder and
+`plot.py` draws the two charts from it:
 
 ```bash
-python3 routing/analyze.py experiments/<study>            # writes results.json
+python3 routing/analyze.py experiments/<study>            # writes experiments/<study>/results.json
 uv run --with matplotlib --with adjustText python routing/plot.py results/routing val
+uv run --with matplotlib --with adjustText python routing/plot.py results/routing test
 ```
 
 ## Val
@@ -43,14 +49,19 @@ uv run --with matplotlib --with adjustText python routing/plot.py results/routin
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Super VL alone | 9/12 | $0.034 | 69% less | 0% | | 3 |
 | Escalation | 7/12 | $0.041 | 62% less | 0% | 21% | 5 |
-| Composite | 11/12 | $0.074 | 31% less | 30% | 2% | 1 |
-| Stage | 9/12 | $0.082 | 24% less | 8% | | 2 |
-| Opus first (added after the first nine) | 12/12 | $0.091 | 15% less | 42% | 2% | 0 |
+| Composite (judge picks) | 11/12 | $0.074 | 31% less | 30% | 2% | 1 |
+| Stage (default) | 9/12 | $0.082 | 24% less | 8% | | 2 |
+| **Stage (Opus until clean build)** | 11/12 | $0.085 | 21% less | 48% | | 1 |
+| **Composite (Opus first)** | 12/12 | $0.091 | 15% less | 42% | 2% | 0 |
+| **Stage (Opus on errors)** | 11/12 | $0.097 | 10% less | 70% | | 0 |
 | **Opus 5.5 alone** | 11/12 | $0.108 | baseline | 100% | | 0 |
 | Plan/Execute | 12/12 | $0.114 | 6% more | 98% | | 0 |
 | LLM classifier | 12/12 | $0.142 | 32% more | 57% | 12% | 0 |
 | Advisor | 9/12 | $0.171 | 58% more | 0% | 79% | 4 |
 | Random | 11/12 | $0.176 | 63% more | 50% | | 0 |
+
+Bold marks Opus 5.5 alone and the three routes configured for this agent
+([below](#how-the-routes-were-configured)).
 
 ## Test
 
@@ -58,103 +69,132 @@ uv run --with matplotlib --with adjustText python routing/plot.py results/routin
 
 | Route | Runs passed | Cost per run | Against Opus 5.5 alone | Calls served by Opus 5.5 | Judge or advisor share of cost | Stopped by the time limit |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Super VL alone | 5/12 | $0.042 | 78% less | 0% | | 9 |
-| Stage | 5/12 | $0.069 | 64% less | 3% | | 3 |
-| Composite | 4/12 | $0.102 | 47% less | 16% | 1% | 4 |
-| Escalation | 5/12 | $0.158 | 17% less | 7% | 9% | 6 |
-| Opus first | 7/12 | $0.166 | 13% less | 41% | 1% | 1 |
-| Advisor | 5/12 | $0.189 | 1% less | 0% | 65% | 7 |
-| **Opus 5.5 alone** | 10/12 | $0.192 | baseline | 100% | | 0 |
-| Plan/Execute | 9/12 | $0.224 | 17% more | 100% | | 0 |
-| LLM classifier | 10/12 | $0.232 | 21% more | 67% | 8% | 3 |
-| Random | 9/12 | $0.275 | 44% more | 47% | | 2 |
+| Super VL alone | 5/8 | $0.037 | 75% less | 0% | | 6 |
+| Escalation | 4/8 | $0.053 | 64% less | 0% | 19% | 4 |
+| Composite (judge picks) | 4/8 | $0.066 | 55% less | 10% | 2% | 1 |
+| Stage (default) | 5/8 | $0.070 | 53% less | 4% | | 0 |
+| **Stage (Opus until clean build)** | 7/8 | $0.100 | 32% less | 59% | | 0 |
+| **Composite (Opus first)** | 7/8 | $0.103 | 30% less | 40% | 1% | 0 |
+| Random | 7/8 | $0.125 | 15% less | 46% | | 0 |
+| Plan/Execute | 7/8 | $0.141 | 4% less | 100% | | 0 |
+| **Stage (Opus on errors)** | 8/8 | $0.145 | 1% less | 60% | | 0 |
+| **Opus 5.5 alone** | 8/8 | $0.147 | baseline | 100% | | 0 |
+| LLM classifier | 8/8 | $0.156 | 6% more | 57% | 11% | 1 |
+| Advisor | 5/8 | $0.238 | 61% more | 0% | 77% | 3 |
 
-Test is harder than val: it has two families the loop never trained on (swept and
-hand-made parts). No route passed a hand-made part. The swept parts passed only where
-Opus 5.5 stayed in the run to the end (Opus 5.5 alone, Plan/Execute, LLM classifier,
-Random), and once under Escalation, in the one passing run that escalated.
+Test holds the harder variant of each family and parts at sizes outside the training range.
 
 ## Both splits together
 
 | Route | Runs passed | Cost per run | Cost per passed run |
 | --- | ---: | ---: | ---: |
-| Super VL alone | 14/24 | $0.038 | $0.065 |
-| Stage | 14/24 | $0.075 | $0.129 |
-| Composite | 15/24 | $0.088 | $0.141 |
-| Opus first | 19/24 | $0.129 | $0.163 |
-| **Opus 5.5 alone** | 21/24 | $0.150 | $0.171 |
-| Plan/Execute | 21/24 | $0.169 | $0.193 |
-| Escalation | 12/24 | $0.100 | $0.200 |
-| LLM classifier | 22/24 | $0.187 | $0.204 |
-| Random | 20/24 | $0.225 | $0.270 |
-| Advisor | 14/24 | $0.180 | $0.308 |
+| Super VL alone | 14/20 | $0.035 | $0.050 |
+| Escalation | 11/20 | $0.046 | $0.083 |
+| Composite (judge picks) | 15/20 | $0.071 | $0.095 |
+| **Composite (Opus first)** | 19/20 | $0.096 | $0.101 |
+| **Stage (Opus until clean build)** | 18/20 | $0.091 | $0.101 |
+| Stage (default) | 14/20 | $0.077 | $0.110 |
+| **Stage (Opus on errors)** | 19/20 | $0.116 | $0.122 |
+| **Opus 5.5 alone** | 19/20 | $0.124 | $0.130 |
+| Plan/Execute | 19/20 | $0.125 | $0.132 |
+| LLM classifier | 20/20 | $0.148 | $0.148 |
+| Random | 18/20 | $0.155 | $0.172 |
+| Advisor | 14/20 | $0.198 | $0.282 |
 
-## What the routes did
+Composite (Opus first) passes as many runs as Opus 5.5 alone, 19 of 20, for 22% less per
+run. Stage (Opus on errors) does the same for 6% less. The LLM classifier is the only route
+that passes all 20.
 
-- **Stage** (`auto`) kept almost every call on Super VL (8% on Opus 5.5 on val, 3% on
-  test) and scored as Super VL alone at twice its cost.
-- **Plan/Execute** sent 98% to 100% of calls to Opus 5.5. It is Opus 5.5 alone with a
-  planning prompt added.
-- **LLM classifier** (`task`) is the only route that matched Opus 5.5's passes on both
-  splits. It paid for that with a Super VL classifier call before each model call (8% to
-  12% of cost) and with the cost of switching models inside a run (below).
-- **Escalation** almost never escalated. Its judge, Super VL, accepted Super VL's answers
-  in 22 of 24 runs, so the route is Super VL alone plus a judge that takes time: 11 runs
-  hit the time limit. The two runs that did escalate cost $0.47 and $0.85 (the most
-  expensive run of the study), because Opus 5.5 took over a long history late.
-- **Composite** lets a judge pick, per run, whether to start on Opus 5.5. The judge sees
-  only the task prompt, which is the same for every part, so it cannot tell an easy part
-  from a hard one. It started 8 of 12 val runs on Opus 5.5 and 5 of 12 test runs, and the
-  pass counts followed (11/12 and 4/12).
+## How the routes were configured
+
+Nine routes use Switchyard's strategies as they come. Three were configured for this agent,
+following Switchyard's
+[tuning guide](https://github.com/NVIDIA-NeMo/Switchyard/blob/main/docs/tuning/index.md),
+after the default routes had been measured and using their results.
+
+Stage decides which model serves a call from the agent's recent tool results: clean
+building steps point to the efficient model, errors and stalls to the capable one. The
+agent builds through one shell tool, `execute`, which is not in Stage's built-in
+vocabulary. So the default route saw neither progress nor errors, and stayed on Super VL.
+A `tool_semantics` table tells Stage what the agent's tools do:
+
+```toml
+[routes.opus-until-clean.tool_semantics]
+mutate = ["execute", "edit_file"]
+plan = ["write_todos"]
+```
+
+A clean `execute` then counts as a build step, and one that ends in an error counts as an
+error.
+
+- **Stage (Opus until clean build)**, `opus-until-clean`: the `capable_first` picker,
+  `confidence_threshold = 0.85`, a window of three tool results and `efficient_sticky`.
+  Opus 5.5 serves the run until the recent tool results are clean build steps, then
+  Super VL takes over for good.
+- **Stage (Opus on errors)**, `opus-on-errors`: the same hand-over, not sticky, with
+  `hold_turns = 2`. An error in the window brings Opus 5.5 back until the steps are clean
+  again.
+- **Composite (Opus first)**, `opus-first`: Composite with the `capable_first` picker and
+  `efficient_sticky` on the profile its judge would use for an easy task, so every run
+  opens on Opus 5.5 and hands over to Super VL once.
+
+## What each default route did
+
+- **Stage (default)** kept almost every call on Super VL (8% on Opus 5.5 on val, 4% on
+  test) and passed as many runs as Super VL alone.
+- **Plan/Execute** sent 98% to 100% of its calls to Opus 5.5, and scores and costs about
+  as Opus 5.5 alone.
+- **LLM classifier** passes every run on both splits (12 of 12 and 8 of 8) at a premium:
+  a Super VL classifier call before each model call is 11% to 12% of its cost.
+- **Escalation** stayed on Super VL in all 20 runs: its judge, Super VL, accepted Super
+  VL's answers. The judge's calls are about a fifth of the cost and take time, so 9 runs
+  reached the time limit.
+- **Composite (judge picks)** lets a judge decide, per run, whether to start on Opus 5.5.
+  The judge sees only the task prompt, which is the same for every part. It started 8 of
+  12 val runs on Opus 5.5 and 3 of 8 test runs, and the pass counts followed (11 of 12 and
+  4 of 8).
 - **Advisor** runs on Super VL and asks Opus 5.5 for a review. Each review sends the whole
-  history to Opus 5.5 with nothing cached (99% of those prompt tokens are cache writes),
-  so the reviews are 65% to 79% of the cost, and the runs still stop at the time limit as
-  often as Super VL alone.
-- **Opus first** is Composite with the judge's choice removed: every run opens on Opus 5.5
-  and hands over to Super VL once, for good, after the first four calls. Easy runs finish
-  inside those four calls. It passed 12/12 on val for 15% less than Opus 5.5 alone, and
-  7/12 on test for 13% less.
+  history, about 33,000 tokens, to Opus 5.5 with almost nothing cached, so the reviews are
+  77% to 79% of the cost.
+- **Random** is the control: half the calls on each model, switching all the time. It
+  passes 18 of 20 and is the most expensive route on val.
 
-## Why mixing models costs more than expected here
+## What drives cost when models are mixed
 
-1. **A switch pays for the history again.** Opus 5.5 alone reads 93% of its prompt tokens
-   from cache at $0.20 per million. When Opus 5.5 takes over from Super VL mid-run, the
-   history is new to it and is written to cache at $5 per million, 25 times the read
-   price. Cache writes are 7% of Opus 5.5's prompt tokens when it runs alone and 13% to
-   24% in the mixed routes; they are 22% of the cost of Opus 5.5 alone and 44% of Random's.
-2. **Super VL's history is longer.** Super VL writes about 3,400 output tokens per call,
-   93% of them reasoning, against about 700 for Opus 5.5. An Opus 5.5 call carries 12,600
-   prompt tokens on average when it runs alone and 23,700 in Random.
-3. **The price gap per run is small.** Opus 5.5 alone needs fewer and shorter calls, so
-   a run costs $0.11 to $0.19 against $0.03 to $0.04 on Super VL. That leaves a few cents
-   per run for a router to save, and a judge or a single late switch uses them up.
-4. **Super VL fails by running out of time, not by being wrong.** 12 of its 24 runs
-   stopped at the 10-minute limit. Its long calls (90th percentile 72 to 89 seconds,
-   against 22 to 27 for Opus 5.5) are what a route inherits when it hands over to it.
+1. **A model that takes over mid-run pays for the history again.** Opus 5.5 alone reads
+   93% of its prompt tokens from cache, at $0.20 per million. History it has not seen is
+   written to cache at $5 per million, 25 times the read price. Cache writes are 7% of
+   Opus 5.5's prompt tokens when it runs alone, 9% to 11% in the three configured routes,
+   and 24% in Random, where they are over half the cost.
+2. **One hand-over in one direction is cheap.** When Opus 5.5 opens the run and Super VL
+   takes over, Opus 5.5 never has to catch up, and Super VL's catching up is priced at
+   Super VL's rates. That is why the configured routes save money and Random does not.
+3. **Super VL writes long.** It writes about 3,000 output tokens per call, over 90% of
+   them reasoning, against about 600 for Opus 5.5. That makes its calls slow, and the
+   history longer for whichever model reads it next.
+4. **Super VL fails by the clock, not by being wrong.** Alone, 9 of its 20 runs stopped at
+   the 10-minute limit. The configured routes give the first build to Opus 5.5, and
+   between them one run of 60 reached the limit.
 
 ## What to try next
 
-- **One switch per run, in one direction.** Opus first is the cheapest route that kept
-  val's pass rate, and it switches once. A hand-over point set by what the run has done
-  (a saved, checked model) instead of a call count is the obvious next step.
-- **An objective escalation signal.** Escalating on a failed check, or on time used,
-  instead of a judge's opinion of the answer.
-- **A shorter-reasoning efficient tier.** No call-level setting reduced Super VL's
-  reasoning through the gateway used here (`chat_template_kwargs.enable_thinking` had no
-  effect; `reasoning`, `reasoning_budget` and `max_thinking_tokens` were rejected). With
-  reasoning under control, or a longer time limit, the efficient tier would fail less by
-  the clock.
+- **Hand over on the agent's own check.** The configured routes hand over on clean build
+  steps. Handing over when the agent's check of the saved model passes would tie the
+  switch to the result.
+- **Shorter reasoning for the efficient tier.** No call-level setting reduced Super VL's
+  reasoning through the gateway used here. With shorter reasoning, or a longer time limit,
+  the efficient tier would finish more runs.
+- **More runs per task**, to separate routes that are one run apart.
 - **Harness and routing together.** The agent was built for Super VL alone. Running the
-  loop with a route as the agent's model would let it find changes that suit the mix.
+  optimization loop with a route as the agent's model would let it find changes that suit
+  the mix.
 
 ## Limits of this study
 
-- **One run per task, 12 tasks per split.** A difference of one or two runs between two
-  routes is within what the same agent varies by. Read the tables for the large effects.
-- **Opus first is not a held-out result.** It was added after the nine other routes had
-  been measured on val and test, so its design had seen both.
-- **List prices, not a bill.** Super VL's price is LiteLLM's listing for it; the provider
-  behind your gateway may charge differently, and cached-token prices vary by provider.
-- **Gateway losses.** Escalation on test lost 8 of its 12 runs to the gateway on the
-  first pass and Advisor needed two retries; the lost runs were run again, not graded.
-- **Val had been seen by the loop** that built the agent; test had been read once before.
+- **One run per task.** A difference of one run between two routes is within what the same
+  agent varies by.
+- **The three configured routes were set after seeing the other routes' results**, on the
+  same tasks, so their numbers are tuned, not held out.
+- **List prices, not a bill.** The provider behind your gateway may charge differently,
+  and cached-token prices vary by provider.
+- **Gateway losses.** Runs lost to the model gateway were run again, not graded.

@@ -10,7 +10,7 @@ keywords = ["cad", "freecad", "swept"]
 name = "NVIDIA"
 
 [metadata]
-split = "test"
+split = "extra"
 family = "swept"
 
 # Graded from the saved model alone, in its own container (cad-verifier) with no network.

@@ -40,7 +40,7 @@ def job(path):
                   'stopped_by_limit': sum(o.get('ended') == 'timeout' for o in ends)}
 
 
-data = {'run': RUN.name, 'model': SPEC['model'],
+data = {'model': SPEC['model'],
         'note': 'Every agent the loop measured. round: the round that measured it (the base agent is listed as round 0). passed: runs passing all six checks; checks/of: checks passed over all runs; ious: per run (a run with no valid model has none); tokens: input + output per run, from the run\'s trace in Intake. VOID runs are left out.',
         'splits': SPEC['splits'], 'agents': [], 'test': {'note': SPEC['test_note']}}
 for a in SPEC['agents']:

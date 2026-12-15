@@ -49,15 +49,15 @@ def check_model(agent_dir: Path) -> None:
 
 
 def steps(message):
-    """The chat's view of one message as (kind, text): a line per tool call ('call'), the last
-    lines of each tool result ('result'), the agent's text in full ('text'), and each image
-    the agent reads, as the model got it ('image', a data URL)."""
+    """The chat's view of one message as (kind, text): each tool call ('call': its name, then
+    its command or arguments), the end of each tool result ('result'), the agent's text in full
+    ('text'), and each image the agent reads, as the model got it ('image', a data URL)."""
     if message.type == 'ai':  # its text first: the agent says what it is about to do
         if isinstance(message.content, str) and message.content.strip():
             yield 'text', message.content.strip()
         for call in getattr(message, 'tool_calls', None) or []:
             args = call.get('args') or {}
-            yield 'call', f"> {call['name']} {str(args.get('command') or args)[:300]}"
+            yield 'call', f"{call['name']}\n{str(args.get('command') or args)[:4000]}"
     elif message.type == 'tool':
         blocks = message.content if isinstance(message.content, list) else []
         images = [b for b in blocks if isinstance(b, dict) and b.get('type') == 'image' and b.get('base64')]
@@ -66,8 +66,7 @@ def steps(message):
             for b in images:
                 yield 'image', f"data:{b.get('mime_type') or 'image/png'};base64,{b['base64']}"
         else:
-            lines = str(message.content).strip().splitlines()
-            yield 'result', ' | '.join(lines[-3:])[:300]
+            yield 'result', str(message.content).strip()[-4000:]
 
 
 def turn(agent_dir: Path, history: list, prompt: str):
@@ -144,12 +143,14 @@ class Task:
 
 
 def to_obj(src: Path, dst: Path) -> None:
-    """Write a mesh (OBJ/STL) or a model (.FCStd) as an OBJ mesh, with FreeCAD (fc.py)."""
-    tmp = dst.with_name(f'.{dst.stem}.part.obj')
+    """Write a mesh (OBJ/STL) or a model (.FCStd) as an OBJ mesh, with FreeCAD (fc.py); a
+    model's named dimensions go beside it, as DST with the suffix .json."""
+    tmp, dims = dst.with_name(f'.{dst.stem}.part.obj'), dst.with_suffix('.json')
     try:
         tmp.unlink(missing_ok=True)  # never a partial file from a run that was killed
+        dims.unlink(missing_ok=True)
         run = subprocess.run(['freecadcmd', str(Path(__file__).with_name('fc.py'))], capture_output=True,
-                             text=True, timeout=300, env={**os.environ, 'SRC': str(src), 'DST': str(tmp)})
+                             text=True, timeout=300, env={**os.environ, 'SRC': str(src), 'DST': str(tmp), 'DIMS': str(dims)})
         # freecadcmd exits 0 when the script raises; it prints "Exception while processing file: ... [why]"
         why = [line.rsplit('[', 1)[-1].rstrip(']') for line in (run.stdout + run.stderr).splitlines()
                if 'Exception while processing' in line]

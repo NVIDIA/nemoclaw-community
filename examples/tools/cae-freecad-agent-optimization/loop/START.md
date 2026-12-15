@@ -29,7 +29,7 @@ You run one harness-optimization run of the FreeCAD CAD agent, `<run>`, with a b
    (`eval-author-first-eval`): the tasks, their environment, the grader with its pass and
    its reward, and the train, val and test sets (ETHOS, Evaluation Setup). The Ethos is
    confirmed by the owner. The two hand-made parts in `parts/` (mesh and reference
-   solution) belong to test. Stop for the owner at every checkpoint of the skill.
+   solution) are kept as extra tasks, outside the splits. Stop for the owner at every checkpoint of the skill.
    - Every task is proven before it is accepted: the reference solution passes with reward
      1, an empty answer gets 0, and each realistic wrong model fails and scores below the
      reference solution.

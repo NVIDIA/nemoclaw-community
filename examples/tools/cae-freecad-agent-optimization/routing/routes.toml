@@ -129,3 +129,42 @@ efficient_target = "super"
 [routes.opus-first.efficient]
 picker = "capable_first"
 efficient_sticky = true
+
+# Two tuned Stage routes, added after the ten above were measured. Stage reads the agent's recent
+# tool results, and the agent's shell tool (`execute`) is not in its built-in vocabulary, so each
+# route says which tools build (mutate), read (observe) and plan. A clean `execute` then counts as
+# progress and one with a traceback as an error.
+
+# Opus until a clean build: the capable model serves the run until the last three tool results are
+# all clean building steps, then the efficient model takes over for good.
+[routes.opus-until-clean]
+id = "opus-until-clean"
+type = "stage_router"
+capable_target = "capable"
+efficient_target = "super"
+picker = "capable_first"
+confidence_threshold = 0.85
+recent_turn_window = 3
+hold_turns = 0
+efficient_sticky = true
+
+[routes.opus-until-clean.tool_semantics]
+mutate = ["execute", "edit_file"]
+plan = ["write_todos"]
+
+# Opus on errors: the same hand-over, not for good. An error in the last three tool results
+# brings the capable model back until the steps are clean again.
+[routes.opus-on-errors]
+id = "opus-on-errors"
+type = "stage_router"
+capable_target = "capable"
+efficient_target = "super"
+picker = "capable_first"
+confidence_threshold = 0.85
+recent_turn_window = 3
+hold_turns = 2
+efficient_sticky = false
+
+[routes.opus-on-errors.tool_semantics]
+mutate = ["execute", "edit_file"]
+plan = ["write_todos"]

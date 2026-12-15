@@ -2,16 +2,16 @@ schema_version = "1.4"
 artifacts = ["/app/model.FCStd"]
 
 [task]
-name = "nvidia/test-handmade-part-2"
+name = "nvidia/test-swept-01"
 version = "1.0.0"
 description = "Turn the mesh of one part into an editable parametric FreeCAD model"
-keywords = ["cad", "freecad", "handmade"]
+keywords = ["cad", "freecad", "swept"]
 [[task.authors]]
 name = "NVIDIA"
 
 [metadata]
-split = "test"
-family = "handmade"
+split = "extra"
+family = "swept"
 
 # Graded from the saved model alone, in its own container (cad-verifier) with no network.
 [verifier]

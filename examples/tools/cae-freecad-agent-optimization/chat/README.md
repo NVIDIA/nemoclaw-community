@@ -23,10 +23,13 @@ conversation carries over as text (your messages and the agent's answers). A mes
 STL), given here or uploaded in the page, becomes `/app/reference.obj`, where the agent's
 skills look for it.
 
-In the page: upload a mesh, chat (e.g. "rebuild this mesh as an editable model") and watch
-the agent's steps stream in, with any image it reads; compare the saved model (orange)
-with the mesh (blue, translucent), overlaid or side by side, and download `model.FCStd`. Drag
-the chat's left edge to widen it. A new mesh starts a new chat in an empty work folder; the
+In the page: drop a mesh on the 3D view (or choose a file) and send the suggested first
+message, "Rebuild this mesh as an editable model", with one click. Each tool call is a row
+that opens to its command and its result, with the time it took; images the agent reads show
+inline. Compare the saved model (green) with the mesh (grey), each with its own opacity slider,
+overlaid or side by side. When a model is saved, a card shows its size against the mesh's
+bounding box, its feature tree and its named sketch dimensions, and `model.FCStd` can be downloaded. Drag the
+chat's left edge to widen it. A new mesh starts a new chat in an empty work folder; the
 earlier job's files move to `.jobs/<time>/` in it. Closing the tab stops the task. The page
 is for this machine only: it answers only requests addressed to `localhost`, from its own
 page.
@@ -45,4 +48,4 @@ page.
 | `chat.sh` | Starts the container. |
 | `web.py`, `web.html` | The server and the page: uploads, the streamed steps, the 3D view, the download. |
 | `chat.py` | The agent side: builds the agent, runs each message as a task in its own process. |
-| `fc.py` | Turns a mesh or a model into the OBJ the page shows, with FreeCAD. |
+| `fc.py` | Turns a mesh or a model into the OBJ the page shows, and lists a model's feature tree and named dimensions, with FreeCAD. |

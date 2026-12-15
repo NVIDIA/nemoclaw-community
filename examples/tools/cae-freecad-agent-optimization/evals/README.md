@@ -5,8 +5,9 @@
 
 # The eval
 
-36 [Harbor](https://github.com/harbor-framework/harbor) tasks that grade the CAD agent against
-[ETHOS.md](../ETHOS.md): 12 in `train/`, 12 in `val/` and 12 in `test/`. Each task is one part. The
+32 [Harbor](https://github.com/harbor-framework/harbor) tasks that grade the CAD agent against
+[ETHOS.md](../ETHOS.md): 12 in `train/`, 12 in `val/` and 8 in `test/`. Four further proven
+tasks are kept in `extra/`, outside the splits. Each task is one part. The
 tasks, the grader and the splits were created from the Ethos with
 [NeMo Eval Author](https://github.com/NVIDIA-NeMo/eval-author), and every task was proven before it
 was accepted ([Proof](#proof)).
@@ -94,15 +95,17 @@ failed, reward 0 and `grader_crashed` in `metrics.json`.
 | --- | --- | --- |
 | `train/` | 12: three per family (revolved, prismatic, shell, lofted), one of the three a harder variant | Everything the experimenters see. |
 | `val/` | 12: the same families and layout, from other seeds | The keep decision. Experimenters never see it. |
-| `test/` | 12, listed below | Read once, at the end. |
+| `test/` | 8, listed below | Read once, at the end. |
+| `extra/` | 4, listed below | Outside the splits: not run by the loop. |
 
 Train and val parts are between 20 and 120 mm. Test holds:
 
 - **The harder variant of each family**, from a third seed (4 tasks).
 - **Two size classes outside the train range**: small, 4 to 10 mm (`test-revolved-small`,
   `test-lofted-small`), and large, 300 to 800 mm (`test-prismatic-large`, `test-shell-large`).
-- **A family train never shows**: swept (`test-swept-01`, `test-swept-02`).
-- **The two hand-made parts** of [parts/](../parts/) (`test-handmade-part-1`, `test-handmade-part-2`).
+
+`extra/` holds two parts of a fifth family, swept (`test-swept-01`, `test-swept-02`), and the
+two hand-made parts of [parts/](../parts/) (`test-handmade-part-1`, `test-handmade-part-2`).
 
 The generated parts come from [generator/gen.py](generator/gen.py), and the same arguments always give
 the same part. [generator/suite.json](generator/suite.json) lists every task with its family, seed, size

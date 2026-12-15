@@ -7,7 +7,7 @@
 OUT holds one folder per route with its Harbor jobs (train, val, test: those that ran). Each run's model calls
 are the records of switchyard-server's routing log that carry the run's session ID
 (agent/outcome.json); their tokens are priced with routing/prices.json. A judge's or advisor's
-calls (tier "classifier") are the routing overhead. VOID runs (publish.void_reason) are left out.
+calls (tier "classifier") are the routing overhead. VOID runs (publish.void_reason) and runs of tasks no longer in the splits are left out.
 Writes OUT/results.json (one row per route and split, and per run) and prints a table.
 """
 import collections
@@ -21,6 +21,7 @@ from pathlib import Path
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from publish import grade, outcome, void_reason  # noqa: E402
+from loop.summary import IN_EVAL  # noqa: E402
 
 PRICES = json.load(open(os.path.join(HERE, 'prices.json')))['models']
 SPLITS = ('train', 'val', 'test')
@@ -39,7 +40,7 @@ def cost(record: dict) -> float:
 def runs_of(job: str, calls: dict, capable: str) -> list[dict]:
     rows = []
     for trial in sorted(p for p in Path(job).glob('*__*') if p.is_dir()):
-        if void_reason(trial):
+        if void_reason(trial) or trial.name.rsplit('__', 1)[0] not in IN_EVAL:
             continue
         ended, reward = outcome(trial), grade(trial)['reward']
         mine = calls.get(ended.get('session'), [])

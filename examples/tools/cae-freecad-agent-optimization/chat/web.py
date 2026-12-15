@@ -18,10 +18,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from chat import APP, MODEL, Task, check_model, ingest, to_obj
+from chat import APP, MODEL, Task, check_model, ingest, model_name, spec_of, to_obj
 
 PAGE = Path(__file__).with_name('web.html')
-VIEW = Path('/tmp/model.obj')  # model.FCStd tessellated for the viewer
+VIEW = Path('/tmp/model.obj')  # model.FCStd tessellated for the viewer; its named dimensions beside it (.json)
 SNAPSHOT = Path('/tmp/model.FCStd')  # the settled copy VIEW and the download are made from
 LISTEN = 8765  # in the container; chat.sh publishes it on CAD_WEB_PORT
 PORT = os.environ.get('CAD_WEB_PORT', str(LISTEN))  # the port the browser uses
@@ -111,11 +111,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
-        source = {'/reference.obj': APP / 'reference.obj', '/model.obj': MODEL, '/model.FCStd': MODEL}.get(path)
+        source = {'/reference.obj': APP / 'reference.obj', '/model.obj': MODEL, '/model.FCStd': MODEL,
+                  '/model.json': MODEL}.get(path)
         if not self.trusted():
             self.reply(403, b'forbidden')
         elif path == '/':
             self.send_file(PAGE, 'text/html; charset=utf-8')
+        elif path == '/info':
+            self.reply(200, json.dumps(self.server.info).encode(), 'application/json')
         elif source is None:
             self.reply(404, b'not found')
         elif not source.exists():  # not there yet: no error in the page
@@ -127,6 +130,9 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(404 if not MODEL.exists() else 503, done['error'].encode())
         elif path == '/model.FCStd':  # the saved model, even when the viewer cannot show it
             self.send_file(SNAPSHOT, 'application/octet-stream', 'model.FCStd')
+        elif path == '/model.json':  # the named dimensions, when FreeCAD could read the model
+            dims = VIEW.with_suffix('.json')
+            self.send_file(dims, 'application/json') if dims.exists() else self.reply(200, b'{}', 'application/json')
         elif done['error']:
             self.reply(500, done['error'].encode())
         else:
@@ -249,7 +255,8 @@ def main(agent_dir: str = '/agent', mesh: str = '') -> None:
     if mesh:
         ingest(Path(mesh))
     server = ThreadingHTTPServer(('0.0.0.0', LISTEN), Handler)
-    server.agent = Path(agent_dir)
+    server.agent, spec = Path(agent_dir), spec_of(agent_dir)
+    server.info = {'agent': spec['name'], 'model': model_name(spec)}
     with suppress(KeyboardInterrupt):
         server.serve_forever()
 

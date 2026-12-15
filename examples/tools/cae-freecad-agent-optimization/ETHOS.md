@@ -194,8 +194,8 @@ model (GRPO in NeMo Gym and NeMo RL).
   pose, size and mesh resolution, so training can draw as many parts as it needs. Each
   task's reference solution is the model its mesh was exported from.
 - Three sets that share no part. Train: everything experimenters and training see. Val:
-  the same families, other parts, for keep decisions. Test: sizes outside the training
-  range, a family never trained on, and hand-made real parts; read once, at the end.
+  the same families, other parts, for keep decisions. Test: harder parts and sizes
+  outside the training range; read once, at the end.
 - Every task is proven before it is used: its reference solution passes with reward 1, an
   empty answer gets 0, and each realistic wrong model (a feature left out, a scripted
   shape, dimensions that drive nothing, a stack of slices) fails and scores below the

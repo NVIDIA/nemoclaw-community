@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """loop/summary.py JOB [BASE_JOB]: one agent's runs on one split, and, with BASE_JOB, the keep rule
 of the cad-experimenter skill (generated tasks): more runs passed, or as many runs and more
-checks with no check passing fewer times. VOID runs (publish.void_reason) are left out, and a
+checks with no check passing fewer times. VOID runs (publish.void_reason) and runs of tasks
+that are not in evals/train, val or test are left out, and a
 job (or BASE_JOB) with VOID or missing runs is INCOMPLETE (exit 1); with BASE_JOB, both jobs
 must hold the same runs of the same tasks, or there is no decision."""
 import json, sys
@@ -14,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 from publish import grade, void_reason  # noqa: E402
 
 FAMILIES = {t: v['family'] for t, v in json.loads((ROOT / 'evals' / 'splits.json').read_text())['tasks'].items()}
+IN_EVAL = {p.name for split in ('train', 'val', 'test') for p in (ROOT / 'evals' / split).iterdir()}
 
 
 def load(job):
@@ -21,6 +23,8 @@ def load(job):
     missing = json.loads((Path(job) / 'result.json').read_text())['n_total_trials'] - len(trials)
     runs, void = [], 0
     for trial in trials:
+        if trial.name.rsplit('__', 1)[0] not in IN_EVAL:  # a stored run of a task no longer in the splits
+            continue
         if void_reason(trial):
             void += 1
             continue

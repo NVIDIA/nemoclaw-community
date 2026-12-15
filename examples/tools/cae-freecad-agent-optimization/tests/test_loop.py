@@ -104,17 +104,19 @@ class EvalTest(unittest.TestCase):
     SPLITS = json.loads((ROOT / 'evals' / 'splits.json').read_text())['tasks']
     TASKS = sorted(p for split in ('train', 'val', 'test') for p in (ROOT / 'evals' / split).iterdir() if p.is_dir())
 
-    def test_twelve_tasks_per_split_all_with_a_family(self):
-        for split in ('train', 'val', 'test'):
-            self.assertEqual(sum(t.parent.name == split for t in self.TASKS), 12, split)
-        self.assertEqual(sorted(self.SPLITS), sorted(t.name for t in self.TASKS))
+    EXTRA = sorted(p.name for p in (ROOT / 'evals' / 'extra').iterdir() if p.is_dir())
+
+    def test_tasks_per_split_all_with_a_family(self):
+        for split, n in (('train', 12), ('val', 12), ('test', 8)):
+            self.assertEqual(sum(t.parent.name == split for t in self.TASKS), n, split)
+        self.assertEqual(sorted(self.SPLITS), sorted([t.name for t in self.TASKS] + self.EXTRA))
         self.assertTrue(all(v.get('family') for v in self.SPLITS.values()))
 
-    def test_train_and_val_hold_the_same_families_and_test_adds_two(self):
+    def test_every_split_holds_the_same_families(self):
         families = {split: {self.SPLITS[t.name]['family'] for t in self.TASKS if t.parent.name == split}
                     for split in ('train', 'val', 'test')}
         self.assertEqual(families['train'], families['val'])
-        self.assertEqual(families['test'] - families['train'], {'swept', 'handmade'})
+        self.assertEqual(families['test'], families['train'])
 
     def test_every_task_is_complete(self):
         instruction = (self.TASKS[0] / 'instruction.md').read_text()
