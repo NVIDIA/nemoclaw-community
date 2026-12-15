@@ -14,9 +14,8 @@
 | Harness | LangChain Deep Agents 0.7.49 |
 | OpenShell | N/A |
 
-> **Status.** The results below are those of run `21nov-v1`. A rerun on the current pins
-> (three runs per val task) and the model routing study on its final agent are in
-> preparation; the results sections are regenerated from that run.
+> **Status.** The harness results below are those of run `21nov-v1`. The model routing
+> study was run on its final agent on 15 December 2026, on the current pins.
 
 A worked, end-to-end loop for improving an AI agent that drives an engineering tool.
 The agent here turns a 3D scan-like mesh of a part into an editable CAD model in
@@ -36,6 +35,12 @@ run, three kept changes in five rounds built an agent that passes all six checks
 about a quarter of its tokens per run on val ([Results](#results)). The test set also
 shows where it stops: it builds valid, editable models of new sizes of the families it
 was improved on, but not of a family it never saw or of the two hand-made parts.
+
+Routing that agent between Super VL and **Claude Opus 5.5** did not give Opus 5.5's pass
+rate for less than Opus 5.5 alone on test: the routes that held it cost 17% to 44% more,
+and the cheaper routes passed fewer runs
+([Routing](#routing-cost-against-runs-passed)). Switching models inside a run costs more
+than the price list suggests, and the study says why.
 
 ## Screenshot
 
@@ -59,7 +64,7 @@ window as an open slot and does not. Rendered headless with
 | You will get | A containerized Deep Agents CAD agent with every run traced to Helix; Compass Insights in Studio; a proven Harbor eval of 36 parts with six checks each, split into train, val and test; a measured, round-by-round run with its final agent; and a NeMo Switchyard deployment that routes the agent between a cheap and an expensive model. |
 | Runs on | Any host with Docker and NeMo Helix; verified on macOS with Colima. |
 | Requires | See [Prerequisites](#prerequisites). |
-| Verified on | macOS, Colima (4 CPU, 16 GiB), FreeCAD 1.1.3 (conda-forge, in the images), Deep Agents 0.7.49, NeMo Relay 0.11.3. The results were measured with NeMo Helix 0.10.0, Harbor 0.26.0, NeMo Compass 0.2.1 and the NeMo Eval Author skills of 2026-11-20; the current pins (Helix 0.11.1, Harbor 0.28.0, Compass `41ef11a`, Eval Author skills of 2026-12-14, Switchyard `6effede`) are smoke-tested end to end. |
+| Verified on | macOS, Colima (4 CPU, 16 GiB), FreeCAD 1.1.3 (conda-forge, in the images), Deep Agents 0.7.49, NeMo Relay 0.11.3. The results were measured with NeMo Helix 0.10.0, Harbor 0.26.0, NeMo Compass 0.2.1 and the NeMo Eval Author skills of 2026-11-20; the current pins (Helix 0.11.1, Harbor 0.28.0, Compass `41ef11a`, Eval Author skills of 2026-12-14, Switchyard `6effede`) are smoke-tested end to end, and the routing study was measured on them. |
 | Evidence level | Live end to end with Nemotron 3.5 Super VL (see [Results](#results)); offline unit tests for `publish.py`, the keep rule and the eval's consistency. |
 | Support and maturity | Compass, Eval Author and Switchyard are research previews. [Best-effort community support](../../../SUPPORT.md). Pin versions. |
 | External access, data, and actions | Installation downloads packages and images. Live runs send prompts, geometry descriptions, traces and the Ethos to your inference endpoints and write telemetry to your Helix instance. The agent runs Python it writes, inside its own container, which can reach only the Helix host. |
@@ -81,7 +86,7 @@ renders of every run stay in the git-ignored `experiments/`.
 | 4 · Experiment and keep | Candidates from train; the keep rule on val | [every candidate](results/README.md#every-candidate), [round charts](assets/rounds-val.png) | [cad-experimenter](skills/cad-experimenter/SKILL.md), [loop/summary.py](loop/summary.py) |
 | Test | The final agent and the base agent, once | [test results](results/README.md#the-final-agent-on-every-split), [renders](assets/final-test.png) | [loop/eval.sh](loop/eval.sh) |
 | Result | The agent the loop built | [final agent](results/final-agent/), [browser chat](chat/README.md) | the loop |
-| Route | The final agent on two models, one route per strategy | [routing/](routing/) | NeMo Switchyard, [routing/run.sh](routing/run.sh) |
+| Route | The final agent on two models, one route per strategy | [routing/](routing/), [routing results](results/routing/README.md) | NeMo Switchyard, [routing/run.sh](routing/run.sh) |
 
 ## Why this exists
 
@@ -358,18 +363,54 @@ Each round's Insights, whether the eval caught each, and what resolved it are in
 
 ### Routing: cost against runs passed
 
-> **Placeholder.** The chart below shows the form of the result with illustrative
-> numbers. The routing study runs on the final agent of the rerun; the chart and a table
-> of every route replace this note then.
-
 The final agent on every route of
 [routing/routes.toml](routing/routes.toml): Nemotron 3.5 Super VL alone, Claude Opus 5.5
-alone, and the Switchyard strategies that mix them. Each point is one route: the share of
-runs that pass all six checks against what the route saves on model cost compared with
-Opus 5.5 alone. Up and to the left is better. [Model routing](#model-routing-with-nemo-switchyard)
-has the setup and the commands.
+alone, and the Switchyard strategies that mix them, one run per task on val and on test.
+Each point is one route: the share of runs that pass all six checks against what the route
+saves on model cost compared with Opus 5.5 alone. Up and to the left is better.
+[Model routing](#model-routing-with-nemo-switchyard) has the setup and the commands;
+[results/routing](results/routing/README.md) has the full report.
 
-![Placeholder with illustrative numbers: runs passing all six checks against cost savings relative to Claude Opus 5.5 alone, one point per route](assets/routing-cost-accuracy.png)
+![Runs passing all six checks against cost savings relative to Claude Opus 5.5 alone on val, one point per route](assets/routing-val.png)
+
+![The same on test](assets/routing-test.png)
+
+| Route | Val passed | Val cost per run | Val against Opus 5.5 | Test passed | Test cost per run | Test against Opus 5.5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Super VL alone | 9/12 | $0.034 | 69% less | 5/12 | $0.042 | 78% less |
+| Stage | 9/12 | $0.082 | 24% less | 5/12 | $0.069 | 64% less |
+| Composite | 11/12 | $0.074 | 31% less | 4/12 | $0.102 | 47% less |
+| Escalation | 7/12 | $0.041 | 62% less | 5/12 | $0.158 | 17% less |
+| Opus first | 12/12 | $0.091 | 15% less | 7/12 | $0.166 | 13% less |
+| Advisor | 9/12 | $0.171 | 58% more | 5/12 | $0.189 | 1% less |
+| **Opus 5.5 alone** | 11/12 | $0.108 | baseline | 10/12 | $0.192 | baseline |
+| Plan/Execute | 12/12 | $0.114 | 6% more | 9/12 | $0.224 | 17% more |
+| LLM classifier | 12/12 | $0.142 | 32% more | 10/12 | $0.232 | 21% more |
+| Random | 11/12 | $0.176 | 63% more | 9/12 | $0.275 | 44% more |
+
+What the study shows:
+
+- **No route gave Opus 5.5's pass rate for less on test.** On val two routes did: Composite
+  (11/12 for 31% less) and Opus first (12/12 for 15% less). On test both lost runs (4/12
+  and 7/12 against 10/12). The routes that held the pass rate on test kept Opus 5.5 in the
+  run to the end and cost 17% to 44% more than Opus 5.5 alone.
+- **Switching models inside a run is expensive.** Opus 5.5 alone reads 93% of its prompt
+  tokens from cache. When it takes over from Super VL mid-run, the history is new to it
+  and is written to cache at 25 times the read price, and Super VL's history is long (about
+  3,400 output tokens per call, 93% of them reasoning). Random, which switches most, costs
+  44% to 63% more than Opus 5.5 alone.
+- **A judge needs something to judge by.** Escalation's judge accepted Super VL's answer
+  in 22 of 24 runs. Composite's judge sees only the task prompt, which is the same for
+  every part, so it cannot tell an easy part from a hard one.
+- **One switch, in one direction, did best among the mixes.** Opus first opens every run on
+  Opus 5.5 and hands over to Super VL once, after four calls. It was added after the other
+  nine routes had been measured on both splits, so its numbers are not a held-out result.
+- **Super VL alone is the cheapest passing run** ($0.065 per passed run against $0.171 for
+  Opus 5.5 alone), and it fails by the clock: 12 of its 24 runs stopped at the 10-minute
+  limit.
+
+With one run per task and 12 tasks per split, a difference of one or two runs is within
+what the same agent varies by.
 
 ### How the eval was built
 
@@ -444,20 +485,24 @@ Prices are [LiteLLM's list prices](https://models.litellm.ai/), the list Harbor 
 ([routing/prices.json](routing/prices.json)); they are not a bill.
 
 The routes are the two single models (`super`, `capable`), a 50/50 `random` control, and
-six Switchyard strategies: `auto` (Stage), `plan-execute` (Plan/Execute via Stage), `task`
-(LLM classifier), `escalation`, `composite` and `advisor`. Switchyard's
+seven Switchyard strategies: `auto` (Stage), `plan-execute` (Plan/Execute via Stage), `task`
+(LLM classifier), `escalation`, `composite`, `advisor`, and `opus-first` (Composite set to
+open every run on the capable model and hand over to the efficient one once). Switchyard's
 [routing algorithms](https://github.com/NVIDIA-NeMo/Switchyard/tree/main/docs/routing_algorithms)
 explain each one; the comments in `routes.toml` say how each is set here.
 
-Run every route on train, val and test with the final agent, then price and plot it:
+Run every route on val and test with the final agent, one run per task, then price and
+plot it:
 
 ```bash
 switchyard-server --config routing/routes.toml --host 127.0.0.1 --port 4000 \
   --routing-log-file experiments/<study>/routing.jsonl &
 uv run --with aiohttp python routing/keepalive.py &
-routing/run.sh results/final-agent experiments/<study> super capable random auto plan-execute task escalation composite advisor
+SPLITS="val test" RUNS=1 routing/run.sh results/final-agent experiments/<study> \
+  super capable random auto plan-execute task escalation composite advisor opus-first
 python3 routing/analyze.py experiments/<study>
-uv run --with matplotlib --with adjustText python routing/plot.py experiments/<study>
+uv run --with matplotlib --with adjustText python routing/plot.py experiments/<study> val
+uv run --with matplotlib --with adjustText python routing/plot.py experiments/<study> test
 ```
 
 `run.sh` sets `CAD_MODEL_URL`, so the agent calls the router and sends one session ID per
@@ -468,11 +513,10 @@ relative to the capable model alone, in the form of Switchyard's
 [benchmarks](https://github.com/NVIDIA-NeMo/Switchyard/blob/main/docs/benchmarks.md), and
 prints the results table.
 
-**Results** of the study on the final agent follow the rerun and go under
-[Routing: cost against runs passed](#routing-cost-against-runs-passed). The deployment is
-smoke-tested: each of the six routing strategies (`auto` to `advisor`) served one train
-task end to end through Switchyard and passed all six checks, with a text-only preview of
-Nemotron 3.5 Super standing in for the efficient tier.
+**Results** are under [Routing: cost against runs passed](#routing-cost-against-runs-passed),
+and [results/routing](results/routing/README.md) has what each route did, why mixing costs
+what it does here, and the limits of the study. A run lost to the gateway is VOID and
+`run.sh` runs it again, so every route ends with a full set of graded runs.
 
 ## Taking this further
 
@@ -494,6 +538,11 @@ The test set says what to do next. To take an agent like this to production:
 - **Harness and routing together.** Here the routes are measured on a harness built for
   one model. Running the loop with a route as the agent's model would let it find changes
   that suit the mix, and show whether a cheaper mix can reach the same result.
+- **A route that switches once, on evidence.** The [routing study](results/routing/README.md)
+  points at three things to try: hand over between models once per run and in one
+  direction, escalate on an objective signal (a failed check, time used) instead of a
+  judge's opinion, and shorten the efficient model's reasoning or give it more time, since
+  it fails by the clock. More runs per task would say which differences are real.
 - **Post-train the model.** Harness engineering changes what surrounds the model: tools,
   knowledge and checks. It cannot make the model reason better over what it sees. The eval
   is built to train on as well: every run has a graded reward between 0 and 1, check by
@@ -765,6 +814,8 @@ The run limit and the memory cap live in each task's
   the Helix host, not only Helix.
 - **Routing costs are list prices.** They price the tokens Switchyard logged with LiteLLM's
   list; your provider's bill may differ.
+- **The routing study is small.** One run per task on 24 tasks; the `opus-first` route was
+  added after the other routes had been measured on val and test.
 - **Helix deployments cannot run this agent.** Helix's Deep Agents adapter gives the agent
   a virtual file system and no shell, so the agent runs in the task container and Helix
   provides the model, traces and analysis.

@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 # routing/run.sh AGENT_DIR OUT ROUTE...: one agent through NeMo Switchyard, once per route
-# (a route id of routing/routes.toml), on train, val and test, RUNS runs per task (default 2).
+# (a route id of routing/routes.toml), on each split of SPLITS (default: train val test), RUNS runs per task (default 2).
 # Needs switchyard-server on port 4000 with --routing-log-file, and routing/keepalive.py on 4001.
 # A run lost to the gateway is VOID and re-run (up to 4 times) before the next job starts.
 set -uo pipefail

@@ -137,9 +137,9 @@ for the next run, the eval left as proven, no stored run regraded.
 
 ## Model routing
 
-A study of routing the final agent's model calls between a cheaper and a more expensive
-model with NeMo Switchyard ([routing/](../routing/)) is run after the next optimization
-run, on its final agent. Its results will be added here.
+The final agent's model calls routed between Nemotron 3.5 Super VL and Claude Opus 5.5 with
+NeMo Switchyard ([routing/](../routing/)), ten routes on val and test:
+[routing/](routing/README.md) has the charts, the tables and what the routes did.
 
 ## What we learned
 

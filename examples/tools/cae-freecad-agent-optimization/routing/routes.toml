@@ -108,3 +108,24 @@ executor_target = "super"
 advisor_target = "capable"
 max_reviews = 3
 gate_min_tool_results = 3
+
+# Opus first: Composite with both starting policies set to capable-first, so every run opens on
+# the capable model and hands over to the efficient one once, for good. Added after the nine
+# routes above were measured: the task prompt is the same for every part, so Composite's judge
+# cannot tell which runs need the capable model at the start.
+[routes.opus-first]
+id = "opus-first"
+type = "composite"
+
+[routes.opus-first.classifier]
+target = "super"
+base_threshold = 0.5
+classify_trigger = "new_session"
+
+[routes.opus-first.stage]
+capable_target = "capable"
+efficient_target = "super"
+
+[routes.opus-first.efficient]
+picker = "capable_first"
+efficient_sticky = true

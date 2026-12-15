@@ -4,7 +4,7 @@
 
     python3 routing/analyze.py OUT [ROUTING_LOG]      (default log: OUT/routing.jsonl)
 
-OUT holds one folder per route with the Harbor jobs train, val and test. Each run's model calls
+OUT holds one folder per route with its Harbor jobs (train, val, test: those that ran). Each run's model calls
 are the records of switchyard-server's routing log that carry the run's session ID
 (agent/outcome.json); their tokens are priced with routing/prices.json. A judge's or advisor's
 calls (tier "classifier") are the routing overhead. VOID runs (publish.void_reason) are left out.
@@ -76,7 +76,7 @@ def main(out: str, log: str) -> None:
     capable = targets['capable']['id']
     names = {tier: {k: PRICES[targets[tier]['id']][k] for k in ('name', 'short')} for tier in ('super', 'capable')}
     results = {'models': names, 'routes': {}, 'runs': {}}
-    for route in sorted(os.path.basename(p) for p in glob.glob(out + '/*') if os.path.isdir(p + '/train')):
+    for route in sorted(os.path.basename(p) for p in glob.glob(out + '/*') if any(os.path.isdir(f'{p}/{s}') for s in SPLITS)):
         results['routes'][route], results['runs'][route] = {}, {}
         every = []
         for split in SPLITS:
