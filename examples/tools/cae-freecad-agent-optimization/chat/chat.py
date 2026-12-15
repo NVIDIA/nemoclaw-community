@@ -49,15 +49,20 @@ def check_model(agent_dir: Path) -> None:
 
 
 def steps(message):
-    """The chat's view of one message as (kind, text): each tool call ('call': its name, then
-    its command or arguments), the end of each tool result ('result'), the agent's text in full
-    ('text'), and each image the agent reads, as the model got it ('image', a data URL)."""
+    """The chat's view of one message as (kind, value): each tool call ('call': its name, one
+    line for it (its command, path or pattern) and its command or arguments in full), the end of
+    each tool result ('result'), the agent's text in full ('text'), and each image the agent reads,
+    as the model got it ('image', a data URL)."""
     if message.type == 'ai':  # its text first: the agent says what it is about to do
         if isinstance(message.content, str) and message.content.strip():
             yield 'text', message.content.strip()
         for call in getattr(message, 'tool_calls', None) or []:
             args = call.get('args') or {}
-            yield 'call', f"{call['name']}\n{str(args.get('command') or args)[:4000]}"
+            main = next((args[k] for k in ('command', 'file_path', 'path', 'pattern') if args.get(k)), None)
+            if main is None:  # else its first text argument
+                main = next((v for v in args.values() if isinstance(v, str)), '')
+            yield 'call', {'name': call['name'], 'brief': (str(main).strip().splitlines() or [''])[0][:300],
+                           'detail': str(args.get('command') or args)[:4000]}
     elif message.type == 'tool':
         blocks = message.content if isinstance(message.content, list) else []
         images = [b for b in blocks if isinstance(b, dict) and b.get('type') == 'image' and b.get('base64')]

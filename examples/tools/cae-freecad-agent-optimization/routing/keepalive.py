@@ -59,12 +59,12 @@ async def relay(request: web.Request) -> web.StreamResponse:
             else:
                 async for chunk in up.content.iter_any():
                     await out.write(chunk)
+    except (ConnectionResetError, asyncio.CancelledError):  # first: aiohttp's reset error is a ClientError too
+        call.cancel()  # the agent went away: stop the router's work too
+        raise
     except (aiohttp.ClientError, asyncio.TimeoutError) as error:
         event = {'error': {'message': f'router unreachable: {error!r}', 'type': 'router_error'}}
         await out.write(f'data: {json.dumps(event)}\n\n'.encode())
-    except (ConnectionResetError, asyncio.CancelledError):
-        call.cancel()  # the agent went away: stop the router's work too
-        raise
     await out.write_eof()
     return out
 

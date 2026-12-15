@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 - id: insights-insight-P75iy3heni4pjSUTrwmsdf
   name: The saved model lacks a sketch tree that a designer can edit
   severity: high

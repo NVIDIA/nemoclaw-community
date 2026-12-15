@@ -45,7 +45,7 @@ def main(out: str, split: str = 'all') -> None:
     for x, y, route in points:
         colour = SINGLE if route in ('super', 'capable') else ROUTE
         ax.scatter(x, y, s=62, color=colour, edgecolor='white', linewidth=1.1, zorder=3)
-        name = names.get(route, route)
+        name = names[route]
         note = f'{y:.1f}% passed' + ('' if route == 'capable' else f'\n{x:.1f}% savings' if x >= 0 else f'\n{-x:.1f}% more cost')
         labels.append((ax.text(x, y, f'{name}\n{note}', fontsize=10.2, fontweight='bold', alpha=0, linespacing=1.3), name, note))
     ys = [p[1] for p in points]
@@ -61,12 +61,14 @@ def main(out: str, split: str = 'all') -> None:
     for (text, name, note), (px, py) in reversed(list(zip(labels, dots))):  # from the right: its labels have the least room
         box = text.get_window_extent()
         w, h = box.width, box.height
-        places = [(px + dx - (w if left else 0), py + dy if dy > 0 else py + dy - h)
+        places = [(px + dx - (w if dx < 0 else 0), py + dy - (h if dy < 0 else 0))
                   for level in range(7) for dy in (14 * u + level * (h + 8 * u), -14 * u - level * (h + 8 * u))
-                  for left, dx in ((False, 6 * u), (True, -6 * u))]
-        free = lambda x0, y0: (all(x0 > q[0] + q[2] + 8 * u or x0 + w < q[0] - 8 * u or y0 > q[1] + q[3] + 5 * u or y0 + h < q[1] - 5 * u
-                                   for q in placed)
-                               and all(not (x0 - 6 * u < qx < x0 + w + 6 * u and y0 - 6 * u < qy < y0 + h + 6 * u) for qx, qy in dots))
+                  for dx in (6 * u, -6 * u)]
+
+        def free(x0: float, y0: float) -> bool:  # clear of the labels placed so far and of every dot
+            return (all(x0 > qx + qw + 8 * u or x0 + w < qx - 8 * u or y0 > qy + qh + 5 * u or y0 + h < qy - 5 * u
+                        for qx, qy, qw, qh in placed)
+                    and all(not (x0 - 6 * u < qx < x0 + w + 6 * u and y0 - 6 * u < qy < y0 + h + 6 * u) for qx, qy in dots))
         x0, y0 = next((place for place in places if free(*place)), places[0])
         placed.append((x0, y0, w, h))
         ax.annotate('', (px, py), xytext=(min(max(px, x0), x0 + w), y0 if y0 > py else y0 + h), textcoords='figure pixels',
@@ -86,13 +88,13 @@ def main(out: str, split: str = 'all') -> None:
     for x, colour, label in ((0.08, ROUTE, 'Switchyard routing'), (0.25, SINGLE, 'Single model')):
         fig.patches.append(plt.Circle((x + 0.004, 0.037), 0.006, color=colour, transform=fig.transFigure))
         fig.text(x + 0.016, 0.03, label, fontsize=10.2, color=INK)
-    fig.savefig(f'{out}/{name}', dpi=200, facecolor='white')
+    fig.savefig(f'{out}/{name}')
 
     print(f'| Strategy | Runs passed | Accuracy | Cost per run | Cost savings vs. {short} only |')
     print('| --- | ---: | ---: | ---: | ---: |')
     for x, y, route in points:
         s = stats[route]
-        print(f'| {names.get(route, route)} | {s["passed"]}/{s["runs"]} | {y:.1f}% | ${s["cost_per_run"]:.3f} | {x:.1f}% |')
+        print(f'| {names[route]} | {s["passed"]}/{s["runs"]} | {y:.1f}% | ${s["cost_per_run"]:.3f} | {x:.1f}% |')
 
 
 if __name__ == '__main__':

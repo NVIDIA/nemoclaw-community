@@ -3,11 +3,11 @@
 """What "an editable FreeCAD model" means, drawn from one run's saved model: the input mesh, the
 model's feature tree, its named dimensions, and the solid rebuilt as dimensions are changed.
 
-Two steps. In the eval's image, FreeCAD reads the model, changes one dimension (EDIT, SCALE), then
-sweeps each dimension of SWEEP up to its factor in STEPS values, and writes what it found to
-OUT/editable-model.json (RUN is a trial folder of a Harbor job, OUT a folder under your home folder):
+Two steps. In the eval's image, FreeCAD reads the model, sweeps each dimension of SWEEP up to its
+factor in STEPS values, and writes what it found to OUT/editable-model.json (RUN is a trial folder
+of a Harbor job, OUT a folder under your home folder):
 
-    docker run --rm --network none -e EDIT=Base.Length -e SCALE=1.3 \
+    docker run --rm --network none \
       -e SWEEP=Base.Length:1.3,Pocket.PocketLength:1.6,Holes.HoleDiameter:1.6 -e STEPS=7 \
       -v RUN/artifacts/app:/in:ro -v "$PWD/results":/code:ro -v OUT:/out \
       --entrypoint freecadcmd cad-env /code/editable_model.py
@@ -44,10 +44,9 @@ def read_model() -> None:
     def value(sketch: str, name: str) -> float:
         return next(c.Value for c in doc.getObject(sketch).Constraints if c.Name == name)
 
-    def set_to(sketch: str, name: str, new: float) -> dict:
+    def set_to(sketch: str, name: str, new: float) -> None:
         doc.getObject(sketch).setDatum(name, App.Units.Quantity(f'{new} mm'))
         doc.recompute()
-        return solid()
 
     tree, dimensions = [], []
     for feature in body.Group:
@@ -61,26 +60,20 @@ def read_model() -> None:
         profile = getattr(feature, 'Profile', None)
         tree.append({'name': feature.Name, 'kind': KINDS[feature.TypeId], 'driven_by': driven[0] if driven else None,
                      'sketch': profile[0].Name if profile else None})
-    before = solid()
-    sketch, name = os.environ.get('EDIT', 'Base.Length').split('.')
-    old = value(sketch, name)
-    new = round(old * float(os.environ.get('SCALE', '1.3')), 1)
-    after = set_to(sketch, name, new)
-    set_to(sketch, name, old)
     sweeps, steps = [], int(os.environ.get('STEPS', '7'))
     for item in filter(None, os.environ.get('SWEEP', '').split(',')):
         (sk, nm), factor = item.split(':')[0].split('.'), float(item.split(':')[1])
         start, frames = value(sk, nm), []
         for i in range(steps):
             v = round(start * (1 + (factor - 1) * i / (steps - 1)), 2)
-            shape = set_to(sk, nm, v)
+            set_to(sk, nm, v)
+            shape = solid()
             if not shape['valid'] or shape['solids'] != 1:  # the sweep ends at the last value that rebuilds
                 break
             frames.append({'value': v, **shape})
         set_to(sk, nm, start)
         sweeps.append({'sketch': sk, 'name': nm, 'frames': frames})
-    json.dump({'body': body.Name, 'tree': tree, 'dimensions': dimensions, 'before': before, 'after': after,
-               'edit': {'sketch': sketch, 'name': name, 'old': round(old, 2), 'new': new}, 'sweeps': sweeps},
+    json.dump({'body': body.Name, 'tree': tree, 'dimensions': dimensions, 'sweeps': sweeps},
               open('/out/editable-model.json', 'w'))
 
 
@@ -123,7 +116,7 @@ def draw(out: str, task: str) -> None:
         width = max(np.ptp(u), np.ptp(v) / 0.78) * 1.06
         return u.min() - 0.03 * width, v.min() - 0.03 * width, width
 
-    def render(points, faces, colour, frame, px=900):
+    def render(points, faces, colour, frame, px=450):
         """The part as an image: a depth buffer, flat shading, and a line where two faces meet or one
         hides another."""
         x0, y0, width = frame
@@ -162,9 +155,9 @@ def draw(out: str, task: str) -> None:
         image[edge, :3] *= 0.55
         return image[::-1]
 
-    def page(mesh_image, solid_image, sketch, name, value, note, dpi):
+    def page(mesh_image, solid_image, sketch, name, value, note):
         """The four panels, with dimension `name` of `sketch` at `value` and the solid it gives."""
-        fig = plt.figure(figsize=(20, 5.4), facecolor='white', dpi=dpi)
+        fig = plt.figure(figsize=(20, 5.4), facecolor='white', dpi=75)
         for left, image, title, text in ((0.005, mesh_image, '1  The input',
                                           'A mesh: triangles only, no features, no dimensions'),
                                          (0.755, solid_image, '4  One dimension changed', note)):
@@ -212,27 +205,20 @@ def draw(out: str, task: str) -> None:
         return fig
 
     assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
-    edit, flipped_mesh = data['edit'], (mesh[0] * FLIP, mesh[1])
-    pair = [arrays(data['before']), arrays(data['after'])]
-    fig = page(render(*flipped_mesh, MESH, frame_of([flipped_mesh])), render(*pair[1], GREEN, frame_of(pair)),
-               edit['sketch'], edit['name'], f'{edit["old"]:g} → {edit["new"]:g} mm',
-               f'{edit["name"]} {edit["old"]:g} → {edit["new"]:g} mm, and the solid rebuilds', 100)
-    plt.close(fig)
-    print(f'before: valid {data["before"]["valid"]}, {data["before"]["solids"]} solid; '
-          f'after: valid {data["after"]["valid"]}, {data["after"]["solids"]} solid')
-    if not data.get('sweeps'):
-        return
+    if not data['sweeps']:
+        sys.exit('nothing to draw: the first step was run without SWEEP')
 
     from PIL import Image
-    mesh_image = render(*flipped_mesh, MESH, frame_of([flipped_mesh]), 450)
+    flipped_mesh = (mesh[0] * FLIP, mesh[1])
+    mesh_image = render(*flipped_mesh, MESH, frame_of([flipped_mesh]))
     shapes = [[arrays(f) for f in sweep['frames']] for sweep in data['sweeps']]
     camera = frame_of([s for sweep in shapes for s in sweep])  # one camera and one scale for every frame
     frames, times = [], []
     for sweep, solids in zip(data['sweeps'], shapes):
         pages = []
         for f, shape in zip(sweep['frames'], solids):
-            fig = page(mesh_image, render(*shape, GREEN, camera, 450), sweep['sketch'], sweep['name'],
-                       f'{f["value"]:.1f} mm', f'{sweep["name"]} = {f["value"]:.1f} mm, and the solid rebuilds', 75)
+            fig = page(mesh_image, render(*shape, GREEN, camera), sweep['sketch'], sweep['name'],
+                       f'{f["value"]:.1f} mm', f'{sweep["name"]} = {f["value"]:.1f} mm, and the solid rebuilds')
             fig.canvas.draw()
             pages.append(Image.fromarray(np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()))
             plt.close(fig)

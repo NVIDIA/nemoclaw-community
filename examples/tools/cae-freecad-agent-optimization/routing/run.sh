@@ -12,9 +12,10 @@ export CAD_MODEL_URL=${CAD_MODEL_URL:-http://host.docker.internal:4001/v1}
 curl -fsS http://127.0.0.1:4000/health > /dev/null || { echo "switchyard-server is not on port 4000"; exit 1; }
 curl -fsS http://127.0.0.1:4001/health > /dev/null || { echo "routing/keepalive.py is not on port 4001"; exit 1; }
 void() { python3 -c "import json,sys; sys.exit(0 if json.load(open('$1'))['void'] else 1)" 2> /dev/null; }
+whole() { python3 -c "import json,sys; s=json.load(open('$1')); sys.exit(1 if s['void'] or s['missing'] else 0)" 2> /dev/null; }
 for ROUTE in "$@"; do
   for SPLIT in ${SPLITS:-train val test}; do
-    [ -e "$OUT/$ROUTE/$SPLIT.summary" ] && ! void "$OUT/$ROUTE/$SPLIT.summary" && continue   # done before
+    whole "$OUT/$ROUTE/$SPLIT.summary" && continue   # done before, with no VOID or missing run
     echo "== $ROUTE $SPLIT $(date -u +%H:%M)"
     for TRY in 0 1 2 3 4; do   # the first pass, then up to 4 re-runs of its VOID runs
       if [ ! -e "$OUT/$ROUTE/$SPLIT" ]; then

@@ -71,7 +71,7 @@ def main(out: str, log: str) -> None:
     calls = collections.defaultdict(list)
     for line in open(log):
         record = json.loads(line)
-        if record.get('model'):  # a model call; Switchyard also logs each routing decision
+        if record.get('model') and record.get('session_id'):  # a run's model call; Switchyard also logs each routing decision
             calls[record['session_id']].append(record)
     targets = tomllib.load(open(os.path.join(HERE, 'routes.toml'), 'rb'))['targets']
     capable = targets['capable']['id']

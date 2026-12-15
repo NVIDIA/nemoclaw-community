@@ -19,7 +19,6 @@ import MeshPart
 import Part
 
 src, dst = os.environ['SRC'], os.environ['DST']
-ANGLE = math.degrees  # FreeCAD keeps an angle constraint in radians
 if src.lower().endswith('.fcstd'):
     doc = FreeCAD.openDocument(src)
     for obj in doc.Objects:
@@ -35,9 +34,10 @@ if src.lower().endswith('.fcstd'):
             if profile and profile[0]:
                 tree.append({'label': profile[0].Label, 'type': 'Sketch', 'depth': 2})
     with open(os.environ['DIMS'], 'w') as f:
-        json.dump({'tree': tree, 'dimensions': [
-            {'name': c.Name, 'sketch': s.Label, 'unit': 'deg' if c.Type == 'Angle' else 'mm',
-             'value': round(ANGLE(c.Value) if c.Type == 'Angle' else c.Value, 2)} for c, s in named]}, f)
+        json.dump({'tree': tree, 'dimensions': [  # FreeCAD keeps an angle constraint in radians
+            {'name': c.Name, 'sketch': s.Label, **({'unit': 'deg', 'value': round(math.degrees(c.Value), 2)}
+                                                   if c.Type == 'Angle' else {'unit': 'mm', 'value': round(c.Value, 2)})}
+            for c, s in named]}, f)
     shapes = [bodies[0].Shape] if len(bodies) == 1 else [
         o.Shape for o in doc.Objects if not o.InList and getattr(o, 'Visibility', False)
         and hasattr(o, 'Shape') and not o.Shape.isNull()]

@@ -44,6 +44,7 @@ EXCLUDE_DIRS: set[str] = {
     "examples/tools/cae-freecad-agent-optimization/evals/train",
     "examples/tools/cae-freecad-agent-optimization/evals/val",
     "examples/tools/cae-freecad-agent-optimization/evals/test",
+    "examples/tools/cae-freecad-agent-optimization/evals/extra",
 }
 
 EXCLUDE_FILES: set[str] = {

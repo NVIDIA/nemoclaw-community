@@ -8,10 +8,10 @@
 # The judge is the efficient model as well, so judging costs little and the study has two models.
 schema_version = 1
 
-# Helix needs no key.
+# Helix as this host reaches it (NHX_BASE_URL); it needs no key.
 [llm_clients.helix]
 format = "openai_chat"
-base_url = "http://localhost:9080/apis/inference-gateway/v2/workspaces/default/openai/-/v1"
+base_url = "http://localhost:8080/apis/inference-gateway/v2/workspaces/default/openai/-/v1"
 
 [targets.super]
 id = "nvidia-nvidia-nemotron-3-5-super-vl"

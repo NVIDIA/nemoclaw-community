@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 - id: insights-insight-13neTb6cDVnJBZT4BrYYfn
   name: After a build fails, the replacement script is left untested
   severity: high
