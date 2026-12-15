@@ -766,7 +766,7 @@ docker build -t cad-env -f harness/Dockerfile harness   # once: the agent's imag
 chat/chat.sh          # the final agent; open http://localhost:8765
 ```
 
-![The chat with the final agent: its model in the 3D view, its steps and its report](assets/chat.png)
+![The chat with the final agent rebuilding a mesh: its steps, then the saved model beside the mesh with its feature tree and named dimensions](assets/chat.gif)
 
 ## Environment variables
 

@@ -6,7 +6,7 @@ Try an agent folder outside the evaluation loop, in the browser: upload a mesh, 
 to rebuild it, watch its steps, compare its model with the mesh,
 and download the model.
 
-![The chat: the agent's model in the 3D view, and its steps and report in the chat](../assets/chat.png)
+![The chat: the agent's steps, then its saved model beside the mesh with its feature tree and named dimensions](../assets/chat.gif)
 
 ```bash
 docker build -t cad-env -f harness/Dockerfile harness   # once

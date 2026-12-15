@@ -12,8 +12,7 @@ OUT/editable-model.json (RUN is a trial folder of a Harbor job, OUT a folder und
       -v RUN/artifacts/app:/in:ro -v "$PWD/results":/code:ro -v OUT:/out \
       --entrypoint freecadcmd cad-env /code/editable_model.py
 
-On the host, draw assets/editable-model.png (the one edit) and assets/editable-model.gif (the sweeps)
-from it and the task's mesh:
+On the host, draw assets/editable-model.gif (the sweeps) from it and the task's mesh:
 
     uv run --with matplotlib --with numpy --with pillow python results/editable_model.py OUT evals/val/TASK
 """
@@ -218,7 +217,6 @@ def draw(out: str, task: str) -> None:
     fig = page(render(*flipped_mesh, MESH, frame_of([flipped_mesh])), render(*pair[1], GREEN, frame_of(pair)),
                edit['sketch'], edit['name'], f'{edit["old"]:g} → {edit["new"]:g} mm',
                f'{edit["name"]} {edit["old"]:g} → {edit["new"]:g} mm, and the solid rebuilds', 100)
-    fig.savefig(os.path.join(assets, 'editable-model.png'), facecolor='white')
     plt.close(fig)
     print(f'before: valid {data["before"]["valid"]}, {data["before"]["solids"]} solid; '
           f'after: valid {data["after"]["valid"]}, {data["after"]["solids"]} solid')
