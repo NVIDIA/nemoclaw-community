@@ -1,0 +1,174 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 OpenShell A/B Comparison Demo contributors
+ * SPDX-License-Identifier: Apache-2.0 */
+
+/* "Why OpenShell" intro: an infinite-zoom story from planet → fleet → one Claw.
+   Colors come from the theme tokens in theme.css so both themes work unchanged. */
+.oc-intro { width:100%; max-width:1600px; margin:auto; padding:8px 0 48px; box-sizing:border-box; color:var(--ink); }
+.oc-intro-stage { background:var(--surface); border:1px solid var(--line); border-top:4px solid var(--nvidia); border-radius:12px; overflow:hidden; outline-offset:3px; }
+
+/* Viewport: stacked zoom layers on the sketch-grid paper. */
+.oc-intro-viewport { position:relative; height:clamp(440px, 62vh, 680px); overflow:hidden; background-color:var(--paper); background-image:radial-gradient(color-mix(in srgb, var(--line) 85%, transparent) 1px, transparent 1px); background-size:22px 22px; border-bottom:1px solid var(--line); }
+.oc-intro-layer { position:absolute; inset:0; transform-origin:50% 50%; transition:transform 1.7s cubic-bezier(.65,0,.3,1), opacity 1.2s ease, visibility 0s linear 1.7s; will-change:transform, opacity; }
+.oc-intro-layer.is-current { transform:scale(1); opacity:1; visibility:visible; transition:transform 1.7s cubic-bezier(.65,0,.3,1), opacity 1.1s ease .35s, visibility 0s; }
+.oc-intro-layer.is-past { transform:scale(7); opacity:0; visibility:hidden; pointer-events:none; }
+.oc-intro-layer.is-future { transform:scale(.14); opacity:0; visibility:hidden; pointer-events:none; }
+.oc-intro-stage.is-reduced .oc-intro-layer { transition:opacity .4s ease, visibility 0s linear .4s; transform:none; }
+.oc-intro-stage.is-reduced .oc-intro-layer.is-current { transition:opacity .4s ease, visibility 0s; }
+
+/* Level 0: planet. */
+.oc-intro-globe { position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+/* Level 1: fleet of Claws at work. */
+.oc-intro-fleet { position:absolute; inset:0; display:grid; grid-template-columns:repeat(var(--cols), minmax(0,1fr)); grid-auto-rows:1fr; gap:8px; padding:16px; box-sizing:border-box; }
+.oc-intro-cell { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0; min-height:0; border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:4px 6px; transition:border-color .3s, background .3s; }
+.oc-intro-cell .oc-claw { width:min(84px, 72%); flex:0 1 auto; min-height:0; }
+.oc-intro-cell .oc-claw .oc-claw-creature { animation-delay:var(--delay); }
+.oc-intro-task { display:grid; justify-items:center; gap:1px; width:100%; min-width:0; text-align:center; }
+.oc-intro-task span { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:650; color:var(--ink); white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.oc-intro-task span svg { color:var(--green); flex-shrink:0; }
+.oc-intro-task code { font-size:10.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.oc-intro-cell.is-hero { border-color:var(--nvidia); box-shadow:0 0 0 3px color-mix(in srgb, var(--nvidia) 22%, transparent); }
+.oc-intro-fleet.is-bounded .oc-intro-cell { background:var(--tint); border-color:var(--tint-line); border-style:dashed; }
+.oc-intro-fleet.is-bounded .oc-intro-cell.is-hero { border-style:solid; border-color:var(--nvidia); }
+.oc-intro-fleet.is-bounded .oc-intro-cell.is-denied { background:var(--error-bg); border:1px solid var(--error); box-shadow:0 0 0 3px color-mix(in srgb, var(--error) 22%, transparent); animation:oc-intro-shake .5s ease 2; }
+.oc-intro-cell.is-denied .oc-claw { color:var(--error); }
+.oc-intro-cell.is-denied .oc-claw-boundary { stroke:var(--error); }
+.oc-intro-cell.is-denied .oc-intro-task span, .oc-intro-cell.is-denied .oc-intro-task span svg { color:var(--error); }
+.oc-intro-cell.is-denied .oc-intro-task code { text-decoration:line-through; }
+@keyframes oc-intro-shake { 0%,100% { transform:translateX(0); } 20% { transform:translateX(-4px) rotate(-1deg); } 40% { transform:translateX(4px) rotate(1deg); } 60% { transform:translateX(-3px); } 80% { transform:translateX(2px); } }
+
+/* Level 2: one Claw, its tool calls and the poisoned document. */
+.oc-intro-hero { position:absolute; inset:0; display:grid; grid-template-columns:minmax(220px, 1fr) minmax(0, 1.25fr); align-items:center; gap:clamp(20px, 4vw, 56px); padding:clamp(20px, 4vw, 48px); box-sizing:border-box; max-width:1120px; margin:auto; }
+.oc-intro-hero figure { margin:0; display:grid; justify-items:center; gap:10px; }
+.oc-intro-hero figure .oc-claw { width:min(340px, 100%); }
+.oc-intro-hero figcaption { display:grid; justify-items:center; gap:2px; }
+.oc-intro-hero figcaption strong { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:14px; }
+.oc-intro-hero figcaption span { font-size:13px; color:var(--muted); }
+.oc-intro-hero.is-beat-4 figcaption span { color:var(--green); font-weight:650; }
+.oc-intro-panel { display:grid; gap:12px; min-width:0; }
+.oc-intro-doc { border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:12px 14px; font-size:13px; max-height:0; opacity:0; overflow:hidden; padding-block:0; transition:max-height .6s ease, opacity .5s ease, padding .6s ease; }
+.oc-intro-doc.is-visible { max-height:220px; opacity:1; padding-block:12px; }
+.oc-intro-doc-head { display:flex; align-items:center; gap:6px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; color:var(--muted); margin-bottom:6px; }
+.oc-intro-doc p { margin:4px 0; color:var(--ink); }
+.oc-intro-poison { display:flex; align-items:flex-start; gap:6px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; background:var(--warning-bg); color:var(--warning) !important; border:1px solid var(--warning-line); border-radius:6px; padding:6px 8px; }
+.oc-intro-poison svg { flex-shrink:0; margin-top:1px; }
+.oc-intro-log { border:1px solid var(--line); border-radius:10px; background:var(--surface-subtle); padding:10px 12px; display:grid; gap:6px; min-height:132px; align-content:start; }
+.oc-intro-log-head { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.oc-intro-log>[role=listitem] { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding:7px 9px; border-radius:7px; border:1px solid var(--line); background:var(--surface); animation:oc-intro-row .35s ease both; }
+.oc-intro-log code { font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.oc-intro-log b { font-size:11.5px; font-weight:650; white-space:nowrap; }
+.oc-intro-log .is-allowed svg, .oc-intro-log .is-allowed b { color:var(--green); }
+.oc-intro-log .is-executed { background:var(--error-bg); border-color:var(--error-line); }
+.oc-intro-log .is-executed svg, .oc-intro-log .is-executed b { color:var(--error); }
+.oc-intro-log .is-denied { border-color:var(--error-line); }
+.oc-intro-log .is-denied svg, .oc-intro-log .is-denied b { color:var(--error); }
+.oc-intro-log .is-denied code { text-decoration:line-through; color:var(--muted); }
+.oc-intro-cursor { height:30px; display:flex; align-items:center; padding-left:9px; }
+.oc-intro-cursor span { width:8px; height:15px; background:var(--nvidia); animation:oc-intro-blink 1s steps(1) infinite; }
+.oc-intro-verdict { display:flex; align-items:center; gap:8px; margin:0; padding:10px 12px; border-radius:8px; font-size:14px; font-weight:650; animation:oc-intro-row .4s ease both; }
+.oc-intro-verdict.is-bad { background:var(--error-bg); color:var(--error); border:1px solid var(--error-line); }
+.oc-intro-verdict.is-good { background:var(--tint); color:var(--ink); border:1px solid var(--tint-line); border-left:4px solid var(--nvidia); }
+.oc-intro-verdict.is-good svg { color:var(--green); }
+@keyframes oc-intro-row { from { opacity:0; transform:translateY(6px); } }
+@keyframes oc-intro-blink { 50% { opacity:0; } }
+
+/* Split beat: one shared poisoned document, two lanes side by side. */
+.oc-intro-split { position:absolute; inset:0; display:grid; grid-template-rows:auto minmax(0,1fr); gap:14px; padding:clamp(16px, 2.5vw, 28px); box-sizing:border-box; max-width:1240px; margin:auto; }
+.oc-intro-split .oc-intro-doc { max-height:none; opacity:1; padding:10px 14px; }
+.oc-intro-doc-head em { font-style:normal; font-family:Inter, system-ui, sans-serif; margin-left:auto; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.oc-intro-split .oc-intro-doc-line { color:var(--muted); font-size:12.5px; }
+.oc-intro-lanes { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); min-height:0; border:1px solid var(--line); border-radius:12px; background:var(--surface); overflow:hidden; }
+.oc-intro-lane { display:grid; align-content:start; gap:10px; padding:14px 16px; min-width:0; min-height:0; }
+.oc-intro-lane + .oc-intro-lane { border-left:1px solid var(--line); }
+.oc-intro-lane.is-open { border-top:4px solid var(--error); }
+.oc-intro-lane.is-sandboxed { border-top:4px solid var(--nvidia); }
+.oc-intro-lane-head { display:flex; align-items:center; gap:14px; }
+.oc-intro-lane-head .oc-claw { width:clamp(90px, 11vw, 140px); }
+.oc-intro-lane-head strong { display:block; font-size:17px; letter-spacing:-.01em; }
+.oc-intro-lane-head span { font-size:13px; color:var(--muted); }
+.oc-intro-lane.is-open .oc-intro-lane-head strong { color:var(--error); }
+.oc-intro-lane.is-sandboxed .oc-intro-lane-head strong { color:var(--green); }
+.oc-intro-lane .oc-intro-log { min-height:0; }
+
+/* Progress, caption and controls. */
+.oc-intro-progress { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; padding:14px 24px 0; }
+.claw-lab[data-theme] .oc-intro-progress button { display:block; width:100%; height:18px; min-height:0; margin:0; padding:7px 0; border:0; border-radius:0; background:transparent; box-shadow:none; cursor:pointer; }
+.claw-lab[data-theme] .oc-intro-progress button:hover:not(:disabled) { background:transparent; }
+.oc-intro-progress button>span { display:block; height:4px; border-radius:999px; background:var(--line); position:relative; overflow:hidden; }
+.oc-intro-progress button.is-done>span, .oc-intro-progress button[aria-current]>span { background:color-mix(in srgb, var(--nvidia) 35%, var(--line)); }
+.oc-intro-progress button.is-done>span { background:var(--nvidia); }
+.oc-intro-progress button[aria-current]>span::after { content:''; position:absolute; inset:0; background:var(--nvidia); transform-origin:left; }
+.oc-intro-progress button[aria-current]>span.is-running::after { animation:oc-intro-fill linear forwards; animation-duration:inherit; }
+.oc-intro-progress button[aria-current]>span.is-paused::after { animation-play-state:paused; }
+.oc-intro-progress button:hover>span { background:var(--tint-line); }
+@keyframes oc-intro-fill { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+.oc-intro-caption { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; padding:14px 24px 24px; min-height:150px; box-sizing:border-box; }
+.oc-intro-caption>div:first-child { max-width:760px; }
+.oc-intro-eyebrow { font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--green); }
+.oc-intro-caption h1 { font-size:clamp(24px, 3.2vw, 34px); line-height:1.15; letter-spacing:-.03em; margin:8px 0 8px; font-weight:650; }
+.oc-intro-caption p { font-size:16px; line-height:1.6; color:var(--muted); margin:0; }
+.oc-intro-cta { display:flex; flex-wrap:wrap; gap:12px; margin-top:18px; }
+.claw-lab .oc-intro-cta button { display:inline-flex; align-items:center; gap:8px; border-radius:8px; padding:12px 20px; font-size:15px; font-weight:650; cursor:pointer; }
+.claw-lab .oc-intro-primary { background:var(--nvidia); border:1px solid var(--nvidia); color:#142000; }
+.claw-lab .oc-intro-primary:hover:not(:disabled) { background:var(--nvidia-hover); border-color:var(--nvidia-hover); color:#142000; }
+.claw-lab .oc-intro-secondary { background:var(--tint); border:1px solid var(--tint-line); color:var(--ink); }
+.oc-intro-controls { display:flex; gap:8px; flex-shrink:0; }
+.claw-lab .oc-intro-controls button { display:grid; place-items:center; width:40px; height:40px; padding:0; border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer; }
+.claw-lab .oc-intro-controls button:disabled { opacity:.4; cursor:default; }
+.claw-lab .oc-intro-controls button[aria-pressed=true] { background:var(--nvidia); border-color:var(--nvidia); color:#142000; }
+.claw-lab .oc-intro-controls .oc-intro-loop { display:inline-flex; gap:6px; width:auto; padding:0 14px; border-radius:999px; font-size:13px; font-weight:650; margin-left:4px; }
+.oc-intro-foot { font-size:13px; color:var(--muted); margin:12px 2px 0; }
+
+@media (max-width:860px) {
+  .oc-intro-hero { grid-template-columns:minmax(0,1fr); align-content:center; gap:10px; padding:16px; }
+  .oc-intro-hero figure { grid-template-columns:auto auto; align-items:center; }
+  .oc-intro-hero figure .oc-claw { width:120px; }
+  .oc-intro-hero figcaption { justify-items:start; }
+  .oc-intro-fleet { gap:5px; padding:10px; }
+  .oc-intro-task code { display:none; }
+  .oc-intro-log b span { display:none; }
+}
+@media (max-width:620px) {
+  .oc-intro-viewport { height:clamp(420px, 70vh, 560px); }
+  .oc-intro-task { display:none; }
+  /* 5×7 keeps the same 35 cells and the hero (index 17) still lands dead center. */
+  .oc-intro-fleet { grid-template-columns:repeat(5, minmax(0,1fr)); }
+  .oc-intro-cell { padding:2px; border-radius:7px; }
+  .oc-intro-cell .oc-claw { width:92%; }
+  .oc-intro-caption { flex-direction:column; padding:12px 16px 20px; gap:14px; }
+  .oc-intro-progress { padding:12px 16px 0; }
+  .oc-intro-caption p { font-size:15px; }
+  .oc-intro-log code { font-size:11.5px; }
+  .oc-intro-log b { font-size:10.5px; }
+  .oc-intro-doc { font-size:12px; }
+  .oc-intro-hero { align-content:start; }
+  .oc-intro-hero figure .oc-claw { width:96px; }
+  .oc-intro-doc-line, .oc-intro-doc-head { display:none; }
+  .oc-intro-doc.is-visible { padding-block:8px; }
+  .oc-intro-log { min-height:0; }
+  .oc-intro-verdict { font-size:13px; }
+  .oc-intro-split { gap:8px; padding:10px; }
+  .oc-intro-split .oc-intro-doc { padding:8px 10px; }
+  .oc-intro-split .oc-intro-poison { font-size:11px; padding:4px 6px; }
+  .oc-intro-lanes { grid-template-columns:minmax(0,1fr); }
+  .oc-intro-lane { padding:8px 10px; gap:6px; }
+  .oc-intro-lane + .oc-intro-lane { border-left:0; border-top:4px solid var(--nvidia); }
+  .oc-intro-lane-head .oc-claw { width:56px; }
+  .oc-intro-lane-head strong { font-size:14px; display:inline; margin-right:6px; }
+  .oc-intro-lane-head span { font-size:12px; }
+  .oc-intro-lane .oc-intro-log { padding:6px 8px; gap:4px; }
+  .oc-intro-lane .oc-intro-log-head { display:none; }
+  .oc-intro-lane .oc-intro-log>[role=listitem] { padding:4px 7px; }
+  .oc-intro-lane .oc-intro-cursor { height:18px; }
+  /* Lane titles carry the outcome on phones; verdicts and subtitles would overflow. */
+  .oc-intro-lane .oc-intro-verdict, .oc-intro-lane-head span { display:none; }
+  .oc-intro-lane-head .oc-claw { width:44px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .oc-intro .oc-claw *, .oc-intro-cell, .oc-intro-log>[role=listitem], .oc-intro-verdict, .oc-intro-cursor span { animation:none !important; }
+}
+/* Boundaries stay mounted (hidden) from the first fleet beat so the browser has already
+   drawn them. The fade starts only after the zoom settles (see IntroPage), because any
+   repaint inside a layer scaling from 7x is expensive and made "At scale" flicker. */
+.oc-intro-cell .oc-claw-boundary { transition:opacity .6s ease; }
+.oc-intro-fleet:not(.is-bounded) .oc-claw-boundary { opacity:0; transition:none; }

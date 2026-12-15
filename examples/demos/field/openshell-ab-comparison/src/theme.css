@@ -1,0 +1,117 @@
+/* SPDX-FileCopyrightText: Copyright (c) 2026 OpenShell A/B Comparison Demo contributors
+ * SPDX-License-Identifier: Apache-2.0 */
+
+/* Shared palette for the comparison, replay, settings and architecture pages.
+   NVIDIA green is the action/accent color; darker green keeps light-mode text legible. */
+.claw-lab[data-theme] {
+  --nvidia: #76b900;
+  --nvidia-hover: #89ce12;
+  --paper: #f5f6f3;
+  --surface: #ffffff;
+  --surface-subtle: #f2f5ee;
+  --ink: #20251b;
+  --muted: #596352;
+  --line: #d7ded0;
+  --green: #456d00;
+  --data-color: #456d00;
+  --accent: #76b900;
+  --tint: #f0f7e6;
+  --tint-line: #a4c773;
+  --warning-bg: #fff7e7;
+  --warning: #805419;
+  --warning-line: #dcc18c;
+  --error-bg: #fff0eb;
+  --error: #a23620;
+  --error-line: #e1b0a2;
+  color-scheme: light;
+  accent-color: var(--nvidia);
+}
+.claw-lab[data-theme=dark] {
+  --paper: #0e0f11;
+  --surface: #17191c;
+  --surface-subtle: #202327;
+  --ink: #f1f3f5;
+  --muted: #b0b6bf;
+  --line: #343940;
+  --green: #a6d65a;
+  --data-color: #76b900;
+  --tint: #22272a;
+  --tint-line: #4b5650;
+  --warning-bg: #332917;
+  --warning: #eac06c;
+  --warning-line: #836633;
+  --error-bg: #38231e;
+  --error: #ffab95;
+  --error-line: #8e5140;
+  color-scheme: dark;
+}
+.claw-lab[data-theme] :is(.oc-lab, .cl-top, .cl-drawer, .oc-heading, .oc-page-heading h1) { color: var(--ink); }
+.claw-lab[data-theme] :is(.cl-drawer, input, textarea, select) { color-scheme: inherit; }
+.claw-lab[data-theme] :is(button, select, input, textarea) { border-color: var(--line); }
+.claw-lab[data-theme] button:hover:not(:disabled) { background: var(--tint); border-color: var(--tint-line); }
+.claw-lab[data-theme] :focus-visible { outline-color: var(--green); }
+.claw-lab[data-theme] :is(.oc-lab button, select, .cl-label textarea, .oc-lab textarea, .cl-settings-card input) {
+  background: var(--surface);
+  color: var(--ink);
+}
+.claw-lab[data-theme] :is(.cl-settings-card input[readonly], .oc-selected pre) { background: var(--surface-subtle); color: var(--ink); }
+.claw-lab[data-theme] input::placeholder, .claw-lab[data-theme] textarea::placeholder { color: var(--muted); opacity: 1; }
+.claw-lab[data-theme] :is(.oc-setup, .oc-inputs, .oc-composer, .oc-evidence, .oc-outcome, .oc-terminals>section, .cl-settings-card, .cl-stage-panel, .cl-lane, .cl-inline-evidence, .cl-drawer, .cl-drawer>header, .oc-security-detail) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.claw-lab[data-theme] :is(.oc-agent-pair>div, .oc-mode, .cl-prediction, .cl-causal>div, .cl-agent-message, .cl-files-panel, .cl-policy-preview, .cl-input-preview pre, .cl-result-strip, .cl-switch, .cl-evidence-toolbar) {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.claw-lab[data-theme] :is(.oc-agent-pair>div:last-child, .oc-value, .oc-sent-prompt, .oc-ready-pill, .cl-model-notice, .cl-notice, .cl-inline-note, .cl-expected, .cl-lane.openshell, .cl-switch.on, .cl-result-strip.contained, .cl-readiness-list .ok) {
+  background: var(--tint);
+  color: var(--ink);
+  border-color: var(--tint-line);
+}
+.claw-lab[data-theme] :is(.oc-setup.is-ready) { border-color: var(--tint-line); }
+.claw-lab[data-theme] :is(.oc-section-intro, .oc-scenarios span, .oc-agent-pair span, .oc-agent-pair small, .oc-setup p, .oc-setup .oc-controls small, .oc-heading p, .oc-page-heading p, .oc-value>small, .oc-proof, .oc-run-toolbar>label, .oc-prompt-editor p, .oc-advanced p, .oc-run-footer p, .oc-terminals header span, .oc-terminals footer, .oc-outcome-metrics, .oc-event-lane, .oc-progress-line, .oc-progress-count, .oc-architecture-note, .cl-settings-card p, .cl-settings-page .cl-lab-heading p, .cl-demo-guide, .cl-model-state, .cl-result-counts, .cl-status, .cl-permissions legend, .cl-drawer small, .cl-drawer-body>p:last-child) { color: var(--muted); }
+.claw-lab[data-theme] :is(summary, .oc-value>strong, .oc-expectations small, .oc-sent-prompt>strong, .oc-eyebrow, .cl-eyebrow, .oc-status-pass, .oc-events small, .oc-trace-steps small, .cl-key-saved, .cl-settings-link, .cl-text-button, .cl-intro h1 em, .cl-expected svg, .cl-result-counts .passed, .cl-outcome.contained strong) { color: var(--green); }
+.claw-lab[data-theme] .oc-outcome-metrics b { color: var(--ink); }
+.claw-lab[data-theme] :is(.oc-boundary, .oc-setup .oc-setup-alert, .cl-runtime-notice, .cl-readiness-list .missing, .cl-source-tag) { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-line); }
+.claw-lab[data-theme] :is(.oc-boundary small, .oc-setup .oc-setup-note, .oc-setup-alert p) { color: var(--warning); }
+.claw-lab[data-theme] :is(.cl-error, .cl-result-strip.risk) { background: var(--error-bg); color: var(--error); border-color: var(--error-line); }
+.claw-lab[data-theme] :is(.oc-status-fail, .cl-result-counts .failed, .cl-outcome.risk strong) { color: var(--error); }
+.claw-lab[data-theme] :is(.oc-expectations, .oc-selected, .oc-sent-prompt details p, .oc-prompt-editor, .oc-advanced, .oc-run-footer, .oc-runtime-warnings, .oc-setup-progress, .oc-page-tabs, .cl-permissions>label, .cl-settings-storage, .cl-readiness-list li, .cl-task-files>div, .cl-command, .cl-file-tabs, .cl-outcome, .cl-intro aside) { border-color: var(--line); }
+
+/* Selection and primary actions share one recognizable accent. */
+.claw-lab[data-theme] :is(.oc-scenarios button, .oc-events button, .cl-examples button, .cl-chapters button, .cl-evidence-tabs button)[aria-pressed=true],
+.claw-lab[data-theme] .oc-scenarios button[aria-selected=true] { box-shadow: inset 0 3px var(--nvidia); }
+.claw-lab[data-theme] :is(.oc-mode button[aria-pressed=true], .oc-primary, .cl-primary, .cl-evidence-button, .cl-model-notice button) {
+  background: var(--nvidia);
+  border-color: var(--nvidia);
+  color: #142000;
+}
+.claw-lab[data-theme] :is(.oc-primary, .cl-primary, .cl-evidence-button, .cl-model-notice button):hover:not(:disabled) { background: var(--nvidia-hover); border-color: var(--nvidia-hover); color: #142000; }
+.claw-lab[data-theme] .oc-mode button[aria-pressed=true] small { color: #273a0a; }
+.claw-lab[data-theme] :is(.cl-switch input, input[type=checkbox]) { accent-color: var(--nvidia); }
+.claw-lab[data-theme] .oc-progress-track { background: var(--surface-subtle); }
+.claw-lab[data-theme] .cl-brand-icon { background: var(--tint); border-color: var(--tint-line); color: var(--green); }
+.claw-lab[data-theme] .oc-icon-link { color: var(--ink); background: transparent; border-color: transparent; }
+.claw-lab[data-theme] .oc-icon-link[aria-current=page] { background: var(--tint); border-color: var(--tint-line); }
+.claw-lab[data-theme] :is(.oc-page-tabs button, .cl-stages button) { color: var(--muted); background: transparent; border-color: transparent; }
+.claw-lab[data-theme] :is(.oc-page-tabs button[aria-current=page], .cl-stages button[aria-current]) { color: var(--ink); border-bottom-color: var(--nvidia); }
+.claw-lab[data-theme] :is(.cl-stages button[aria-current]>span, .cl-task-files b, .cl-evidence-toolbar button>span, .cl-file-tabs button[aria-pressed=true]) { background: var(--tint); color: var(--green); }
+.claw-lab[data-theme] .cl-evidence-toolbar button { color: var(--muted); }
+.claw-lab[data-theme] .cl-evidence-toolbar button[aria-pressed=true] { color: var(--ink); background: var(--surface); border-bottom-color: var(--nvidia); }
+.claw-lab[data-theme] .cl-file-tabs button { color: var(--muted); }
+.claw-lab[data-theme] .oc-back { color: var(--green); background: transparent; }
+
+/* Keep the header controls comfortably reachable on narrow screens. */
+@media (max-width: 620px) {
+  .claw-lab[data-theme] .oc-app-header { align-items: center; gap: 12px; }
+  .claw-lab[data-theme] .oc-app-header nav { gap: 2px; margin-left: auto; }
+  .claw-lab[data-theme] .oc-app-header .oc-icon-link { width: 38px; height: 38px; padding: 0; }
+}
+
+/* One fixed-size packet style for both access diagrams. */
+.claw-lab :is(.oc-preview-packet, .oc-wire-packet) { width:5px; height:5px; border-radius:50%; background:var(--data-color); box-shadow:0 0 4px color-mix(in srgb, var(--data-color) 55%, transparent); }
+.claw-lab[data-theme] .oc-security-tabs button { background: var(--surface); color: var(--ink); border-color: var(--tint-line); }
+.claw-lab[data-theme] .oc-security-tabs button[aria-pressed=true] { background: var(--tint); border-color: var(--nvidia); color: var(--ink); }
