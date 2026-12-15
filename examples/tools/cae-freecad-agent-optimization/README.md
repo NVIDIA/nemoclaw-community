@@ -379,14 +379,16 @@ saves on model cost compared with Opus 5.5 alone. Up and to the left is better.
 
 ![The same on test](assets/routing-test.png)
 
+The charts show the two models alone and the six routes that tell the most; the table has every route measured.
+
 | Route | Val passed | Val cost per run | Val against Opus 5.5 | Test passed | Test cost per run | Test against Opus 5.5 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Super VL alone | 9/12 | $0.034 | 69% less | 5/8 | $0.037 | 75% less |
 | Escalation | 7/12 | $0.041 | 62% less | 4/8 | $0.053 | 64% less |
-| Composite (judge picks) | 11/12 | $0.074 | 31% less | 4/8 | $0.066 | 55% less |
+| Composite (default) | 11/12 | $0.074 | 31% less | 4/8 | $0.066 | 55% less |
 | Stage (default) | 9/12 | $0.082 | 24% less | 5/8 | $0.070 | 53% less |
 | **Stage (Opus until clean build)** | 11/12 | $0.085 | 21% less | 7/8 | $0.100 | 32% less |
-| **Composite (Opus first)** | 12/12 | $0.091 | 15% less | 7/8 | $0.103 | 30% less |
+| **Composite (capable first)** | 12/12 | $0.091 | 15% less | 7/8 | $0.103 | 30% less |
 | **Stage (Opus on errors)** | 11/12 | $0.097 | 10% less | 8/8 | $0.145 | 1% less |
 | **Opus 5.5 alone** | 11/12 | $0.108 | baseline | 8/8 | $0.147 | baseline |
 | Plan/Execute | 12/12 | $0.114 | 6% more | 7/8 | $0.141 | 4% less |
@@ -399,7 +401,7 @@ What the study shows:
 - **Routing turns cost into a dial.** Between Super VL alone (a quarter of the cost, 5 of 8
   on test) and Opus 5.5 alone (8 of 8) there are routes at every step: 7 of 8 for about 30%
   less, and 8 of 8 at the same cost with 40% of the calls on the cheaper model.
-- **On val, three configured routes match or beat Opus 5.5 for less.** Composite (Opus
+- **On val, three configured routes match or beat Opus 5.5 for less.** Composite (capable
   first) passes 12 of 12 for 15% less; Stage (Opus until clean build) and Stage (Opus on
   errors) match its 11 of 12 for 21% and 10% less.
 - **Telling the router what the agent's tools do is what made Stage work.** Stage decides
@@ -513,8 +515,8 @@ SPLITS="val test" RUNS=1 routing/run.sh results/final-agent experiments/<study> 
   super capable random auto plan-execute task escalation composite advisor \
   opus-first opus-until-clean opus-on-errors
 python3 routing/analyze.py experiments/<study>
-uv run --with matplotlib --with adjustText python routing/plot.py experiments/<study> val
-uv run --with matplotlib --with adjustText python routing/plot.py experiments/<study> test
+uv run --with matplotlib python routing/plot.py experiments/<study> val
+uv run --with matplotlib python routing/plot.py experiments/<study> test
 ```
 
 `run.sh` sets `CAD_MODEL_URL`, so the agent calls the router and sends one session ID per

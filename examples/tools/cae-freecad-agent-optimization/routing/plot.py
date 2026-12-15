@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Runs passed against cost savings for each route, drawn like NeMo Switchyard's benchmarks.
 
-    uv run --with matplotlib --with adjustText python routing/plot.py OUT [SPLIT]
+    uv run --with matplotlib python routing/plot.py OUT [SPLIT]
 
 Reads OUT/results.json (routing/analyze.py), writes OUT/cost-accuracy.png (cost-accuracy-SPLIT.png
 for one split) and prints the table. SPLIT is all (default: every split that ran), train, val or test. Savings compare a route's model cost per run with
@@ -14,14 +14,12 @@ import sys
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from adjustText import adjust_text
 
 ROUTE, SINGLE = '#76b900', '#f3b700'
 INK, MUTED, GRID, AXIS = '#20271f', '#546052', '#e3e7e2', '#aeb8ad'
-NAMES = {'random': 'Random', 'auto': 'Stage (default)', 'plan-execute': 'Plan/Execute', 'task': 'LLM classifier',
-         'escalation': 'Escalation', 'composite': 'Composite (judge picks)', 'advisor': 'Advisor',
-         'opus-first': 'Composite (Opus first)', 'opus-until-clean': 'Stage (Opus until clean build)',
-         'opus-on-errors': 'Stage (Opus on errors)'}
+NAMES = {'auto': 'Stage (default)', 'plan-execute': 'Plan/Execute', 'task': 'LLM classifier',
+         'opus-first': 'Composite (capable first)', 'opus-until-clean': 'Stage (Opus until clean build)',
+         'opus-on-errors': 'Stage (Opus on errors)'}  # the routes drawn, beside the two single models
 
 
 def main(out: str, split: str = 'all') -> None:
@@ -29,13 +27,13 @@ def main(out: str, split: str = 'all') -> None:
     efficient, capable = results['models']['super'], results['models']['capable']
     short = capable['short']
     names = {'super': f'{efficient["short"]} only', 'capable': f'{short} only', **NAMES}
-    stats = {r: s[split] for r, s in results['routes'].items() if s.get(split) and s[split]['runs']}
+    stats = {r: s[split] for r, s in results['routes'].items() if r in names and s.get(split) and s[split]['runs']}
     base = stats.get('capable', {}).get('cost_per_run')
     if not base:
         sys.exit(f'no priced runs of the capable route on {split}: savings are relative to it')
     points = sorted(((100 * (1 - s['cost_per_run'] / base), 100 * s['pass_rate'], r) for r, s in stats.items()), reverse=True)
 
-    fig, ax = plt.subplots(figsize=(11.5, 8.2), facecolor='white')
+    fig, ax = plt.subplots(figsize=(11.5, 8.2), dpi=200, facecolor='white')
     fig.subplots_adjust(left=0.08, right=0.9, top=0.85, bottom=0.13)
     ax.grid(axis='y', color=GRID, linewidth=0.75)
     ax.set_axisbelow(True)
@@ -51,19 +49,31 @@ def main(out: str, split: str = 'all') -> None:
         note = f'{y:.1f}% passed' + ('' if route == 'capable' else f'\n{x:.1f}% savings' if x >= 0 else f'\n{-x:.1f}% more cost')
         labels.append((ax.text(x, y, f'{name}\n{note}', fontsize=10.2, fontweight='bold', alpha=0, linespacing=1.3), name, note))
     ys = [p[1] for p in points]
-    ax.set_ylim(10 * (min(ys) // 10) - 5, 10 * (max(ys) // 10) + 25)
+    ax.set_ylim(10 * (min(ys) // 10) - 5, 10 * (max(ys) // 10) + 15)
     ax.set_yticks([t for t in ax.get_yticks() if t <= 100])
     ax.set_xlim(104, min(-4, points[-1][0] - 12))  # savings shrink to the right
     ax.xaxis.set_major_formatter('{x:.0f}%')
     ax.yaxis.set_major_formatter('{x:.0f}%')
-    adjust_text([t for t, _, _ in labels], x=[p[0] for p in points], y=ys, ax=ax, expand=(1.25, 1.7), force_text=(0.6, 1.0), force_static=(0.3, 0.5), iter_lim=2000,
-                arrowprops={'arrowstyle': '-', 'color': AXIS, 'linewidth': 0.6})
-    for text, name, note in labels:  # the placed box, drawn as a bold name over its figures
+    fig.canvas.draw()
+    u = fig.dpi / 72  # pixels per point
+    dots = ax.transData.transform([(x, y) for x, y, _ in points])
+    placed = []  # each label takes the nearest free place around its point: above or below, left or right
+    for (text, name, note), (px, py) in reversed(list(zip(labels, dots))):  # from the right: its labels have the least room
         box = text.get_window_extent()
-        x0, y1 = ax.transData.inverted().transform((box.x0, box.y1))
-        ax.annotate(name, (x0, y1), va='top', fontsize=10, fontweight='bold', color=INK, zorder=4)
-        ax.annotate(note, (x0, y1), xytext=(0, -14), textcoords='offset points', va='top', fontsize=8.8,
-                    color=MUTED, linespacing=1.25, zorder=4)
+        w, h = box.width, box.height
+        places = [(px + dx - (w if left else 0), py + dy if dy > 0 else py + dy - h)
+                  for level in range(7) for dy in (14 * u + level * (h + 8 * u), -14 * u - level * (h + 8 * u))
+                  for left, dx in ((False, 6 * u), (True, -6 * u))]
+        free = lambda x0, y0: (all(x0 > q[0] + q[2] + 8 * u or x0 + w < q[0] - 8 * u or y0 > q[1] + q[3] + 5 * u or y0 + h < q[1] - 5 * u
+                                   for q in placed)
+                               and all(not (x0 - 6 * u < qx < x0 + w + 6 * u and y0 - 6 * u < qy < y0 + h + 6 * u) for qx, qy in dots))
+        x0, y0 = next((place for place in places if free(*place)), places[0])
+        placed.append((x0, y0, w, h))
+        ax.annotate('', (px, py), xytext=(min(max(px, x0), x0 + w), y0 if y0 > py else y0 + h), textcoords='figure pixels',
+                    xycoords='figure pixels', arrowprops={'arrowstyle': '-', 'color': AXIS, 'linewidth': 0.6})
+        ax.annotate(name, (x0, y0 + h), xycoords='figure pixels', va='top', fontsize=10, fontweight='bold', color=INK, zorder=4)
+        ax.annotate(note, (x0, y0 + h), xycoords='figure pixels', xytext=(0, -14), textcoords='offset points', va='top',
+                    fontsize=8.8, color=MUTED, linespacing=1.25, zorder=4)
     ax.set_xlabel(f'Cost Savings vs. {short} Only', fontsize=11.8, fontweight='bold', color=INK, labelpad=10)
     ax.set_ylabel('Runs Passing All Six Checks', fontsize=11, fontweight='bold', color=INK, labelpad=10)
     runs, tasks = stats['capable']['runs'], stats['capable']['tasks']

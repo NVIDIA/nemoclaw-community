@@ -12,9 +12,9 @@ between cost and pass rate.
 
 - **On test**, Nemotron 3.5 Super VL alone passes 5 of 8 runs for 75% less than Claude
   Opus 5.5 alone. Stage (Opus until clean build) passes 7 of 8 for 32% less, and Composite
-  (Opus first) 7 of 8 for 30% less. Stage (Opus on errors) passes 8 of 8, as Opus 5.5 alone
+  (capable first) 7 of 8 for 30% less. Stage (Opus on errors) passes 8 of 8, as Opus 5.5 alone
   does, at the same cost with 40% of its calls on Super VL.
-- **On val**, Composite (Opus first) passes 12 of 12 for 15% less than Opus 5.5 alone, which
+- **On val**, Composite (capable first) passes 12 of 12 for 15% less than Opus 5.5 alone, which
   passes 11 of 12. Stage (Opus until clean build) and Stage (Opus on errors) match its
   11 of 12 for 21% and 10% less.
 
@@ -37,22 +37,24 @@ and every run. From the example root, `analyze.py` writes it from a study folder
 
 ```bash
 python3 routing/analyze.py experiments/<study>            # writes experiments/<study>/results.json
-uv run --with matplotlib --with adjustText python routing/plot.py results/routing val
-uv run --with matplotlib --with adjustText python routing/plot.py results/routing test
+uv run --with matplotlib python routing/plot.py results/routing val
+uv run --with matplotlib python routing/plot.py results/routing test
 ```
 
 ## Val
 
 ![Runs passing all six checks against cost savings relative to Claude Opus 5.5 alone on val, one point per route](../../assets/routing-val.png)
 
+The charts show the two models alone and the six routes that tell the most; the tables have every route measured.
+
 | Route | Runs passed | Cost per run | Against Opus 5.5 alone | Calls served by Opus 5.5 | Judge or advisor share of cost | Stopped by the time limit |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Super VL alone | 9/12 | $0.034 | 69% less | 0% | | 3 |
 | Escalation | 7/12 | $0.041 | 62% less | 0% | 21% | 5 |
-| Composite (judge picks) | 11/12 | $0.074 | 31% less | 30% | 2% | 1 |
+| Composite (default) | 11/12 | $0.074 | 31% less | 30% | 2% | 1 |
 | Stage (default) | 9/12 | $0.082 | 24% less | 8% | | 2 |
 | **Stage (Opus until clean build)** | 11/12 | $0.085 | 21% less | 48% | | 1 |
-| **Composite (Opus first)** | 12/12 | $0.091 | 15% less | 42% | 2% | 0 |
+| **Composite (capable first)** | 12/12 | $0.091 | 15% less | 42% | 2% | 0 |
 | **Stage (Opus on errors)** | 11/12 | $0.097 | 10% less | 70% | | 0 |
 | **Opus 5.5 alone** | 11/12 | $0.108 | baseline | 100% | | 0 |
 | Plan/Execute | 12/12 | $0.114 | 6% more | 98% | | 0 |
@@ -71,10 +73,10 @@ Bold marks Opus 5.5 alone and the three routes configured for this agent
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Super VL alone | 5/8 | $0.037 | 75% less | 0% | | 6 |
 | Escalation | 4/8 | $0.053 | 64% less | 0% | 19% | 4 |
-| Composite (judge picks) | 4/8 | $0.066 | 55% less | 10% | 2% | 1 |
+| Composite (default) | 4/8 | $0.066 | 55% less | 10% | 2% | 1 |
 | Stage (default) | 5/8 | $0.070 | 53% less | 4% | | 0 |
 | **Stage (Opus until clean build)** | 7/8 | $0.100 | 32% less | 59% | | 0 |
-| **Composite (Opus first)** | 7/8 | $0.103 | 30% less | 40% | 1% | 0 |
+| **Composite (capable first)** | 7/8 | $0.103 | 30% less | 40% | 1% | 0 |
 | Random | 7/8 | $0.125 | 15% less | 46% | | 0 |
 | Plan/Execute | 7/8 | $0.141 | 4% less | 100% | | 0 |
 | **Stage (Opus on errors)** | 8/8 | $0.145 | 1% less | 60% | | 0 |
@@ -90,8 +92,8 @@ Test holds the harder variant of each family and parts at sizes outside the trai
 | --- | ---: | ---: | ---: |
 | Super VL alone | 14/20 | $0.035 | $0.050 |
 | Escalation | 11/20 | $0.046 | $0.083 |
-| Composite (judge picks) | 15/20 | $0.071 | $0.095 |
-| **Composite (Opus first)** | 19/20 | $0.096 | $0.101 |
+| Composite (default) | 15/20 | $0.071 | $0.095 |
+| **Composite (capable first)** | 19/20 | $0.096 | $0.101 |
 | **Stage (Opus until clean build)** | 18/20 | $0.091 | $0.101 |
 | Stage (default) | 14/20 | $0.077 | $0.110 |
 | **Stage (Opus on errors)** | 19/20 | $0.116 | $0.122 |
@@ -101,7 +103,7 @@ Test holds the harder variant of each family and parts at sizes outside the trai
 | Random | 18/20 | $0.155 | $0.172 |
 | Advisor | 14/20 | $0.198 | $0.282 |
 
-Composite (Opus first) passes as many runs as Opus 5.5 alone, 19 of 20, for 22% less per
+Composite (capable first) passes as many runs as Opus 5.5 alone, 19 of 20, for 22% less per
 run. Stage (Opus on errors) does the same for 6% less. The LLM classifier is the only route
 that passes all 20.
 
@@ -134,7 +136,7 @@ error.
 - **Stage (Opus on errors)**, `opus-on-errors`: the same hand-over, not sticky, with
   `hold_turns = 2`. An error in the window brings Opus 5.5 back until the steps are clean
   again.
-- **Composite (Opus first)**, `opus-first`: Composite with the `capable_first` picker and
+- **Composite (capable first)**, `opus-first`: Composite with the `capable_first` picker and
   `efficient_sticky` on the profile its judge would use for an easy task, so every run
   opens on Opus 5.5 and hands over to Super VL once.
 
@@ -149,7 +151,7 @@ error.
 - **Escalation** stayed on Super VL in all 20 runs: its judge, Super VL, accepted Super
   VL's answers. The judge's calls are about a fifth of the cost and take time, so 9 runs
   reached the time limit.
-- **Composite (judge picks)** lets a judge decide, per run, whether to start on Opus 5.5.
+- **Composite (default)** lets a judge decide, per run, whether to start on Opus 5.5.
   The judge sees only the task prompt, which is the same for every part. It started 8 of
   12 val runs on Opus 5.5 and 3 of 8 test runs, and the pass counts followed (11 of 12 and
   4 of 8).
