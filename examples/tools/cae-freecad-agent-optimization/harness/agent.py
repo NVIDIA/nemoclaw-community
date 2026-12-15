@@ -48,8 +48,13 @@ def gateway_url(helix: str, workspace: str) -> str:
 
 def transient(error: Exception) -> bool:
     """A gateway blip worth retrying, not a request that will fail again: an error with no
-    HTTP status (the stream was cut, e.g. a degenerate reply), or 424 (the upstream failed)."""
-    status = getattr(error, 'status_code', None)
+    HTTP status (the stream was cut, e.g. a degenerate reply), or 424 (the upstream failed).
+    Behind routing/keepalive.py a router's status arrives as `code` in the error's body: a 4xx
+    there (other than 424 and 429) will fail again."""
+    status, body = getattr(error, 'status_code', None), getattr(error, 'body', None)
+    code = body.get('code') if isinstance(body, dict) else None
+    if status is None and isinstance(code, int) and 400 <= code < 500 and code not in (424, 429):
+        return False
     return isinstance(error, GATEWAY_ERRORS) or (isinstance(error, openai.APIError) and status in (None, 424))
 
 

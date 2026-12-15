@@ -9,6 +9,7 @@ Run from the example root:
 """
 import json
 import statistics
+import sys
 from pathlib import Path
 
 import plotly.graph_objects as go
@@ -53,6 +54,9 @@ def rounds(split: str, agents: list) -> go.Figure:
 
 
 def tokens(split: str, agents: list) -> go.Figure:
+    agents = [a for a in agents if a[split]['tokens']]  # collect.py records none when a run's trace is gone
+    if not agents:
+        sys.exit(f'no token counts on {split}: run results/collect.py with Helix running')
     meds = [statistics.median(a[split]['tokens']) / 1e6 for a in agents]
     fig = go.Figure(go.Bar(x=[label(a) for a in agents], y=meds, marker_color=BLUE, marker_line_width=0, width=0.45,
                            text=[f'{t:.2f} M' for t in meds], textposition='outside', cliponaxis=False,

@@ -79,7 +79,9 @@ is the sum of the weights of the checks that passed, capped at 0.99:
 
 [publish.py](../publish.py) and [loop/summary.py](../loop/summary.py) read the first three. If FreeCAD
 itself dies on a model, [verifier/grade.sh](verifier/grade.sh) still writes a grade: every check
-failed, reward 0 and `grader_crashed` in `metrics.json`.
+failed, reward 0 and `grader_crashed` in `metrics.json`. The sweep over the dimensions has its
+own limit, 100 s after the grader starts: a model with hundreds of named dimensions fails
+`editable` there and keeps the grades of its other checks.
 
 **Limits of the checks.**
 

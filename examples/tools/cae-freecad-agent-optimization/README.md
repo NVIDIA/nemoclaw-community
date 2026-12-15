@@ -726,6 +726,7 @@ The run limit and the memory cap live in each task's
 | Compass finds no traces | Its query filters on the agent's name, which comes from `agent.yaml`. | Run it with `loop/compass.sh`, which sets the name and time window from the round. |
 | A trial is killed by memory | FreeCAD's full shape check on a model with thousands of faces needs several GB. | That is the 3 GiB cap working; such a model fails `compact` anyway. |
 | Behind Switchyard, calls on `escalation` or `advisor` are cut after about 15 s | Those routes hold a turn back while it is judged, and Harbor's egress proxy closes a silent connection. | Run `routing/keepalive.py` and point `CAD_MODEL_URL` at it (`routing/run.sh` does). |
+| Behind Switchyard on native Linux Docker, no model call reaches the relay | `routing/keepalive.py` and `switchyard-server` listen on loopback, and containers reach the host at the Docker bridge address. | Start the relay with `--host 0.0.0.0` (or the bridge address). |
 
 ## Known limitations
 

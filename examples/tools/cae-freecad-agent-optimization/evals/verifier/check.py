@@ -37,6 +37,8 @@ FACES, FEATURES, GEOMETRY = (2, 4), (2, 2), (3, 8)
 # tree, editable dimensions, then fidelity. They sum to 1.
 WEIGHTS = {'valid': 0.20, 'sketch_tree': 0.25, 'editable': 0.25, 'compact': 0.05, 'surface_match': 0.10, 'iou': 0.15}
 CHECKS = list(WEIGHTS)
+SWEEP_S = 100  # the dimension sweep ends this long after the start: grade.sh stops the grader at 150 s
+SWEEP_END = time.time() + SWEEP_S
 
 SKETCH_BASED = {'PartDesign::Pad', 'PartDesign::Pocket', 'PartDesign::Revolution', 'PartDesign::Groove',
                 'PartDesign::AdditiveLoft', 'PartDesign::SubtractiveLoft', 'PartDesign::AdditivePipe',
@@ -294,6 +296,10 @@ def dimensions(doc, body, knobs, named=True):
     scale = np.array([base[0], base[1]] + [size] * 6 + [base[0] * size ** 2] * 6)
     found, breaking, floating = [], [], []
     for label, value, change in list(knobs):
+        if time.time() > SWEEP_END:  # hundreds of dimensions: `editable` fails, the other checks stand
+            log('editable: the dimension sweep did not finish within', SWEEP_S, 's of the start')
+            breaking.append('time limit')
+            break
         effect = None
 
         def tried(factor):
