@@ -31,8 +31,8 @@
  "test-prismatic-large": {"split": "test", "family": "prismatic", "seed": 314, "size": "large"},
  "test-shell-large": {"split": "test", "family": "shell", "seed": 324, "size": "large"},
  "test-lofted-small": {"split": "test", "family": "lofted", "seed": 334, "size": "small"},
- "test-swept-01": {"split": "test", "family": "swept", "seed": 341},
- "test-swept-02": {"split": "test", "family": "swept", "seed": 342},
- "test-handmade-part-1": {"split": "test", "family": "handmade", "part": "parts/part-1", "solution": "evals/generator/mug.py"},
- "test-handmade-part-2": {"split": "test", "family": "handmade", "part": "parts/part-2"}
+ "test-swept-01": {"split": "extra", "family": "swept", "seed": 341},
+ "test-swept-02": {"split": "extra", "family": "swept", "seed": 342},
+ "test-handmade-part-1": {"split": "extra", "family": "handmade", "part": "parts/part-1", "solution": "evals/generator/mug.py"},
+ "test-handmade-part-2": {"split": "extra", "family": "handmade", "part": "parts/part-2"}
 }

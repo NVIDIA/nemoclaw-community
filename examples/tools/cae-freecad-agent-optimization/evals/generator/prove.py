@@ -4,16 +4,21 @@
 
 Through Harbor: an empty answer (the `nop` agent) must get reward 0 and the reference solution
 (`oracle`) reward 1 with every check passing. Through the task's own grader image, with no
-network: each wrong model in TASKS_DIR/../controls/TASK/controls must fail at least one check
-and score below 1, and `alternative` (another valid way to build the part) must score 1.
+network: each wrong model in TASKS_DIR/../controls/TASK/controls must fail the checks it is wrong
+in (MUST_FAIL) and score below 1, and `alternative` (another valid way to build the part) must score 1.
 Writes JOBS_DIR/TASK-controls/proof.json and exits 1 if any task is not proven.
 """
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 CHECK = 'cad-proof-verifier'
+# The checks each wrong model must fail (evals/README.md, "Proven before use").
+MUST_FAIL = {'missing-feature': {'surface_match'}, 'scripted-shape': {'sketch_tree'}, 'wrapped-shape': {'sketch_tree'},
+             'dead-dimensions': {'editable'}, 'block-pinned': {'sketch_tree', 'editable'},
+             'slice-stack': {'compact', 'editable'}, 'detached': {'editable'}}
 
 
 def harbor(task: Path, agent: str, out: Path) -> dict:
@@ -35,6 +40,21 @@ def read(verifier: Path) -> dict:
             'metrics': json.loads((verifier / 'metrics.json').read_text())}
 
 
+def criteria(proof: dict) -> dict:
+    ok = {'nop scores 0': proof['nop']['reward'] == 0 and not proof['nop']['exception'],
+          'reference solution scores 1': proof['oracle']['reward'] == 1 and not proof['oracle']['failed'] and not proof['oracle']['exception']}
+    for name, g in proof['models'].items():
+        if name == 'alternative':
+            ok['alternative scores 1'] = g['reward'] == 1
+        else:
+            crashed = {'grader_error', 'grader_crashed'} & set(g.get('metrics', {}))
+            need = MUST_FAIL.get(name, {'a check named in MUST_FAIL'})  # a new wrong model needs its rule first
+            ok[f'{name} fails {", ".join(sorted(need))} and scores below 1'] = (
+                g['reward'] is not None and g['reward'] < 1 and need <= set(g['failed']) and not crashed)
+    ok['at least five wrong models'] = len(proof['models']) - ('alternative' in proof['models']) >= 5
+    return ok
+
+
 def prove(tasks: Path, jobs: Path, task: str) -> bool:
     t, out = tasks / task, jobs / f'{task}-controls'
     out.mkdir(parents=True, exist_ok=True)
@@ -42,21 +62,13 @@ def prove(tasks: Path, jobs: Path, task: str) -> bool:
     subprocess.run(['docker', 'build', '-q', '-t', CHECK, str(t / 'tests')], check=True, stdout=subprocess.DEVNULL)
     for model in sorted((tasks.parent / 'controls' / task / 'controls').glob('*.FCStd')):
         logs = out / f'model-{model.stem}'
-        logs.mkdir(exist_ok=True)
-        subprocess.run(['docker', 'run', '--rm', '--network', 'none', '-v', f'{model}:/app/model.FCStd:ro', '-v', f'{logs}:/logs/verifier',
-                        CHECK, '/tests/test.sh'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        proof['models'][model.stem] = read(logs)
-    ok = {'nop scores 0': proof['nop']['reward'] == 0 and not proof['nop']['exception'],
-          'reference solution scores 1': proof['oracle']['reward'] == 1 and not proof['oracle']['failed'] and not proof['oracle']['exception']}
-    for name, g in proof['models'].items():
-        if name == 'alternative':
-            ok['alternative scores 1'] = g['reward'] == 1
-        else:
-            ok[f'{name} fails and scores below 1'] = g['reward'] is not None and g['reward'] < 1 and bool(g['failed']) and 'grader_error' not in g.get('metrics', {}) and 'grader_crashed' not in g.get('metrics', {})
-    wrong = [n for n in proof['models'] if n != 'alternative']
-    ok['at least five wrong models'] = len(wrong) >= 5
+        shutil.rmtree(logs, ignore_errors=True)  # only this attempt's grade counts
+        logs.mkdir()
+        ran = subprocess.run(['docker', 'run', '--rm', '--network', 'none', '-v', f'{model}:/app/model.FCStd:ro', '-v', f'{logs}:/logs/verifier',
+                              CHECK, '/tests/test.sh'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+        proof['models'][model.stem] = read(logs) if ran else {'reward': None, 'failed': ['the grader did not run']}
+    proof['criteria'] = ok = criteria(proof)
     proof['proven'] = all(ok.values())
-    proof['criteria'] = ok
     (out / 'proof.json').write_text(json.dumps(proof, indent=1))
     print(('PROVEN  ' if proof['proven'] else 'NOT PROVEN  ') + task, '' if proof['proven'] else [k for k, v in ok.items() if not v])
     for name, g in [('nop', proof['nop']), ('oracle', proof['oracle']), *proof['models'].items()]:

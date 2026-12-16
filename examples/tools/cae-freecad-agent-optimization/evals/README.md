@@ -123,21 +123,21 @@ Every task was proven before it was accepted, with [generator/prove.py](generato
 
 - **An empty answer scores 0**, through Harbor (the `nop` agent).
 - **The reference solution scores 1**, with every check passing, through Harbor (the `oracle` agent).
-- **Every wrong model fails at least one check and scores below 1**, through the task's own grader
-  image with no network. A task needs at least five.
+- **Every wrong model fails the checks it is wrong in and scores below 1**, through the task's own
+  grader image with no network, graded afresh each time. A task needs at least five.
 - **Another valid way to build the part scores 1**, where the generator has one (the revolved family:
   pads and a pocket in place of a revolution).
 
-The wrong models and the checks each must fail:
+The wrong models and the checks each must fail (`MUST_FAIL` in `prove.py` is the rule):
 
 | Wrong model | Must fail |
 | --- | --- |
-| A feature left out | `surface_match`, and `iou` when the feature is large |
-| The right shape as a scripted static solid, alone or wrapped in a body | `sketch_tree`, and everything that needs it |
-| Named dimensions that drive nothing, beside one that does | `editable` |
-| Profiles pinned by `Block` constraints | `sketch_tree`, `editable` |
-| A stack of traced slices (not buildable for `test-swept-02` and the two hand-made parts) | `compact`, `editable` |
-| The reference solution with every expression replaced by its value (the 26 tasks where one feature sits on another) | `editable` |
+| `missing-feature`: a feature left out | `surface_match`, and `iou` when the feature is large |
+| `scripted-shape`, `wrapped-shape`: the right shape as a scripted static solid, alone or wrapped in a body | `sketch_tree`, and everything that needs it |
+| `dead-dimensions`: named dimensions that drive nothing, beside one that does | `editable` |
+| `block-pinned`: profiles pinned by `Block` constraints | `sketch_tree`, `editable` |
+| `slice-stack`: a stack of traced slices (not buildable for `test-swept-02` and the two hand-made parts) | `compact`, `editable` |
+| `detached`: the reference solution with every expression replaced by its value (the 26 tasks where one feature sits on another) | `editable` |
 
 After the `editable` check gained its 3% rule, all 36 tasks were proven again on the same models, and
 on one more wrong model: the reference solution with every expression replaced by its value, built for

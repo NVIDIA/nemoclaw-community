@@ -49,11 +49,21 @@ GATEWAY_LOSS_S = 0.15 * TIMEOUT
 STALL_S, TOKENS_PER_S, OVERHEAD_S = 20.0, 200.0, 10.0
 
 
+def covered(spans: list[tuple[float, float]]) -> float:
+    """Seconds the spans cover: where they overlap, as those of parallel subagents do, the time counts once."""
+    total, last = 0.0, float('-inf')
+    for start, end in sorted(spans):
+        total += max(0.0, end - max(start, last))
+        last = max(last, end)
+    return total
+
+
 class GatewayRetry(ModelRetryMiddleware):
     """The retry, timing how long the run had a model call waiting on the gateway (from a failed
     attempt to the one that got through): calls waiting at once, as parallel subagents do, count once."""
 
-    waited, waiting, since = 0.0, 0, 0.0
+    waiting, since = 0, 0.0
+    waits: list[tuple[float, float]] = []   # each stretch with a call waiting
     stalls: list[tuple[float, float]] = []  # the part of each stalled call beyond what it needed
 
     @classmethod
@@ -62,11 +72,7 @@ class GatewayRetry(ModelRetryMiddleware):
             cls.since = at
         cls.waiting += step
         if step < 0 and cls.waiting == 0:
-            cls.waited += at - cls.since
-
-    @classmethod
-    def total(cls) -> float:
-        return cls.waited + (time.monotonic() - cls.since if cls.waiting else 0.0)
+            cls.waits.append((cls.since, at))
 
     @classmethod
     def answered(cls, start: float, end: float, response) -> None:
@@ -76,15 +82,6 @@ class GatewayRetry(ModelRetryMiddleware):
         extra = end - start - tokens / TOKENS_PER_S - OVERHEAD_S
         if extra > STALL_S:
             cls.stalls.append((end - extra, end))
-
-    @classmethod
-    def stalled(cls) -> float:
-        """Seconds lost to stalled calls: calls stalled at once, as parallel subagents are, count once."""
-        total, last = 0.0, 0.0
-        for start, end in sorted(cls.stalls):
-            total += max(0.0, end - max(start, last))
-            last = max(last, end)
-        return total
 
     async def awrap_model_call(self, request, handler):
         waiting = False
@@ -189,11 +186,13 @@ async def main(agent_dir: str, instruction: str) -> None:
         # limit, and record how the run ended (lost to the gateway if it waited too long).
         stop_descendants()
         subprocess.run(['pkill', '-9', 'freecadcmd'])  # one left running in the background
-        waited, stalled = GatewayRetry.total(), GatewayRetry.stalled()
-        outcome['gateway_wait_s'], outcome['gateway_stall_s'] = round(waited), round(stalled)
+        if GatewayRetry.waiting:  # stopped with a call still waiting
+            GatewayRetry.waits.append((GatewayRetry.since, time.monotonic()))
+        waited = covered(GatewayRetry.waits)
+        outcome['gateway_wait_s'], outcome['gateway_stall_s'] = round(waited), round(covered(GatewayRetry.stalls))
         # Stalls void only a run the limit stopped: one that finished lost nothing it needed.
         # Behind a router they void nothing: a slower model or a judge's review is not a stall.
-        lost = waited if ROUTER else waited + stalled
+        lost = waited if ROUTER else covered(GatewayRetry.waits + GatewayRetry.stalls)
         if waited >= GATEWAY_LOSS_S or (outcome['ended'] == 'timeout' and lost >= GATEWAY_LOSS_S):
             outcome['ended'] = 'gateway'
         OUTCOME.write_text(json.dumps(outcome))

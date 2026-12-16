@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for the keep rule (loop/summary.py), the eval's consistency and the routing cost."""
 
+import ast
 import io
 import json
 import re
@@ -14,8 +15,9 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / 'loop'), str(ROOT / 'routing')]
+sys.path[:0] = [str(ROOT), str(ROOT / 'loop'), str(ROOT / 'routing'), str(ROOT / 'evals' / 'generator')]
 import analyze  # noqa: E402
+import prove  # noqa: E402
 import summary  # noqa: E402
 
 CHECKS = ['valid', 'sketch_tree', 'editable', 'compact', 'surface_match', 'iou']
@@ -36,6 +38,14 @@ def job(runs: list[tuple[str, list[str]]], missing: int = 0, void: int = 0) -> s
         (trial / 'agent').mkdir()
         (trial / 'agent' / 'outcome.json').write_text(json.dumps({'ended': 'gateway' if n >= len(runs) else 'done'}))
     return str(root)
+
+
+def function(path: str, name: str, **names):
+    """One function of a file that imports what only its container has (FreeCAD, the agent runtime)."""
+    source = (ROOT / path).read_text()
+    node = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == name)
+    exec(ast.get_source_segment(source, node), names)
+    return names[name]
 
 
 def decide(*jobs: str) -> tuple[dict, str]:
@@ -143,6 +153,42 @@ class EvalTest(unittest.TestCase):
         self.assertAlmostEqual(sum(weights.values()), 1.0)
 
 
+class ProofTest(unittest.TestCase):
+    GOOD, EMPTY = {'reward': 1.0, 'failed': [], 'exception': None}, {'reward': 0.0, 'failed': CHECKS, 'exception': None}
+    WRONG = {'missing-feature': ['surface_match', 'iou'], 'scripted-shape': ['sketch_tree', 'editable', 'compact'],
+             'wrapped-shape': ['sketch_tree', 'editable', 'compact'], 'dead-dimensions': ['editable'],
+             'block-pinned': ['sketch_tree', 'editable']}
+
+    def proven(self, reward: float | None = 0.5, **failed: list[str]) -> bool:
+        models = {name: {'reward': reward, 'failed': checks} for name, checks in (self.WRONG | failed).items()}
+        return all(prove.criteria({'nop': self.EMPTY, 'oracle': self.GOOD, 'models': models}).values())
+
+    def test_each_wrong_model_failing_its_checks_is_a_proof(self):
+        self.assertTrue(self.proven())
+
+    def test_a_wrong_model_failing_only_another_check_is_no_proof(self):
+        self.assertFalse(self.proven(**{'dead-dimensions': ['iou']}))
+
+    def test_a_wrong_model_with_no_grade_is_no_proof(self):
+        self.assertFalse(self.proven(reward=None))
+
+
+class GraderTest(unittest.TestCase):
+    def test_opposite_changes_to_one_length_count_once(self):
+        import numpy as np
+        distinct = function('evals/verifier/check.py', 'distinct', np=np)
+        longer, wider = np.array([1.0, 0.0]), np.array([0.0, 1.0])
+        self.assertEqual(distinct([longer, -longer]), 1)
+        self.assertEqual(distinct([longer, wider]), 2)
+
+
+class GatewayLossTest(unittest.TestCase):
+    def test_overlapping_waits_and_stalls_count_once(self):
+        covered = function('harness/run_agent.py', 'covered')
+        self.assertEqual(covered([(0, 60), (10, 70)]), 70)   # a retry wait in one subagent, a stall in another
+        self.assertEqual(covered([(0, 60), (100, 160)]), 120)
+
+
 class RoutingCostTest(unittest.TestCase):
     PRICE = {'input': 4e-6, 'output': 2e-5, 'cached_input': 2e-7, 'cache_write': 5e-6}
 
@@ -158,6 +204,27 @@ class RoutingCostTest(unittest.TestCase):
         cost = self.cost({'input': 1e-6, 'output': 2e-6, 'cached_input': None}, prompt_tokens=1000, cached_tokens=600,
                          cache_creation_tokens=300)
         self.assertAlmostEqual(cost, 1000 * 1e-6)
+
+    def analysis(self, runs: list[tuple[str, list[str]]], log: str = '', **lost: int) -> tuple[str, str]:
+        """analyze.py on one route's train job: what it stops with, and results.json afterwards."""
+        out = Path(tempfile.mkdtemp())
+        (out / 'route').mkdir()
+        Path(job(runs, **lost)).rename(out / 'route' / 'train')
+        (out / 'results.json').write_text('before')
+        (out / 'routing.jsonl').write_text(log)
+        with self.assertRaises(SystemExit) as stop, redirect_stdout(io.StringIO()):
+            analyze.main(str(out), str(out / 'routing.jsonl'))
+        return str(stop.exception.code), (out / 'results.json').read_text()
+
+    def test_missing_runs_stop_the_analysis_and_keep_the_results(self):
+        stop, results = self.analysis([(TASKS[0], CHECKS)], missing=7)
+        self.assertTrue(stop.startswith('INCOMPLETE'), stop)
+        self.assertEqual(results, 'before')
+
+    def test_runs_with_no_calls_in_the_log_stop_the_analysis_and_keep_the_results(self):
+        stop, results = self.analysis([(TASKS[0], CHECKS)])
+        self.assertTrue(stop.startswith('no model calls'), stop)
+        self.assertEqual(results, 'before')
 
     def test_every_target_of_the_routes_has_a_price(self):
         targets = tomllib.loads((ROOT / 'routing' / 'routes.toml').read_text())['targets']

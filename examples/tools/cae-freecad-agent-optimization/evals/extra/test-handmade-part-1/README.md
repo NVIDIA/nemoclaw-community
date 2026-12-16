@@ -1,6 +1,6 @@
 # test-handmade-part-1: a hand-made real part
 
-Test set, family `handmade`.
+Extra set, family `handmade`.
 
 ## Input
 

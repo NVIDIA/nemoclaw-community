@@ -152,5 +152,22 @@ python3 results/collect.py experiments/<run>    # writes results/rounds.json
 uv run --with plotly==7.1.0 --with kaleido==1.5.0 python results/charts.py   # writes assets/rounds-*.png, tokens-*.png
 ```
 
-`collect.py` reads `experiments/<run>/results.spec.json`: the agents the run
-measured, in order, with the folder of each one's Harbor jobs.
+`collect.py` reads `experiments/<run>/results.spec.json`, which you write: the agents the run
+measured, in order, with the folder of each one's Harbor jobs (paths from `experiments/<run>`).
+A minimal one, for a base agent and one kept candidate:
+
+```json
+{
+ "model": "nvidia-nvidia-nemotron-3-5-super-vl",
+ "splits": {"train": "12 tasks, 1 run each", "val": "12 tasks, 2 runs each"},
+ "test_note": "Read once at the end: 8 tasks, 5 runs each.",
+ "agents": [
+  {"round": 0, "name": "cad-r0", "status": "base", "runs": "round-0/runs"},
+  {"round": 0, "name": "cad-r1a", "status": "kept", "change": "measure and build skill",
+   "runs": "round-0/candidates/r1a/runs"}
+ ],
+ "test": {"base": "test/base/test", "final": "test/final/test"}
+}
+```
+
+Each `runs` folder holds one Harbor job per split named in `splits` (`runs/train`, `runs/val`).

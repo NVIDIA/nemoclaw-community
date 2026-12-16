@@ -7,8 +7,9 @@
 OUT holds one folder per route with its Harbor jobs (train, val, test: those that ran). Each run's model calls
 are the records of switchyard-server's routing log that carry the run's session ID
 (agent/outcome.json); their tokens are priced with routing/prices.json. A judge's or advisor's
-calls (tier "classifier") are the routing overhead. VOID runs (publish.void_reason) and runs of tasks no longer in the splits are left out.
-Writes OUT/results.json (one row per route and split, and per run) and prints a table.
+calls (tier "classifier") are the routing overhead. Runs of tasks no longer in the splits are left out.
+Writes OUT/results.json (one row per route and split, and per run) and prints a table. A job with
+VOID or missing runs, or a run with no calls in the log, stops it first: OUT/results.json is left as it was.
 """
 import collections
 import glob
@@ -20,8 +21,8 @@ from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from publish import grade, outcome, void_reason  # noqa: E402
-from loop.summary import IN_EVAL  # noqa: E402
+from publish import outcome  # noqa: E402
+from loop.summary import load  # noqa: E402
 
 PRICES = json.load(open(os.path.join(HERE, 'prices.json')))['models']
 SPLITS = ('train', 'val', 'test')
@@ -38,15 +39,16 @@ def cost(record: dict) -> float:
 
 
 def runs_of(job: str, calls: dict, capable: str) -> list[dict]:
+    runs, void, missing = load(job)
+    if void or missing:
+        sys.exit(f'INCOMPLETE: re-run the {void} VOID and {missing} missing runs of {job} first')
     rows = []
-    for trial in sorted(p for p in Path(job).glob('*__*') if p.is_dir()):
-        if void_reason(trial) or trial.name.rsplit('__', 1)[0] not in IN_EVAL:
-            continue
-        ended, reward = outcome(trial), grade(trial)['reward']
+    for g in runs:
+        ended = outcome(g['trial'])
         mine = calls.get(ended.get('session'), [])
         answers = [c for c in mine if c['tier'] != 'classifier']
         total, served = sum(map(cost, mine)), sum(map(cost, answers))
-        rows.append({'task': trial.name.rsplit('__', 1)[0], 'reward': reward, 'passed': reward == 1.0,
+        rows.append({'task': g['task'], 'reward': g['reward'], 'passed': g['reward'] == 1.0,
                      'ended': ended.get('ended'), 'calls': len(answers), 'cost': total, 'judge_cost': total - served,
                      'on_capable': sum(c['model'] == capable for c in answers)})
     return rows
@@ -69,11 +71,11 @@ def summary(rows: list[dict]) -> dict:
 
 def main(out: str, log: str) -> None:
     calls = collections.defaultdict(list)
-    for line in open(log):
+    for line in Path(log).read_text().splitlines():
         record = json.loads(line)
         if record.get('model') and record.get('session_id'):  # a run's model call; Switchyard also logs each routing decision
             calls[record['session_id']].append(record)
-    targets = tomllib.load(open(os.path.join(HERE, 'routes.toml'), 'rb'))['targets']
+    targets = tomllib.loads(Path(HERE, 'routes.toml').read_text())['targets']
     capable = targets['capable']['id']
     names = {tier: {k: PRICES[targets[tier]['id']][k] for k in ('name', 'short')} for tier in ('super', 'capable')}
     results = {'models': names, 'routes': {}, 'runs': {}}
@@ -81,16 +83,16 @@ def main(out: str, log: str) -> None:
         results['routes'][route], results['runs'][route] = {}, {}
         every = []
         for split in SPLITS:
-            rows = runs_of(f'{out}/{route}/{split}', calls, capable)
-            if rows:
+            if os.path.isdir(f'{out}/{route}/{split}'):
+                rows = runs_of(f'{out}/{route}/{split}', calls, capable)
                 results['routes'][route][split] = summary(rows)
                 results['runs'][route][split] = rows
                 every += rows
         results['routes'][route]['all'] = summary(every)
-    json.dump(results, open(out + '/results.json', 'w'), indent=1)
     unpriced = [route for route, splits in results['routes'].items() if splits['all']['runs_without_calls']]
     if unpriced:  # such a run counts as $0, so its route looks cheaper than it was
         sys.exit(f'no model calls in {log} for some runs of {", ".join(unpriced)}: is this the log of these runs?')
+    json.dump(results, open(out + '/results.json', 'w'), indent=1)
     head = ('route', 'split', 'runs', 'passed', 'rate', 'reward', '$/run', '$/pass', 'judge', 'capable', 'limit')
     print(' | '.join(head))
     for route, splits in results['routes'].items():

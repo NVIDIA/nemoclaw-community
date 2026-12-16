@@ -341,10 +341,11 @@ def dimensions(doc, body, knobs, named=True):
 
 
 def distinct(effects):
-    """How many of the dimensions change the part in different ways."""
+    """How many of the dimensions change the part in different ways: two that change it the same
+    way in opposite directions (a length and a trim taken off it) count once."""
     kept = []
     for e in effects:
-        if all(float(np.dot(e, k)) < 0.98 for k in kept):
+        if all(abs(float(np.dot(e, k))) < 0.98 for k in kept):
             kept.append(e)
     return len(kept)
 
