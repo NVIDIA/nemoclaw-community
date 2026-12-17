@@ -5,7 +5,9 @@
 import ast
 import io
 import json
+import os
 import re
+import subprocess
 import sys
 import tempfile
 import tomllib
@@ -169,8 +171,29 @@ class ProofTest(unittest.TestCase):
     def test_a_wrong_model_failing_only_another_check_is_no_proof(self):
         self.assertFalse(self.proven(**{'dead-dimensions': ['iou']}))
 
+    def test_a_static_solid_passing_a_check_that_needs_sketches_is_no_proof(self):
+        for name in ('scripted-shape', 'wrapped-shape'):
+            for kept in ('editable', 'compact'):
+                self.assertFalse(self.proven(**{name: ['sketch_tree', kept]}), (name, kept))
+
     def test_a_wrong_model_with_no_grade_is_no_proof(self):
         self.assertFalse(self.proven(reward=None))
+
+
+class StudyStampTest(unittest.TestCase):
+    def test_a_changed_route_under_the_same_id_stops_the_study(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            agent, routes = Path(tmp, 'agent'), Path(tmp, 'routes.toml')
+            agent.mkdir()
+            (agent / 'AGENTS.md').write_text('an agent')
+
+            def run(threshold: float) -> str:  # no route given: the stamp is checked, nothing is evaluated
+                routes.write_text(f'[routes.task]\nbase_threshold = {threshold}\n')
+                return subprocess.run([ROOT / 'routing/run.sh', agent, Path(tmp, 'out')], env=os.environ | {'ROUTES': str(routes)},
+                                      capture_output=True, text=True).stdout
+            self.assertNotIn('STOP', run(0.5))
+            self.assertNotIn('STOP', run(0.5))
+            self.assertIn('STOP', run(0.9))
 
 
 class GraderTest(unittest.TestCase):

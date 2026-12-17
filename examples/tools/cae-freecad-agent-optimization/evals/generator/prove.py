@@ -16,7 +16,8 @@ from pathlib import Path
 
 CHECK = 'cad-proof-verifier'
 # The checks each wrong model must fail (evals/README.md, "Proven before use").
-MUST_FAIL = {'missing-feature': {'surface_match'}, 'scripted-shape': {'sketch_tree'}, 'wrapped-shape': {'sketch_tree'},
+STATIC = {'sketch_tree', 'editable', 'compact'}  # a static solid has no sketches, so nothing to edit or to count as compact
+MUST_FAIL = {'missing-feature': {'surface_match'}, 'scripted-shape': STATIC, 'wrapped-shape': STATIC,
              'dead-dimensions': {'editable'}, 'block-pinned': {'sketch_tree', 'editable'},
              'slice-stack': {'compact', 'editable'}, 'detached': {'editable'}}
 

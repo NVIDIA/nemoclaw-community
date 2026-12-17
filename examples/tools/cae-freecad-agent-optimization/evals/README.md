@@ -132,8 +132,8 @@ The wrong models and the checks each must fail (`MUST_FAIL` in `prove.py` is the
 
 | Wrong model | Must fail |
 | --- | --- |
-| `missing-feature`: a feature left out | `surface_match`, and `iou` when the feature is large |
-| `scripted-shape`, `wrapped-shape`: the right shape as a scripted static solid, alone or wrapped in a body | `sketch_tree`, and everything that needs it |
+| `missing-feature`: a feature left out | `surface_match` (a large feature also fails `iou`, which is not required: a small one stays inside its tolerance) |
+| `scripted-shape`, `wrapped-shape`: the right shape as a scripted static solid, alone or wrapped in a body | `sketch_tree`, `editable`, `compact` |
 | `dead-dimensions`: named dimensions that drive nothing, beside one that does | `editable` |
 | `block-pinned`: profiles pinned by `Block` constraints | `sketch_tree`, `editable` |
 | `slice-stack`: a stack of traced slices (not buildable for `test-swept-02` and the two hand-made parts) | `compact`, `editable` |
