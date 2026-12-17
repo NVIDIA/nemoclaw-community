@@ -190,7 +190,7 @@ class StudyStampTest(unittest.TestCase):
             def run(threshold: float) -> str:  # no route given: the stamp is checked, nothing is evaluated
                 routes.write_text(f'[routes.task]\nbase_threshold = {threshold}\n')
                 return subprocess.run([ROOT / 'routing/run.sh', agent, Path(tmp, 'out')], env=os.environ | {'ROUTES': str(routes)},
-                                      capture_output=True, text=True).stdout
+                                      capture_output=True, text=True, check=False).stdout
             self.assertNotIn('STOP', run(0.5))
             self.assertNotIn('STOP', run(0.5))
             self.assertIn('STOP', run(0.9))
