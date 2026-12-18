@@ -1,0 +1,33 @@
+{
+ "family": "revolved",
+ "size": "train",
+ "hard": true,
+ "seed": 203,
+ "pose": "free",
+ "L": 81.045,
+ "parameters": {
+  "FlangeRadius": 40.5,
+  "HubRadius": 22.1,
+  "BoreRadius": 9.8,
+  "FlangeThickness": 14.6,
+  "Height": 54.8,
+  "steps": 3,
+  "NeckRadius": 16.0,
+  "HubHeight": 33.0,
+  "holes": 3,
+  "HoleDiameter": 8.4,
+  "BoltCircleRadius": 31.3,
+  "KeywayWidth": 7.6,
+  "KeywayDepth": 15.0
+ },
+ "mesh": {
+  "points": 534,
+  "facets": 1080,
+  "deflection": 0.267376726383393
+ },
+ "volume": 99767.16360596452,
+ "faces": 14,
+ "features": 4,
+ "sketches": 3,
+ "geometry": 13
+}

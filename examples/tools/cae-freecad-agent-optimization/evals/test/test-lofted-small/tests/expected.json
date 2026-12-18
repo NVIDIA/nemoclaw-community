@@ -1,0 +1,26 @@
+{
+ "family": "lofted",
+ "size": "small",
+ "hard": false,
+ "seed": 334,
+ "pose": "free",
+ "L": 8.709,
+ "parameters": {
+  "kind": "round",
+  "BaseLength": 8.71,
+  "BaseWidth": 7.4,
+  "TopLength": 3.59,
+  "TopWidth": 4.4,
+  "Height": 5.66
+ },
+ "mesh": {
+  "points": 215,
+  "facets": 426,
+  "deflection": 0.022616663637606324
+ },
+ "volume": 177.84540984686964,
+ "faces": 3,
+ "features": 1,
+ "sketches": 2,
+ "geometry": 3
+}

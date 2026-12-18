@@ -1,0 +1,47 @@
+schema_version = "1.4"
+artifacts = ["/app/model.FCStd"]
+
+[task]
+name = "nvidia/val-lofted-02"
+version = "1.0.0"
+description = "Turn the mesh of one part into an editable parametric FreeCAD model"
+keywords = ["cad", "freecad", "lofted"]
+[[task.authors]]
+name = "NVIDIA"
+
+[metadata]
+split = "val"
+family = "lofted"
+
+# Graded from the saved model alone, in its own container (cad-verifier) with no network.
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+network_mode = "no-network"
+collect = []
+
+[verifier.env]
+
+[verifier.environment]
+network_mode = "no-network"
+memory_mb = 3072
+
+# The harness stops the agent itself after CAD_AGENT_TIMEOUT seconds; Harbor's limit is the backstop.
+[agent]
+timeout_sec = 660.0
+network_mode = "allowlist"
+allowed_hosts = ["host.docker.internal"]
+
+[environment]
+network_mode = "no-network"
+build_timeout_sec = 600.0
+os = "linux"
+memory_mb = 3072
+mcp_servers = []
+
+[environment.env]
+CAD_AGENT_TIMEOUT = "600"
+CAD_HELIX_URL = "${CAD_HELIX_URL:-http://host.docker.internal:8080}"
+NHX_WORKSPACE = "${NHX_WORKSPACE:-default}"
+
+[solution.env]

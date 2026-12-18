@@ -1,0 +1,112 @@
+{
+ "tasks": {
+  "train-revolved-01": {
+   "family": "revolved"
+  },
+  "train-revolved-02": {
+   "family": "revolved"
+  },
+  "train-revolved-hard": {
+   "family": "revolved"
+  },
+  "train-prismatic-01": {
+   "family": "prismatic"
+  },
+  "train-prismatic-02": {
+   "family": "prismatic"
+  },
+  "train-prismatic-hard": {
+   "family": "prismatic"
+  },
+  "train-shell-01": {
+   "family": "shell"
+  },
+  "train-shell-02": {
+   "family": "shell"
+  },
+  "train-shell-hard": {
+   "family": "shell"
+  },
+  "train-lofted-01": {
+   "family": "lofted"
+  },
+  "train-lofted-02": {
+   "family": "lofted"
+  },
+  "train-lofted-hard": {
+   "family": "lofted"
+  },
+  "val-revolved-01": {
+   "family": "revolved"
+  },
+  "val-revolved-02": {
+   "family": "revolved"
+  },
+  "val-revolved-hard": {
+   "family": "revolved"
+  },
+  "val-prismatic-01": {
+   "family": "prismatic"
+  },
+  "val-prismatic-02": {
+   "family": "prismatic"
+  },
+  "val-prismatic-hard": {
+   "family": "prismatic"
+  },
+  "val-shell-01": {
+   "family": "shell"
+  },
+  "val-shell-02": {
+   "family": "shell"
+  },
+  "val-shell-hard": {
+   "family": "shell"
+  },
+  "val-lofted-01": {
+   "family": "lofted"
+  },
+  "val-lofted-02": {
+   "family": "lofted"
+  },
+  "val-lofted-hard": {
+   "family": "lofted"
+  },
+  "test-revolved-hard": {
+   "family": "revolved"
+  },
+  "test-prismatic-hard": {
+   "family": "prismatic"
+  },
+  "test-shell-hard": {
+   "family": "shell"
+  },
+  "test-lofted-hard": {
+   "family": "lofted"
+  },
+  "test-revolved-small": {
+   "family": "revolved"
+  },
+  "test-prismatic-large": {
+   "family": "prismatic"
+  },
+  "test-shell-large": {
+   "family": "shell"
+  },
+  "test-lofted-small": {
+   "family": "lofted"
+  },
+  "test-swept-01": {
+   "family": "swept"
+  },
+  "test-swept-02": {
+   "family": "swept"
+  },
+  "test-handmade-part-1": {
+   "family": "handmade"
+  },
+  "test-handmade-part-2": {
+   "family": "handmade"
+  }
+ }
+}

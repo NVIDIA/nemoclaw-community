@@ -1,0 +1,30 @@
+{
+ "family": "prismatic",
+ "size": "train",
+ "hard": false,
+ "seed": 111,
+ "pose": "free",
+ "L": 117.749,
+ "parameters": {
+  "Length": 117.7,
+  "Width": 92.6,
+  "Thickness": 34.8,
+  "PocketLength": 38.6,
+  "PocketWidth": 46.6,
+  "PocketDepth": 23.2,
+  "HoleDiameter": 11.4,
+  "HoleOffsetX": 46.7,
+  "four": true,
+  "HoleOffsetY": 34.5
+ },
+ "mesh": {
+  "points": 336,
+  "facets": 684,
+  "deflection": 0.25503488447217043
+ },
+ "volume": 323346.4719321337,
+ "faces": 15,
+ "features": 3,
+ "sketches": 3,
+ "geometry": 14
+}

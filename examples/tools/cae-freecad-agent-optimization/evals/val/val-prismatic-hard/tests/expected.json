@@ -1,0 +1,36 @@
+{
+ "family": "prismatic",
+ "size": "train",
+ "hard": true,
+ "seed": 213,
+ "pose": "aligned",
+ "L": 45.394,
+ "parameters": {
+  "Length": 45.4,
+  "Width": 24.6,
+  "BaseThickness": 7.2,
+  "StepLength": 17.4,
+  "StepHeight": 17.2,
+  "BossDiameter": 8.0,
+  "BossHeight": 6.2,
+  "BossOffset": 31.4,
+  "RibLength": 8.3,
+  "RibHeight": 6.2,
+  "RibThickness": 3.2,
+  "SlotWidth": 5.4,
+  "SlotLength": 11.8,
+  "HoleDiameter": 3.8,
+  "HoleOffset": 41.5,
+  "HoleSpacing": 7.4
+ },
+ "mesh": {
+  "points": 324,
+  "facets": 656,
+  "deflection": 0.09836523356434065
+ },
+ "volume": 11456.333438731916,
+ "faces": 18,
+ "features": 5,
+ "sketches": 5,
+ "geometry": 19
+}

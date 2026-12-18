@@ -1,0 +1,28 @@
+{
+ "family": "revolved",
+ "size": "train",
+ "hard": false,
+ "seed": 101,
+ "pose": "free",
+ "L": 60.874,
+ "parameters": {
+  "FlangeRadius": 30.4,
+  "HubRadius": 19.3,
+  "BoreRadius": 12.1,
+  "FlangeThickness": 9.2,
+  "Height": 56.5,
+  "steps": 3,
+  "NeckRadius": 15.7,
+  "HubHeight": 36.3
+ },
+ "mesh": {
+  "points": 336,
+  "facets": 672,
+  "deflection": 0.31790907602693425
+ },
+ "volume": 48077.9412272597,
+ "faces": 8,
+ "features": 1,
+ "sketches": 1,
+ "geometry": 8
+}
