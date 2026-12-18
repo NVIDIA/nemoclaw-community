@@ -16,13 +16,13 @@ import glob
 import json
 import os
 import sys
-import tomllib
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from publish import outcome  # noqa: E402
 from loop.summary import load  # noqa: E402
+from routing.study import study_targets  # noqa: E402
 
 PRICES = json.load(open(os.path.join(HERE, 'prices.json')))['models']
 SPLITS = ('train', 'val', 'test')
@@ -75,9 +75,9 @@ def main(out: str, log: str) -> None:
         record = json.loads(line)
         if record.get('model') and record.get('session_id'):  # a run's model call; Switchyard also logs each routing decision
             calls[record['session_id']].append(record)
-    targets = tomllib.loads(Path(HERE, 'routes.toml').read_text())['targets']
-    capable = targets['capable']['id']
-    names = {tier: {k: PRICES[targets[tier]['id']][k] for k in ('name', 'short')} for tier in ('super', 'capable')}
+    targets = study_targets(Path(out))
+    capable = targets['capable']
+    names = {tier: {k: PRICES[model][k] for k in ('name', 'short')} for tier, model in targets.items()}
     results = {'models': names, 'routes': {}, 'runs': {}}
     for route in sorted(os.path.basename(p) for p in glob.glob(out + '/*') if any(os.path.isdir(f'{p}/{s}') for s in SPLITS)):
         results['routes'][route], results['runs'][route] = {}, {}
@@ -92,7 +92,7 @@ def main(out: str, log: str) -> None:
     unpriced = [route for route, splits in results['routes'].items() if splits['all']['runs_without_calls']]
     if unpriced:  # such a run counts as $0, so its route looks cheaper than it was
         sys.exit(f'no model calls in {log} for some runs of {", ".join(unpriced)}: is this the log of these runs?')
-    json.dump(results, open(out + '/results.json', 'w'), indent=1)
+    Path(out, 'results.json').write_text(json.dumps(results, indent=1))
     head = ('route', 'split', 'runs', 'passed', 'rate', 'reward', '$/run', '$/pass', 'judge', 'capable', 'limit')
     print(' | '.join(head))
     for route, splits in results['routes'].items():

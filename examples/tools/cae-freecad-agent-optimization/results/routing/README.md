@@ -197,6 +197,18 @@ Switchyard's routing log and prices them, a judge's or advisor's calls included.
 prints the results table. The charts here were drawn from [results.json](results.json)
 with `routing/plot.py results/routing val` and `test`.
 
+If you use a custom Switchyard configuration, set `ROUTES` to the same file you pass
+to `switchyard-server --config`. Use an absolute path or a path from the example root.
+Make sure both target IDs have entries in [prices.json](../../routing/prices.json)
+before analysis. The runner follows symlinks and stops if it cannot read the target IDs.
+It saves a checksum and the two target model IDs in `<study>/study`. Analysis uses
+these saved IDs even if you later change the file.
+
+Start a new study directory when the agent, evaluation, routes or run count changes.
+For older studies without saved model IDs, set `ROUTES` to the original file before
+running `analyze.py`. It defaults to `routing/routes.toml`. Use a fresh directory
+for new runs.
+
 ## What to try next
 
 - **Hand over on the agent's own check.** The configured routes hand over on clean build

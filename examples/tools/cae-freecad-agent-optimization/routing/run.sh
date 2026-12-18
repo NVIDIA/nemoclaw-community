@@ -9,15 +9,12 @@
 # and RUNS: finished jobs there are kept, so a change to any needs a new OUT.
 set -uo pipefail
 AGENT=$1; OUT=$2; shift 2
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 export CAD_MODEL_URL=${CAD_MODEL_URL:-http://host.docker.internal:4001/v1}
 [ -d "$AGENT" ] || { echo "no agent folder $AGENT"; exit 1; }
-STUDY="$(find "$AGENT" "${ROUTES:-routing/routes.toml}" evals/train evals/val evals/test evals/verifier -type f -not -path '*__pycache__*' -not -name .DS_Store -print0 | sort -z | xargs -0 cat | cksum) runs ${RUNS:-2}"
-if [ ! -e "$OUT/study" ]; then
-  ! ls -d "$OUT"/*/ > /dev/null 2>&1 || { echo "STOP: $OUT holds runs with no record of their agent, eval, routes and RUNS: use a new OUT"; exit 1; }
-  mkdir -p "$OUT"; echo "$STUDY" > "$OUT/study"
-fi
-[ "$(cat "$OUT/study")" = "$STUDY" ] || { echo "STOP: $OUT holds runs of another agent, eval, routes or RUNS: use a new OUT"; exit 1; }
+INPUTS=$(find "$AGENT" evals/train evals/val evals/test evals/verifier -type f -not -path '*__pycache__*' -not -name .DS_Store -print0 |
+  sort -z | xargs -0 cat | cksum) || { echo "STOP: cannot checksum the agent and eval"; exit 1; }
+python3 routing/study.py "$OUT" "$INPUTS" "${RUNS:-2}" || exit 1
 curl -fsS http://127.0.0.1:4000/health > /dev/null || { echo "switchyard-server is not on port 4000"; exit 1; }
 curl -fsS http://127.0.0.1:4001/health > /dev/null || { echo "routing/keepalive.py is not on port 4001"; exit 1; }
 whole() { python3 -c "import json,sys; s=json.load(open('$1')); sys.exit(1 if s['void'] or s['missing'] else 0)" 2> /dev/null; }

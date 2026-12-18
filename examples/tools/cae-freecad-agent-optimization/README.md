@@ -708,6 +708,7 @@ read from your shell:
 | `CAD_AGENT_TIMEOUT` | `600` | The run limit in seconds, set in each task's `task.toml`. |
 | `MODEL` | `nvidia-nvidia-nemotron-3-5-super-vl` | The agent's model, for `loop/eval.sh`: a model on the Helix gateway, or a route of `routing/routes.toml` when `CAD_MODEL_URL` is set. |
 | `CAD_MODEL_URL` | unset | The models' endpoint as the containers reach it, if not the Helix gateway: the Switchyard relay (`routing/run.sh` sets it). |
+| `ROUTES` | `routing/routes.toml` | Use the same file as Switchyard's `--config` for the [routing study](results/routing/README.md#run-the-study). |
 | `CAD_SLOTS` | `4` | Trials `loop/eval.sh` runs at once (3 GiB each). |
 
 The run limit and the memory cap live in each task's
@@ -769,7 +770,7 @@ uv run --python 3.13 --with-requirements requirements.txt python -m unittest dis
 **Expected result:**
 
 ```text
-Ran 28 tests
+Ran 42 tests
 
 OK
 ```
@@ -777,7 +778,9 @@ OK
 **This verifies:** how `publish.py` reads trace IDs and grades, the keep rule in
 `loop/summary.py`, and that every task of the eval is in a split with a family, has its
 instruction, tests, solution and run limit, and that the grader's check list is the six
-checks, without credentials, services or Docker.
+checks. The tests also check that a changed routing configuration prevents reuse and
+that reports use the study's original model IDs. They run without credentials,
+services or Docker.
 
 **This does not verify:** the live path. For that, rerun the proof in
 [evals/](evals/README.md#rerun) (an empty answer 0 and the reference solution 1 on every

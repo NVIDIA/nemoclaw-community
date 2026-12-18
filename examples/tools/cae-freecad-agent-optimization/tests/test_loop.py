@@ -181,19 +181,84 @@ class ProofTest(unittest.TestCase):
 
 
 class StudyStampTest(unittest.TestCase):
-    def test_a_changed_route_under_the_same_id_stops_the_study(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            agent, routes = Path(tmp, 'agent'), Path(tmp, 'routes.toml')
-            agent.mkdir()
-            (agent / 'AGENTS.md').write_text('an agent')
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.out = self.root / 'out'
+        self.agent = self.root / 'agent'
+        self.agent.mkdir()
+        (self.agent / 'AGENTS.md').write_text('an agent')
+        self.routes = self.root / 'routes.toml'
+        self.config = (ROOT / 'routing' / 'routes.toml').read_text()
+        self.routes.write_text(self.config)
+        # Stub both health checks. With no route arguments the runner never starts a job.
+        curl = self.root / 'curl'
+        curl.write_text('#!/bin/sh\nexit 0\n')
+        curl.chmod(0o700)
 
-            def run(threshold: float) -> str:  # no route given: the stamp is checked, nothing is evaluated
-                routes.write_text(f'[routes.task]\nbase_threshold = {threshold}\n')
-                return subprocess.run([ROOT / 'routing/run.sh', agent, Path(tmp, 'out')], env=os.environ | {'ROUTES': str(routes)},
-                                      capture_output=True, text=True, check=False).stdout
-            self.assertNotIn('STOP', run(0.5))
-            self.assertNotIn('STOP', run(0.5))
-            self.assertIn('STOP', run(0.9))
+    def stamp(self, routes: Path, *, succeeds: bool = True):
+        env = os.environ | {'ROUTES': str(routes), 'PATH': str(self.root) + os.pathsep + os.environ['PATH']}
+        run = subprocess.run([ROOT / 'routing/run.sh', self.agent, self.out], env=env, capture_output=True,
+                             text=True, check=False, timeout=20)
+        self.assertEqual(run.returncode == 0, succeeds, run.stdout + run.stderr)
+        if not succeeds:
+            self.assertIn('STOP', run.stdout + run.stderr)
+
+    def test_a_changed_route_under_the_same_id_stops_the_study(self):
+        self.stamp(self.routes)
+        self.stamp(self.routes)
+        self.routes.write_text(self.config.replace('base_threshold = 0.5', 'base_threshold = 0.9'))
+        self.stamp(self.routes, succeeds=False)
+
+    def test_symlink_tracks_the_contents_of_the_routes_file(self):
+        link = self.root / 'current.toml'
+        link.symlink_to(self.routes)
+        self.stamp(link)
+        self.routes.write_text(self.config.replace('base_threshold = 0.5', 'base_threshold = 0.9'))
+        self.stamp(link, succeeds=False)
+        self.routes.unlink()
+        self.stamp(link, succeeds=False)
+
+    def test_missing_routes_cannot_create_a_study(self):
+        self.stamp(self.root / 'missing.toml', succeeds=False)
+        self.assertFalse((self.out / 'study').exists())
+
+    def test_invalid_routes_cannot_create_a_study(self):
+        for data in ('[targets', '[targets.super]\nid = "super"'):
+            with self.subTest(data=data):
+                self.routes.write_text(data)
+                self.stamp(self.routes, succeeds=False)
+                self.assertFalse((self.out / 'study').exists())
+
+    def test_old_studies_can_be_analyzed_but_cannot_resume_without_saved_targets(self):
+        self.out.mkdir()
+        (self.out / 'study').write_text('12345678 9012 runs 1\n')
+        model = 'openai-openai-gpt-6-sol'
+        self.routes.write_text(self.config.replace('aws-anthropic-bedrock-claude-opus-5-5', model))
+        with mock.patch.dict(os.environ, ROUTES=str(self.routes)):
+            self.assertEqual(analyze.study_targets(self.out)['capable'], model)
+        self.stamp(self.routes, succeeds=False)
+
+    def test_analysis_uses_the_original_custom_target(self):
+        model = 'openai-openai-gpt-6-sol'
+        self.routes.write_text(self.config.replace('aws-anthropic-bedrock-claude-opus-5-5', model))
+        self.stamp(self.routes)
+        self.assertNotIn('base_url', (self.out / 'study').read_text())
+        self.routes.write_text(self.config)
+        self.stamp(self.routes, succeeds=False)
+        self.routes.unlink()
+        train = self.out / 'task' / 'train'
+        train.parent.mkdir()
+        Path(job([(TASKS[0], CHECKS)])).rename(train)
+        (train / f'{TASKS[0]}__0/agent/outcome.json').write_text('{"ended":"done","session":"s1"}')
+        log = self.out / 'routing.jsonl'
+        log.write_text(json.dumps(dict(model=model, session_id='s1', tier='capable', prompt_tokens=1000, completion_tokens=100)))
+        with mock.patch.dict(os.environ, ROUTES=str(self.routes)), redirect_stdout(io.StringIO()):
+            analyze.main(str(self.out), str(log))
+        report = json.loads((self.out / 'results.json').read_text())
+        self.assertEqual(report['models']['capable']['name'], analyze.PRICES[model]['name'])
+        self.assertEqual(report['routes']['task']['all']['capable_share_of_calls'], 1.0)
 
 
 class GraderTest(unittest.TestCase):
