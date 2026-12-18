@@ -18,6 +18,10 @@ def configure(config, home, environment):
     """Expose chart-installed tools to native exec without changing its permissions."""
     if environment.get('SRE_KUBECONFIG') != '/sandbox/.hermes/sre-kubeconfig':
         return
+    # Default the OpenClaw heartbeat to internal-only so its periodic checks do
+    # not DM the operator (OpenClaw's default target is "owner"). An explicit
+    # operator-set heartbeat target is preserved.
+    config.setdefault('agents', {}).setdefault('defaults', {}).setdefault('heartbeat', {}).setdefault('target', 'none')
     execution = config.setdefault('tools', {}).setdefault('exec', {})
     execution['pathPrepend'] = list(dict.fromkeys(['/chart-bin', *execution.get('pathPrepend', [])]))
     path = home / '.openclaw/workspace/TOOLS.md'

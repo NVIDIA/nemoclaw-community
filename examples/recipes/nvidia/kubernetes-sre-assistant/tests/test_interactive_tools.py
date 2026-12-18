@@ -31,6 +31,24 @@ class InteractiveToolsTest(unittest.TestCase):
             self.assertNotIn('cluster-admin', first)
 
 
+    def test_sre_heartbeat_is_internal_only_and_preserves_other_settings(self):
+        m = preparation()
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / '.openclaw/workspace').mkdir(parents=True)
+            env = {'SRE_KUBECONFIG': '/sandbox/.hermes/sre-kubeconfig'}
+            config = {'agents': {'defaults': {'timeoutSeconds': 600, 'heartbeat': {'every': '30m'}}}}
+            m.configure(config, home, env)
+            m.configure(config, home, env)
+            self.assertEqual(config['agents']['defaults']['heartbeat'], {'every': '30m', 'target': 'none'})
+            self.assertEqual(config['agents']['defaults']['timeoutSeconds'], 600)
+            fresh = {}
+            m.configure(fresh, home, env)
+            self.assertEqual(fresh['agents']['defaults']['heartbeat'], {'target': 'none'})
+            explicit = {'agents': {'defaults': {'heartbeat': {'target': 'owner'}}}}
+            m.configure(explicit, home, env)
+            self.assertEqual(explicit['agents']['defaults']['heartbeat'], {'target': 'owner'})
+
     def test_sre_tools_leave_other_recipes_unchanged_and_reject_symlinks(self):
         m = preparation()
         with tempfile.TemporaryDirectory() as tmp:

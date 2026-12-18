@@ -41,6 +41,10 @@ incident excerpts and existing retry/deduplication behavior. Chat uses the nativ
 agent adapter for DMs, mentions and threads. No second Socket Mode consumer is
 added. Native adapter reconnect/replay handling still needs the live tests below.
 
+For OpenClaw, runtime preparation sets `agents.defaults.heartbeat.target` to
+`none` unless a value is already set. Heartbeat checks keep running but do not
+send messages to Slack users.
+
 ## Slack application setup
 
 `connections:write` is an **app-level token** scope. It will not appear in the
