@@ -358,13 +358,13 @@ model_runner_service_account=$(hf_intake_value modelRunnerServiceAccount)
   emit_failure 'hf-token-intake-config-invalid' 'The chart external Secret reference or model runner identity is incomplete.'
 [ "$namespace" = "$configured_namespace" ] || \
   emit_failure 'unexpected-model-namespace' 'Use only the target namespace configured by Helm for this skill.'
-[ "$namespace" = "${OPENSHIFT_LLM_TARGET_NAMESPACE:-}" ] || \
+[ "$namespace" = "${LLM_TARGET_NAMESPACE:-}" ] || \
   emit_failure 'unexpected-model-namespace' 'The runtime target namespace does not match the chart-provided skill configuration.'
 [ "$hf_secret" = "$configured_hf_secret" ] || \
   emit_failure 'unexpected-hf-token-secret' 'Use only the existing Secret name configured by Helm. The agent cannot substitute or inspect another Secret.'
 # The chart-owned, read-only intake file is the authority for the Secret name
 # and key. Those reference fields are not exported as agent environment values.
-[ "$model_runner_service_account" = "${OPENSHIFT_LLM_RUNNER_SERVICE_ACCOUNT:-}" ] || \
+[ "$model_runner_service_account" = "${LLM_RUNNER_SERVICE_ACCOUNT:-}" ] || \
   emit_failure 'model-skill-runtime-config-mismatch' 'The mounted skill configuration does not match the chart-managed runtime environment.'
 
 oc -n "$namespace" get serviceaccount "$model_runner_service_account" -o name >/dev/null 2>&1 || \

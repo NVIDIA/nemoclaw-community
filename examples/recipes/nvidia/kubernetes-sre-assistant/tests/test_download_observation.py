@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-SKILL = Path(__file__).resolve().parents[1] / "files/skills/openshift-llm-deploy"
+SKILL = Path(__file__).resolve().parents[1] / "files/skills/llm-deploy"
 
 
 class DownloadObservationTests(unittest.TestCase):
@@ -66,8 +66,8 @@ esac
             oc.chmod(0o755)
             env = os.environ.copy()
             env.update(PATH=str(root) + os.pathsep + env["PATH"],
-                       OPENSHIFT_LLM_TARGET_NAMESPACE="models",
-                       OPENSHIFT_LLM_RUNNER_SERVICE_ACCOUNT="model-runner",
+                       LLM_TARGET_NAMESPACE="models",
+                       LLM_RUNNER_SERVICE_ACCOUNT="model-runner",
                        TEST_VALIDATION_FAILURE=str(invalid_manifest).lower(),
                        TEST_DOWNLOAD_OUTCOME=download_outcome,
                        TEST_RETAINED=str(retained).lower(),

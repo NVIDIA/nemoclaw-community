@@ -1,4 +1,4 @@
-{{- if .Values.global.sre.openshiftLlmDeploy.deletion.enabled }}
+{{- if .Values.global.sre.llmDeploy.deletion.enabled }}
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 apiVersion: apps/v1
@@ -50,9 +50,9 @@ spec:
             - name: PROXY_POLICY
               value: exact-delete
             - name: PROXY_DELETE_NAMESPACE
-              value: {{ .Values.global.sre.openshiftLlmDeploy.deletion.namespace | quote }}
+              value: {{ .Values.global.sre.llmDeploy.deletion.namespace | quote }}
             - name: PROXY_DELETE_ALLOWED_RESOURCES
-              value: {{ .Values.global.sre.openshiftLlmDeploy.deletion.allowedResources | toJson | quote }}
+              value: {{ .Values.global.sre.llmDeploy.deletion.allowedResources | toJson | quote }}
             - name: PROXY_CLIENT_TOKEN_FILE
               value: /proxy-auth/token
             - name: PROXY_TLS_CERT_FILE

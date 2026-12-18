@@ -23,7 +23,7 @@ import urllib.request
 from . import kube as k
 from .notify import Message, Section
 from .memory import NullBackend
-from .storage_runbook import guest_steps
+from .storage_runbook import guest_steps, volume_steps
 
 OPERATION = 'sre-autoheal.nvidia.com/storage-expansion'
 OPT_IN = 'sre-autoheal.nvidia.com/storage'
@@ -46,16 +46,37 @@ DEFAULTS = {
 }
 
 
+def integer_value(value, message='invalid integer'):
+    try:
+        return int(value)
+    except (TypeError, ValueError) as error:
+        raise ValueError(message) from error
+
+
+def decimal_value(value, message='invalid decimal value'):
+    try:
+        return Decimal(str(value))
+    except (InvalidOperation, ValueError) as error:
+        raise ValueError(message) from error
+
+
+def float_value(value, message='invalid numeric value'):
+    try:
+        return float(value)
+    except (TypeError, ValueError) as error:
+        raise ValueError(message) from error
+
+
 def quantity_bytes(value):
     """Parse positive Kubernetes decimal/binary/exponent quantities exactly."""
     match = re.fullmatch(r'([+]?(?:\d+(?:\.\d*)?|\.\d+))([KMGTPE]i|[kKMGTPE]|[mun]|[eE][+-]?\d+)?', str(value))
     if not match:
         raise ValueError('invalid positive storage quantity')
-    number, suffix = Decimal(match[1]), match[2] or ''
+    number, suffix = decimal_value(match[1], 'invalid positive storage quantity'), match[2] or ''
     if suffix.endswith('i'):
         factor = Decimal(1024) ** ('KMGTPE'.index(suffix[0]) + 1)
     elif suffix.startswith(('e', 'E')) and len(suffix) > 1:
-        factor = Decimal(10) ** int(suffix[1:])
+        factor = Decimal(10) ** integer_value(suffix[1:], 'invalid storage exponent')
     else:
         factors = {'': 0, 'n': -9, 'u': -6, 'm': -3, 'k': 3, 'K': 3,
                    'M': 6, 'G': 9, 'T': 12, 'P': 15, 'E': 18}
@@ -63,15 +84,17 @@ def quantity_bytes(value):
     result = (number * factor).to_integral_value(rounding=ROUND_CEILING)
     if not result.is_finite() or result <= 0 or result > 2 ** 63 - 1:
         raise ValueError('storage quantity outside valid range')
-    return int(result)
+    return integer_value(result, 'storage quantity outside valid range')
 
 
 def growth_target(current, growth_percent=15, cap='2Ti'):
-    growth = Decimal(str(growth_percent))
+    growth = decimal_value(growth_percent, 'growth must be between 10 and 15 percent')
     if not growth.is_finite() or not 10 <= growth <= 15:
         raise ValueError('growth must be between 10 and 15 percent')
     old = quantity_bytes(current)
-    target = int((Decimal(old) * (1 + growth / 100) / MIB).to_integral_value(rounding=ROUND_CEILING))
+    target = integer_value(
+        (Decimal(old) * (1 + growth / 100) / MIB).to_integral_value(rounding=ROUND_CEILING),
+        'invalid expansion target')
     limit = min(quantity_bytes(cap), quantity_bytes('2Ti'))
     if target * MIB > limit or target * MIB <= old:
         raise ValueError('proposed expansion exceeds cap or is not growth')
@@ -86,11 +109,54 @@ def validate_samples(series):
         key = (labels.get('namespace'), labels.get('persistentvolumeclaim'))
         if not all(key):
             continue
-        value = float(row['value'][1])
+        value = float_value(row['value'][1], 'invalid PVC metric')
         if key in result or not math.isfinite(value) or value < 0:
             raise ValueError('duplicate or invalid PVC metric')
         result[key] = value
     return result
+
+
+def group_samples(series):
+    """Validate series and keep one value per distinct source of the same PVC.
+
+    A volume mounted on several nodes (ReadWriteMany) is reported once per
+    node. Each source is kept so the caller can require all four queries to
+    agree on the same sources; an exact repeated source is still rejected.
+    """
+    result = {}
+    for row in series:
+        labels = row['metric']
+        key = (labels.get('namespace'), labels.get('persistentvolumeclaim'))
+        if not all(key):
+            continue
+        value = float_value(row['value'][1], 'invalid PVC metric')
+        source = frozenset((name, text) for name, text in labels.items() if name != '__name__')
+        if source in result.setdefault(key, {}) or not math.isfinite(value) or value < 0:
+            raise ValueError('duplicate or invalid PVC metric')
+        result[key][source] = value
+    return result
+
+
+class ManualRemediation(ValueError):
+    """Expansion is not possible here; a human must act. Never mutates the cluster."""
+
+    def __init__(self, message, kind='generic'):
+        super().__init__(message)
+        self.kind = kind
+
+
+def storage_kind(storage_class, pvc=None):
+    """Coarse, provider-neutral classification used only to pick human guidance."""
+    sc = storage_class or {}
+    text = ' '.join([str(sc.get('provisioner', '')), str(sc.get('metadata', {}).get('name', ''))]).lower()
+    modes = (pvc or {}).get('spec', {}).get('accessModes') or []
+    if 'nfs' in text:
+        return 'nfs'
+    if any(token in text for token in ('local-path', 'hostpath', 'no-provisioner', 'topolvm', 'lvms', 'local')):
+        return 'node-local'
+    if any(mode in ('ReadWriteMany', 'ReadOnlyMany') for mode in modes):
+        return 'shared-filesystem'
+    return 'generic'
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -104,7 +170,7 @@ class PrometheusMetrics:
         self.cfg = config
         self.sources = {}
 
-    def query(self, expression):
+    def fetch_vector(self, expression):
         url = self.cfg.get('url', '').rstrip('/')
         parsed = urllib.parse.urlsplit(url)
         if (parsed.scheme not in ('http', 'https') or not parsed.hostname
@@ -121,25 +187,25 @@ class PrometheusMetrics:
         ctx = ssl.create_default_context(cafile=self.cfg.get('ca_file') or None)
         opener = urllib.request.build_opener(_NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
         request = urllib.request.Request(url + '/api/v1/query?' + urllib.parse.urlencode({'query': expression}), headers=headers)
-        with opener.open(request, timeout=int(self.cfg.get('timeout_seconds', 15))) as response:
+        with opener.open(request, timeout=integer_value(self.cfg.get('timeout_seconds', 15), 'invalid metrics timeout')) as response:
             raw = response.read(2 * 1024 * 1024 + 1)
         if len(raw) > 2 * 1024 * 1024:
             raise ValueError('metrics response exceeds safety limit')
-        data = json.loads(raw)
+        try:
+            data = json.loads(raw)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise ValueError('metrics response is not valid JSON') from error
         if data.get('status') != 'success' or data.get('data', {}).get('resultType') != 'vector':
             raise ValueError('metrics response is not a successful vector')
         series = data['data']['result']
-        values = validate_samples(series)
-        sources = {}
+        values = group_samples(series)
         for row in series:
             labels = row['metric']
-            key = (labels.get('namespace'), labels.get('persistentvolumeclaim'))
-            if key not in values:
+            if (labels.get('namespace'), labels.get('persistentvolumeclaim')) not in values:
                 continue
             if labels.get(self.cfg.get('cluster_label', 'cluster')) != self.cfg.get('cluster_value'):
                 raise ValueError('metrics source cluster does not match configured cluster identity')
-            sources[key] = {label: value for label, value in labels.items() if label != '__name__'}
-        self.sources[expression] = sources
+        self.sources[expression] = {key: set(found) for key, found in values.items()}
         return values
 
     def __call__(self):
@@ -152,13 +218,19 @@ class PrometheusMetrics:
                        'timestamp(kubelet_volume_stats_used_bytes' + selector + ')',
                        'timestamp(kubelet_volume_stats_capacity_bytes' + selector + ')']
         self.sources = {}
-        used, capacity, used_time, capacity_time = [self.query(expression) for expression in expressions]
+        used, capacity, used_time, capacity_time = [self.fetch_vector(expression) for expression in expressions]
         keys = used.keys() & capacity.keys() & used_time.keys() & capacity_time.keys()
         for key in keys:
             if any(self.sources[expression][key] != self.sources[expressions[0]][key] for expression in expressions[1:]):
                 raise ValueError('PVC metric queries have mismatched source identities')
-        return {key: {'used': used[key], 'capacity': capacity[key],
-                      'timestamp': min(used_time[key], capacity_time[key])} for key in keys}
+        samples = {}
+        for key in keys:
+            totals = set(capacity[key].values())
+            if len(totals) != 1:
+                raise ValueError('PVC capacity differs between metric sources')
+            samples[key] = {'used': max(used[key].values()), 'capacity': totals.pop(),
+                            'timestamp': min(*used_time[key].values(), *capacity_time[key].values())}
+        return samples
 
 
 class StorageController:
@@ -175,7 +247,7 @@ class StorageController:
     def _sample(self, sample):
         if not sample:
             raise ValueError('PVC utilization unavailable; no capacity decision is possible')
-        used, total, stamp = (float(sample[key]) for key in ('used', 'capacity', 'timestamp'))
+        used, total, stamp = (float_value(sample[key], 'invalid PVC sample') for key in ('used', 'capacity', 'timestamp'))
         age = self.clock() - stamp
         if (not all(math.isfinite(v) for v in (used, total, stamp)) or total <= 0
                 or used < 0 or used > total or age < -30
@@ -215,6 +287,11 @@ class StorageController:
         filesystems = self.client.get(ref).get('items', [])
         pattern = re.compile(r'^' + re.escape(targets[0]) + r'(?:p?\d+)?$')
         candidates = [fs for fs in filesystems if pattern.fullmatch(fs.get('diskName', ''))]
+        if len(candidates) > 1:
+            # Cloud images split one disk into root, /boot and /boot/efi. Only
+            # the root filesystem tracks the growth of the disk, and only when
+            # exactly one partition of this disk is mounted there.
+            candidates = [fs for fs in candidates if fs.get('mountPoint') == '/']
         if len(candidates) != 1:
             raise ValueError('guest filesystem cannot be uniquely mapped to this PVC')
         fs = candidates[0]
@@ -243,14 +320,19 @@ class StorageController:
         self._validate_capacity(pvc, sample)
         if status.get('phase') != 'Bound' or meta.get('deletionTimestamp'):
             raise ValueError('PVC must be Bound and not terminating')
-        if spec.get('volumeMode', 'Filesystem') != 'Filesystem' or spec.get('accessModes') != ['ReadWriteOnce']:
-            raise ValueError('automatic profile supports Filesystem/RWO only; offline or RWX review required')
         sc = spec.get('storageClassName')
+        try:
+            storage_class = self.client.get(k.ResourceRef('storage.k8s.io', 'v1', 'storageclasses', name=sc)) if sc else {}
+        except k.KubeError:
+            storage_class = {}
+        kind = storage_kind(storage_class, pvc)
+        if spec.get('volumeMode', 'Filesystem') != 'Filesystem' or spec.get('accessModes') != ['ReadWriteOnce']:
+            raise ManualRemediation('automatic profile supports Filesystem/RWO only; offline or RWX review required', kind)
+        allow_expansion = storage_class.get('allowVolumeExpansion')
+        if not isinstance(allow_expansion, bool) or not allow_expansion:
+            raise ManualRemediation('StorageClass does not allow volume expansion', kind)
         if sc not in self.cfg['allowed_storage_classes']:
             raise ValueError('StorageClass is not explicitly approved for expansion')
-        storage_class = self.client.get(k.ResourceRef('storage.k8s.io', 'v1', 'storageclasses', name=sc))
-        if storage_class.get('allowVolumeExpansion') is not True:
-            raise ValueError('StorageClass does not allow volume expansion')
         current = quantity_bytes(spec['resources']['requests']['storage'])
         if quantity_bytes(status.get('capacity', {}).get('storage', '0')) < current or self._resizing(pvc):
             raise ValueError('an existing PVC resize is in progress; do not patch again')
@@ -278,7 +360,7 @@ class StorageController:
         return any(c.get('type') in active and c.get('status') != 'False'
                    for c in pvc.get('status', {}).get('conditions', []))
 
-    def _record(self, pvc, outcome, detail, target='', sample=None):
+    def _record(self, pvc, outcome, detail, target='', sample=None, kind='', manual=False):
         meta = pvc['metadata']
         original = pvc['spec']['resources']['requests']['storage']
         try:
@@ -288,6 +370,7 @@ class StorageController:
         result = {'namespace': meta['namespace'], 'pvc': meta['name'], 'uid': meta['uid'],
                   'original': original,
                   'outcome': outcome, 'detail': detail, 'target': target,
+                  'storage_kind': kind, 'manual_followup': bool(manual),
                   'requested': pvc['spec']['resources']['requests']['storage'],
                   'capacity': pvc.get('status', {}).get('capacity', {}).get('storage'),
                   'checked_at': self.clock(), 'utilization_percent': (sample or {}).get('utilization'),
@@ -298,7 +381,9 @@ class StorageController:
                   'datavolume_spec_note': 'DataVolume is never patched; reconcile expected size drift in the owning configuration.' if (sample or {}).get('vm') else ''}
         self.state['records'].append(result)
         self.state['records'] = self.state['records'][-200:]
-        if outcome not in ('expansion_pending',):
+        # 'unknown' means no evidence either way (unmounted PVC, stale or
+        # missing metric); it is kept in the record only, never one alert per PVC.
+        if outcome not in ('expansion_pending', 'unknown'):
             digest = hashlib.sha256(json.dumps([meta['uid'], outcome, target, detail]).encode()).hexdigest()
             delivery = self.state['deliveries'].get(digest)
             if not delivery or self.clock() - delivery['created'] >= self.cfg['notification_dedupe_seconds']:
@@ -315,7 +400,7 @@ class StorageController:
                 continue
             pairs = [(label, record.get(field)) for label, field in (
                 ('Namespace', 'namespace'), ('PVC', 'pvc'), ('Outcome', 'outcome'),
-                ('Utilization %', 'utilization_percent'), ('Original size', 'original'), ('Requested size', 'requested'),
+                ('Storage type', 'storage_kind'), ('Utilization %', 'utilization_percent'), ('Original size', 'original'), ('Requested size', 'requested'),
                 ('Target size', 'target'), ('Reported capacity', 'capacity'), ('VM', 'vm'),
                 ('Guest mount', 'guest_mount'), ('Guest device', 'guest_device'),
                 ('Guest filesystem', 'guest_filesystem')) if record.get(field) is not None]
@@ -325,6 +410,8 @@ class StorageController:
                                Section('steps', 'Read-only checks', [f"kubectl get pvc {record['pvc']} -n {record['namespace']} -o yaml",
                                    f"kubectl get events -n {record['namespace']} --field-selector involvedObject.name={record['pvc']} --sort-by=.lastTimestamp"])],
                               'high' if event != 'healed' else 'info', {'storage': record})
+            if record.get('manual_followup'):
+                message.sections.append(Section('steps', 'Manual follow-up (no automatic change was made)', volume_steps(record)))
             if record.get('vm'):
                 message.sections.append(Section('steps', 'Admin / VM owner follow-up (manual only)', guest_steps(record)))
             for sink in self.notifier.sinks:
@@ -424,7 +511,7 @@ class StorageController:
             return []
         if self.cfg['mode'] not in ('recommendation', 'automatic'):
             raise ValueError('storage mode must be recommendation or automatic')
-        if not 80 <= float(self.cfg['threshold_percent']) <= 90:
+        if not 80 <= float_value(self.cfg['threshold_percent'], 'invalid storage threshold') <= 90:
             raise ValueError('storage threshold must be between 80 and 90 percent')
         automatic = self.cfg['mode'] == 'automatic' and act and writes_allowed
         if self.policy:
@@ -432,11 +519,12 @@ class StorageController:
         self.expansions = 0
         records = []
         self._deliver()
+        metrics_error = None
         try:
             samples = self.metrics()
-        except Exception:
+        except Exception as exc:
             # Never persist provider response bodies, URLs or credentials.
-            samples = {}
+            samples, metrics_error = {}, type(exc).__name__
         if not self.namespaces:
             raise ValueError('storage monitoring requires explicit scoped namespaces')
         for namespace in self.namespaces:
@@ -534,10 +622,16 @@ class StorageController:
                     self.client.patch(k.ResourceRef('', 'v1', 'persistentvolumeclaims', namespace, meta['name']), body)
                     self.expansions += 1
                     records.append(self._record(pvc, 'expansion_requested', 'atomic UID/resourceVersion-guarded PVC expansion submitted; verification pending; no guest mutation', target, sample))
+                except ManualRemediation as exc:
+                    records.append(self._record(pvc, 'blocked', str(exc), target, sample, kind=exc.kind, manual=True))
                 except ValueError as exc:
                     records.append(self._record(pvc, 'blocked', str(exc), target, sample))
                 except k.KubeError as exc:
                     observation['failed_submission'] = {'at': self.clock(), 'target': target, 'status': exc.status}
                     records.append(self._record(pvc, 'failed', f'Kubernetes refused or could not confirm expansion (HTTP {exc.status}); re-read PVC operation before any retry', target, sample))
         self._deliver()
+        if metrics_error:
+            # Surface through the engine's consecutive-failure escalation
+            # instead of reporting every PVC as unknown.
+            raise RuntimeError('storage metrics unavailable: ' + metrics_error)
         return records

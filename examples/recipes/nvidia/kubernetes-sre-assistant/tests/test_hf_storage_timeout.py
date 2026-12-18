@@ -10,7 +10,7 @@ from unittest import mock
 
 class StorageTimeoutTests(unittest.TestCase):
     def test_storage_api_calls_have_a_bounded_timeout(self):
-        path = Path(__file__).resolve().parents[1] / 'files/skills/openshift-llm-deploy/scripts/plan-hf-storage.py'
+        path = Path(__file__).resolve().parents[1] / 'files/skills/llm-deploy/scripts/plan-hf-storage.py'
         spec = importlib.util.spec_from_file_location('storage_timeout_planner', path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)

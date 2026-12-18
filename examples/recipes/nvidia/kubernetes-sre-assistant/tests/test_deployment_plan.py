@@ -12,7 +12,7 @@ import unittest
 from unittest import mock
 
 
-SCRIPTS = Path(__file__).resolve().parents[1] / 'files/skills/openshift-llm-deploy/scripts'
+SCRIPTS = Path(__file__).resolve().parents[1] / 'files/skills/llm-deploy/scripts'
 
 
 class DeploymentPlanTests(unittest.TestCase):

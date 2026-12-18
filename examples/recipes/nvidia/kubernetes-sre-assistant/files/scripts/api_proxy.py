@@ -55,6 +55,14 @@ def read_bounded(path: Path, maximum: int = 4096) -> str:
     return value
 
 
+def configured_int(name: str, default: object) -> int:
+    """Parse integer operator input without leaking the configured value."""
+    try:
+        return int(os.environ.get(name, str(default)))
+    except ValueError as error:
+        raise ValueError(f"{name} must be an integer") from error
+
+
 def is_authorized(header: str | None, token_path: Path = DEFAULT_CLIENT_TOKEN) -> bool:
     """Compare the caller's bearer credential with the mounted client token."""
     if not header or not header.startswith("Bearer "):
@@ -136,12 +144,65 @@ def exact_delete_allowlist() -> set[tuple[str, str, str]]:
     return allowed
 
 
+# The protected advanced policy permits only namespaced application APIs.
+# RBAC is additive and cannot exclude system namespaces; enforce that boundary
+# here, before forwarding with the proxy identity. No collection DELETEs.
+APPLICATION_RESOURCES = {
+    "": {"pods", "services", "configmaps", "persistentvolumeclaims"},
+    "apps": {"deployments", "statefulsets", "daemonsets", "replicasets"},
+    "batch": {"jobs", "cronjobs"},
+    "networking.k8s.io": {"ingresses", "networkpolicies"},
+    "route.openshift.io": {"routes"},
+    "autoscaling": {"horizontalpodautoscalers"},
+    "policy": {"poddisruptionbudgets"},
+    "nvidia.com": {"dynamographdeployments"},
+    "serving.kserve.io": {"inferenceservices", "servingruntimes"},
+    "nim.opendatahub.io": {"nimservices", "nimcaches", "nimpipelines"},
+}
+
+
+def protected_namespace(namespace: str | None) -> bool:
+    extra = os.environ.get("PROXY_PROTECTED_NAMESPACES", "").split(",")
+    return bool(
+        not namespace or namespace in {"default", "kube", "openshift", "etcd", "trustee", *extra}
+        or namespace.startswith(("kube-", "openshift-", "etcd-", "trustee-"))
+    )
+
+
+def secret_existence_response(target: str) -> bytes:
+    # Construct from the validated target, never from upstream Secret data,
+    # labels or annotations (which may themselves contain credentials).
+    parsed = resource_target(target)
+    if parsed is None:
+        raise ValueError("invalid Secret target")
+    _, namespace, _, name, _, _ = parsed
+    return json.dumps({"apiVersion": "v1", "kind": "Secret",
+                       "metadata": {"name": name, "namespace": namespace}}).encode()
+
+
+def application_write_allowed(parsed, method: str) -> bool:
+    group, namespace, resource, name, subresource, tail = parsed
+    if protected_namespace(namespace) or resource not in APPLICATION_RESOURCES.get(group, set()):
+        return False
+    if group == "" and resource == "services" and subresource == "proxy":
+        return bool(method == "POST" and namespace == os.environ.get("PROXY_SERVICE_PROXY_NAMESPACE")
+                    and name and re.fullmatch(r"http:[a-z0-9][a-z0-9-]*:8000", name)
+                    and tail == ("v1", "chat", "completions"))
+    if tail or (subresource and not (group == "apps" and resource in {"deployments", "statefulsets"} and subresource == "scale")):
+        return False
+    if name in {"kubernetes", "kube-root-ca.crt", "openshift-service-ca.crt"}:
+        return False
+    if method == "DELETE":
+        return bool(name and not subresource and resource != "persistentvolumeclaims")
+    return method in {"POST", "PUT", "PATCH"}
+
+
 def hf_secret_check(target: str, method: str, policy: str) -> bool:
     """Only a canonical GET of the configured HF Secret may return existence."""
     namespace = os.environ.get("PROXY_HF_SECRET_NAMESPACE", "")
     name = os.environ.get("PROXY_HF_SECRET_NAME", "")
     return bool(
-        policy == "general" and method == "GET" and namespace and name
+        policy in {"general", "protected-advanced"} and method == "GET" and namespace and name
         and target == f"/api/v1/namespaces/{namespace}/secrets/{name}"
     )
 
@@ -173,11 +234,26 @@ def request_allowed(target: str, method: str, policy: str) -> bool:
             and not tail
             and (api_group, resource, name) in exact_delete_allowlist()
         )
-    if policy != "general":
+    if policy not in {"general", "protected-advanced"}:
+        return False
+    # SelfSubjectAccessReview is a read-only permission query even though the
+    # Kubernetes API uses POST. Allow only its canonical collection endpoint;
+    # all authorization/RBAC mutations and other review APIs remain denied.
+    if method == "POST" and target == "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews":
+        return True
+    if policy == "protected-advanced" and method != "GET":
+        return bool(parsed and application_write_allowed(parsed, method))
+    if method not in {"GET", "POST", "PUT", "PATCH"}:
         return False
     if parsed is None:
         return method == "GET"
     _api_group, namespace, resource, _name, subresource, _tail = parsed
+    # Broad workload remediation does not grant a route around this proxy.
+    if method != "GET" and _api_group in {
+        "rbac.authorization.k8s.io", "authorization.k8s.io",
+        "authentication.k8s.io", "certificates.k8s.io",
+    }:
+        return False
     if resource == "secrets":
         return hf_secret_check(target, method, policy)
     if resource == "serviceaccounts" and subresource == "token":
@@ -216,8 +292,9 @@ def direct_service_url(target: str) -> str:
         or re.fullmatch(r"[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?", namespace) is None
         or re.fullmatch(r"[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?", service) is None
         or not port_text.isdigit()
-        or not 1 <= int(port_text) <= 65535
     ):
+        raise ValueError("invalid service target configuration")
+    if not 1 <= configured_int("PROXY_SERVICE_PORT", "") <= 65535:
         raise ValueError("invalid service target configuration")
     return urlunsplit(
         (
@@ -243,7 +320,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
     server_version = "NemoClawKubernetesProxy/1"
     protocol_version = "HTTP/1.1"
 
-    def log_message(self, _format: str, *_args: object) -> None:
+    def log_message(self, format: str, *_args: object) -> None:
         """Avoid logging resource names, query strings, or caller-supplied data."""
 
     def send_payload(self, status: int, payload: bytes, content_type: str = "application/json") -> None:
@@ -280,7 +357,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
             length = int(length_text)
         except ValueError as error:
             raise ValueError("invalid Content-Length") from error
-        maximum = int(os.environ.get("PROXY_MAX_REQUEST_BYTES", "10485760"))
+        maximum = configured_int("PROXY_MAX_REQUEST_BYTES", 10485760)
         if length < 0 or length > maximum:
             raise ValueError("request body exceeds the configured limit")
         return self.rfile.read(length) if length else None
@@ -348,8 +425,8 @@ class ProxyHandler(BaseHTTPRequestHandler):
             upstream_ca = SERVICE_ACCOUNT_CA
         request = Request(upstream_url, data=body, headers=headers, method=self.command)
         context = ssl.create_default_context(cafile=upstream_ca)
-        timeout = int(os.environ.get("PROXY_REQUEST_TIMEOUT_SECONDS", "30"))
-        maximum_response = int(os.environ.get("PROXY_MAX_RESPONSE_BYTES", "33554432"))
+        timeout = configured_int("PROXY_REQUEST_TIMEOUT_SECONDS", 30)
+        maximum_response = configured_int("PROXY_MAX_RESPONSE_BYTES", 33554432)
 
         try:
             if secret_check:
@@ -364,18 +441,17 @@ class ProxyHandler(BaseHTTPRequestHandler):
             return
 
         with upstream:
+            status = upstream.status
+            if not isinstance(status, int):
+                self.reject(502, "upstream_unavailable")
+                return
             if secret_check:
                 # Never read/forward the upstream body, including errors or
                 # annotations. Keep 'oc get secret NAME -o name' compatible.
-                if upstream.status == 200:
-                    payload = json.dumps({
-                        "apiVersion": "v1", "kind": "Secret",
-                        "metadata": {"name": os.environ["PROXY_HF_SECRET_NAME"],
-                                     "namespace": os.environ["PROXY_HF_SECRET_NAMESPACE"]},
-                    }).encode("utf-8")
-                    self.send_payload(200, payload)
+                if status == 200:
+                    self.send_payload(200, secret_existence_response(target))
                 else:
-                    status = upstream.status if upstream.status in (403, 404) else 502
+                    status = status if status in (403, 404) else 502
                     self.reject(status, "hf_secret_not_found" if status == 404 else "hf_secret_check_unavailable")
                 return
             payload = upstream.read(maximum_response + 1)
@@ -383,7 +459,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
                 self.reject(502, "upstream_response_too_large")
                 return
             content_type = upstream.headers.get("Content-Type", "application/json")
-            self.send_payload(upstream.status, payload, content_type)
+            self.send_payload(status, payload, content_type)
 
     do_GET = proxy
     do_POST = proxy
@@ -415,7 +491,7 @@ def main() -> None:
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(certfile=certificate, keyfile=private_key)
-    port = int(os.environ.get("PROXY_PORT", "8001"))
+    port = configured_int("PROXY_PORT", 8001)
     server = ThreadingHTTPServer(("0.0.0.0", port), ProxyHandler)
     server.daemon_threads = True
     server.socket = context.wrap_socket(server.socket, server_side=True)

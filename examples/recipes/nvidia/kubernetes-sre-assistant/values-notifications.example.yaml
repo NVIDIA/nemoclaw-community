@@ -1,0 +1,79 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Overlay AFTER values-openshift.yaml or values-kubernetes.yaml, and after
+# values-slack.example.yaml when the Slack chat bot is also used.
+# Works with either runtime: NemoClaw (Hermes, the default) or OpenClaw
+# (add values-openclaw.example.yaml). Autoheal notifications are independent of
+# the chat runtime.
+#
+# Nothing sensitive belongs in this file. Create the Secrets out of band and
+# reference them by name; keep real addresses, hosts and IDs in a private,
+# untracked overlay (for example values-private.yaml, never committed).
+#   kubectl -n <ns> create secret generic sre-autoheal-smtp \
+#     --from-literal=username=... --from-literal=password=...   # optional auth
+#   kubectl -n <ns> create secret generic sre-slack \
+#     --from-literal=bot-token=... --from-literal=app-token=...
+autoheal:
+  enabled: true
+  llm:
+    enabled: false
+  rbac:
+    profile: read-only
+    storageMetrics:
+      clusterRole: cluster-monitoring-view   # OpenShift; read-only metrics access for PVC usage
+  notifications:
+    # Notify on resolved and unresolved incidents; lower severities stay in the
+    # audit trail. The same incident is not re-sent inside dedupeSeconds.
+    escalationMinSeverity: high
+    events: [healed, escalated, approval_needed]
+    dedupeSeconds: 21600
+    environment: ""       # optional label shown in subject and body
+    clusterName: ""
+    slack:
+      enabled: true
+      channel: ""         # Slack channel ID, set in the private overlay
+      mentionOnEscalation: ""
+      secret:
+        name: sre-slack
+        botTokenKey: bot-token
+    email:
+      enabled: true
+      smtpHost: ""        # set in the private overlay
+      smtpPort: 587
+      starttls: true
+      ssl: false
+      from: ""
+      to: []
+      secret:
+        name: sre-autoheal-smtp   # optional username/password keys
+        usernameKey: username
+        passwordKey: password
+  agentConfig:
+    policy:
+      # Start observing. Raise to `safe` only after reviewing the incident
+      # stream, and then `dangerousAcknowledgement` is required.
+      mode: observe
+      dry_run: true
+    storage:
+      # Works for any PVC (Ceph, local-path, NFS, cloud CSI) that reports
+      # kubelet volume stats. Recommendation mode never changes a volume.
+      # Expandable classes can opt in to automatic growth with explicit
+      # `targets`; non-expandable classes (local-path, NFS, RWX) always get a
+      # type-specific manual follow-up in the Slack and email message.
+      enabled: true
+      mode: recommendation
+      namespaces: []              # exact namespaces to watch
+      allowed_storage_classes: [] # classes approved for expansion
+      threshold_percent: 85
+      metrics:
+        # OpenShift defaults: in-cluster Thanos, the pod's own token and the
+        # injected service CA. Series carry no `cluster` label there, so the
+        # constant `prometheus` label identifies the single source. On other
+        # clusters point url/ca_file at your Prometheus and use a label that is
+        # set to one exact value on every series.
+        url: https://thanos-querier.openshift-monitoring.svc:9091
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt
+        token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        cluster_label: prometheus
+        cluster_value: openshift-monitoring/k8s

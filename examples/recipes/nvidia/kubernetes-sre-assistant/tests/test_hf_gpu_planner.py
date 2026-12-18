@@ -19,7 +19,7 @@ from unittest import mock
 
 
 CHART_DIR = Path(__file__).resolve().parents[1]
-PLANNER = CHART_DIR / "files" / "skills" / "openshift-llm-deploy" / "scripts" / "plan-hf-gpus.py"
+PLANNER = CHART_DIR / "files" / "skills" / "llm-deploy" / "scripts" / "plan-hf-gpus.py"
 
 
 def load_planner():

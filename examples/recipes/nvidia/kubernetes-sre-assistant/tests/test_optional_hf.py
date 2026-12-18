@@ -3,7 +3,6 @@
 """Public downloads must work anonymously; authentication failures stay redacted."""
 import contextlib
 import io
-import json
 import os
 from pathlib import Path
 import runpy
@@ -13,14 +12,21 @@ import textwrap
 import types
 import unittest
 from unittest import mock
+from urllib.error import HTTPError
+from email.message import Message
 
 import yaml
 
 CHART = Path(__file__).resolve().parents[1]
-SKILL = CHART / "files/skills/openshift-llm-deploy"
+SKILL = CHART / "files/skills/llm-deploy"
 
 
 class OptionalHfTests(unittest.TestCase):
+    def setUp(self):
+        # Imported preflight main() sets its sandbox PATH. Preserve the host
+        # environment so later Helm checks use the caller's selected binary.
+        self.enterContext(mock.patch.dict(os.environ))
+
     def download(self, token=None, error=None):
         source = (SKILL / "templates/model-download-job.yaml").read_text()
         code = textwrap.dedent(source.split("            - |\n", 1)[1].split("\n          env:", 1)[0])
@@ -66,8 +72,8 @@ class OptionalHfTests(unittest.TestCase):
     def test_access_denial_requests_secret_reference_without_leaking_exception(self):
         for status in (401, 403):
             with self.subTest(status=status):
-                error = RuntimeError("test-sensitive-value https://private.example/signed-url")
-                error.response = types.SimpleNamespace(status_code=status)
+                error = HTTPError("https://private.example/signed-url", status,
+                                  "test-sensitive-value", Message(), None)
                 _, result, output = self.download(error=error)
                 self.assertEqual(result, 1)
                 self.assertIn("MODEL_DOWNLOAD_REASON=huggingface-authentication-required", output)
@@ -88,7 +94,7 @@ class OptionalHfTests(unittest.TestCase):
 
     def test_default_chart_token_is_optional(self):
         values = yaml.safe_load((CHART / "values.yaml").read_text())
-        self.assertTrue(values["global"]["sre"]["openshiftLlmDeploy"]["hfTokenSecretRef"]["optional"])
+        self.assertTrue(values["global"]["sre"]["llmDeploy"]["hfTokenSecretRef"]["optional"])
 
     def test_optional_preflight_continues_past_missing_secret(self):
         module = runpy.run_path(str(SKILL / "scripts/preflight-model.py"))

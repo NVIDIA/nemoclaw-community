@@ -1,4 +1,4 @@
-{{- if and .Values.global.sre.openshiftLlmDeploy.enabled .Values.global.sre.openshiftLlmDeploy.metrics.enabled }}
+{{- if and .Values.global.sre.llmDeploy.enabled .Values.global.sre.llmDeploy.metrics.enabled }}
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 apiVersion: apps/v1
@@ -50,14 +50,14 @@ spec:
             - name: PROXY_POLICY
               value: exact-service-proxy
             - name: PROXY_SERVICE_NAMESPACE
-              value: {{ .Values.global.sre.openshiftLlmDeploy.metrics.namespace | quote }}
+              value: {{ .Values.global.sre.llmDeploy.metrics.namespace | quote }}
             - name: PROXY_SERVICE_NAME
-              value: {{ .Values.global.sre.openshiftLlmDeploy.metrics.service | quote }}
+              value: {{ .Values.global.sre.llmDeploy.metrics.service | quote }}
             - name: PROXY_SERVICE_PORT
-              value: {{ .Values.global.sre.openshiftLlmDeploy.metrics.port | quote }}
+              value: {{ .Values.global.sre.llmDeploy.metrics.port | quote }}
             - name: PROXY_SERVICE_SCHEME
               value: https
-            {{- if or .Values.deployer.platform.openshift.enabled .Values.global.sre.openshiftLlmDeploy.metrics.caConfigMapRef.name }}
+            {{- if or .Values.deployer.platform.openshift.enabled .Values.global.sre.llmDeploy.metrics.caConfigMapRef.name }}
             - name: PROXY_UPSTREAM_CA_FILE
               value: /upstream-ca/service-ca.crt
             {{- end }}
@@ -100,7 +100,7 @@ spec:
             - name: proxy-tls
               mountPath: /proxy-tls
               readOnly: true
-            {{- if or .Values.deployer.platform.openshift.enabled .Values.global.sre.openshiftLlmDeploy.metrics.caConfigMapRef.name }}
+            {{- if or .Values.deployer.platform.openshift.enabled .Values.global.sre.llmDeploy.metrics.caConfigMapRef.name }}
             - name: upstream-ca
               mountPath: /upstream-ca
               readOnly: true
@@ -129,13 +129,13 @@ spec:
                 path: tls.crt
               - key: {{ .Values.global.sre.proxy.tlsSecretRef.privateKeyKey | quote }}
                 path: tls.key
-        {{- if or .Values.deployer.platform.openshift.enabled .Values.global.sre.openshiftLlmDeploy.metrics.caConfigMapRef.name }}
+        {{- if or .Values.deployer.platform.openshift.enabled .Values.global.sre.llmDeploy.metrics.caConfigMapRef.name }}
         - name: upstream-ca
           configMap:
             name: {{ include "sre-assistant.metricsCaConfigMapName" . }}
             defaultMode: 0444
             items:
-              - key: {{ .Values.global.sre.openshiftLlmDeploy.metrics.caConfigMapRef.key | quote }}
+              - key: {{ .Values.global.sre.llmDeploy.metrics.caConfigMapRef.key | quote }}
                 path: service-ca.crt
         {{- end }}
 ---

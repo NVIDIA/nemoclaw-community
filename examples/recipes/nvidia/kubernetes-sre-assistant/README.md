@@ -23,7 +23,7 @@ OpenShift client, a policy-bounded HTTPS proxy in front of the cluster API, and
 the RBAC that proxy uses. In the default `safe` mode the assistant can read
 common non-secret resources cluster-wide and scale Deployments and
 StatefulSets; it cannot read Secret contents, change RBAC, exec into Pods, or delete
-anything. Broader no-delete access and the optional `openshift-llm-deploy`
+anything. Broader no-delete access and the optional `llm-deploy`
 model deployment skill are separate, acknowledged opt-ins. The chart consumes
 the prebuilt managed image and never runs the NemoClaw CLI or bootstrap, hence
 `NemoClaw: N/A`.
@@ -90,8 +90,8 @@ seed Job ── sre plugin: verify skill bundle, stage oc/kubectl, write kubecon
   by node architecture and verified against pinned SHA-256 checksums
 - Helper image: immutable multi-architecture Python digest for the proxies and
   the client stager; the recipe builds no image
-- Skill bundle: one deterministic xz/tar archive of the two NVIDIA-authored
-  skill trees, split into size-bounded ConfigMap chunks; its digest is pinned
+- Skill bundle: one deterministic xz/tar archive of the three NVIDIA-authored
+  skill trees (storage installation is opt-in), split into size-bounded ConfigMap chunks; its digest is pinned
   in `values.yaml` (`global.sre.bundle.sha256`) and joins the Sandbox
   configuration identity
 
@@ -227,8 +227,8 @@ without DELETE; it is not recommended for production.
 
 ### Model deployment skill
 
-`global.sre.openshiftLlmDeploy.enabled=true` requires `broad-no-delete` and
-adds the `openshift-llm-deploy` skill, which deploys models with NVIDIA Dynamo
+`global.sre.llmDeploy.enabled=true` requires an acknowledged `broad-no-delete`
+or `protected-advanced` mode and adds the `llm-deploy` skill, which deploys models with NVIDIA Dynamo
 or plain vLLM using only operator-approved, digest-pinned images. The chart
 references an existing Hugging Face token Secret by name and key; neither Helm
 nor Hermes reads, copies, changes, or deletes that Secret, and the one-time
@@ -276,7 +276,7 @@ global:
     rbac:
       mode: broad-no-delete
       dangerousAcknowledgement: I_ACKNOWLEDGE_CLUSTER_WIDE_NO_DELETE
-    openshiftLlmDeploy:
+    llmDeploy:
       enabled: true
       targetNamespace: models
       hfTokenSecretRef:
@@ -290,7 +290,7 @@ exact human-run `oc adm policy add-scc-to-user` command after an admission
 failure; the skill and chart never grant that SCC or `cluster-admin`.
 
 Measured Prometheus/Thanos telemetry is another opt-in
-(`global.sre.openshiftLlmDeploy.metrics.enabled=true`). It creates a separate
+(`global.sre.llmDeploy.metrics.enabled=true`). It creates a separate
 proxy identity that can issue only `GET` to the configured monitoring Service's
 `query`/`query_range` paths. On OpenShift that identity receives the built-in
 read-only `cluster-monitoring-view` role and trusts the injected service CA.
@@ -299,7 +299,7 @@ Prometheus Service and set `metrics.caConfigMapRef.name` when its certificate is
 not anchored in the helper image's system roots.
 
 Namespace-scoped model deletion is a separate opt-in under
-`global.sre.openshiftLlmDeploy.deletion`. It requires the exact namespace,
+`global.sre.llmDeploy.deletion`. It requires the exact namespace,
 `I_ACKNOWLEDGE_NAMESPACE_MODEL_DELETE`, and at least one exact
 `apiGroup`/plural `resource`/`name` tuple in `allowedResources`. Every delete
 RBAC rule uses Kubernetes `resourceNames`; namespace scope is never treated as
@@ -309,7 +309,7 @@ always rejected and no cluster-scoped delete is granted.
 ```yaml
 global:
   sre:
-    openshiftLlmDeploy:
+    llmDeploy:
       deletion:
         enabled: true
         namespace: models
@@ -440,6 +440,53 @@ further and omits them from the prompt entirely. A model-suggested pod name is
 honoured only when it belongs to the failing workload, so text inside a
 container's logs cannot redirect a restart to another pod.
 
+## Read-only storage investigations (opt-in)
+
+```yaml
+global:
+  sre:
+    storageDiagnostics:
+      enabled: true
+```
+
+This installs the first-party `kubernetes-storage` skill for either managed
+Hermes or OpenClaw. It uses the existing authenticated SRE proxy and kubeconfig;
+enabling it grants only the additional StorageClass/CephCluster metadata reads
+needed in `safe` and `read-only` modes. It does not enable autoheal, PVC
+expansion, node/guest execution, filesystem repair, or new write permissions.
+The skill is read-only even when the separate chat proxy uses a write-capable mode.
+
+Example inside an OpenClaw sandbox:
+
+```bash
+/usr/bin/python3 /sandbox/.openclaw/workspace/skills/kubernetes-storage/scripts/diagnose-storage.py \
+  --namespace tenant-app --pvc data --ceph-namespace openshift-storage
+```
+
+Hermes uses `/opt/hermes/.venv/bin/python` and the corresponding script below
+`/sandbox/.hermes/skills`. Namespace is mandatory; PVC is optional. Namespace
+inventory defaults to 20 claims, with a maximum of 100. Over-limit collections,
+missing claims, denied APIs, and unavailable evidence cannot produce a green
+result. Exit codes are 0 for completed collection (inspect `state`), 1 for
+unhealthy evidence, and 2 for incomplete/unverified collection.
+
+Evidence covers PVC/PV UID binding, StorageClass behavior and expansion support,
+consumer pods, resize conditions, exact-PVC events and optional last-reported
+Ceph health. A Bound claim does not prove application I/O, and allocated capacity
+is never represented as filesystem usage or free space. Follow the skill's
+scope, evidence, hypothesis and human-approval workflow before proposing repairs.
+Disabling the feature removes only its chart-owned skill during an acknowledged
+re-seed/recreation; existing user workspace content remains.
+
+### Scope and licensing
+
+This first-party Kubernetes/ODF implementation uses bounded evidence collection,
+separates diagnosis from action, classifies action scope and approval needs, and
+requires verification after any separately authorized repair. Private skill
+content, knowledge graphs, telemetry profiles and credentials are not bundled.
+It does not install an external storage telemetry stack, change the runtime
+image, or enable an additional agent policy engine.
+
 ## Skill bundle and seeding
 
 Hermes integrations must preserve their policy-managed proxy and CA settings
@@ -469,7 +516,7 @@ profile and pin the image digest before deployment.
 Do not let an agent edit planners, validators, runtime defaults, or approval
 hashes to make a blocked deployment pass.
 
-The two skill trees under `files/skills/` are packaged by
+The three skill trees under `files/skills/` are packaged by
 `scripts/build-sre-skills-bundle.py` into one deterministic archive with a
 manifest, split into ConfigMap chunks, and pinned by digest in `values.yaml`.
 The builder injects the same cluster-safety contract into every packaged
@@ -488,6 +535,18 @@ changes the Sandbox configuration identity, so an existing Sandbox must be
 retired first (see [Teardown](#teardown)) and the upgrade run with
 `deployer.lifecycle.seed.runOnUpgrade=true` and
 `deployer.lifecycle.seed.dangerousAcknowledgement=I_ACKNOWLEDGE_SANDBOX_STOPPED`.
+
+### Upgrade from `openshift-llm-deploy`
+
+Rename `global.sre.openshiftLlmDeploy` to `global.sre.llmDeploy` in site
+overlays before upgrading. Update custom tool integrations from
+`OPENSHIFT_LLM_*` to `LLM_*` and skill references to `llm-deploy`. The chart
+does not translate the old values key.
+
+Use the acknowledged stop, re-seed, and recreate lifecycle above to install the
+new bundle and remove the chart-owned legacy skill. Preserve retained volumes
+and user workspace content. Restore `deployer.lifecycle.seed.runOnUpgrade=false`
+after the upgrade. Model deployment still requires final plan confirmation.
 
 ## Verification
 
@@ -511,7 +570,7 @@ containerd 2.3.1, and Helm 4.2.1 confirmed:
 - Downloading gated `meta-llama/Llama-3.1-8B-Instruct` without a token returned
   `huggingface-authentication-required` with guidance to configure the referenced
   Kubernetes Secret and accept model terms, without printing vendor errors.
-- A live `hermes --skills openshift-llm-deploy chat -q` request used cluster
+- A live `hermes --skills llm-deploy chat -q` request used cluster
   tools to read the inference Job and its logs, checked only the configured
   Secret's metadata, and returned `TOKENLESS_AGENT_CHECK_OK`. No HF Secret
   existed, and no Secret contents were returned to the agent.
@@ -572,7 +631,7 @@ helm template test . -f values-kubernetes.yaml --api-versions agents.x-k8s.io/v1
 **Expected result:**
 
 ```text
-Ran 215 tests
+Ran 285 tests
 OK
 ```
 
@@ -640,13 +699,59 @@ start-up.
 
 ## Model deployment handoff
 
-The installed `openshift-llm-deploy/scripts/preflight-model.py` saves the complete
+The installed `llm-deploy/scripts/preflight-model.py` saves the complete
 verified deployment plan with its SHA-256 identity. After explicit final user
 confirmation, `scripts/deploy-plan.py --plan PATH --approved-plan-sha256 HASH
 --confirm` invokes the existing guarded wrapper with all required arguments and
 streams progress. Omit `--confirm` to validate without deployment. Plans expire
 after 30 minutes; changed plans require fresh confirmation. Neither helper
 authorizes arbitrary recipes, bypasses policy, or reads HF Secret data.
+
+## Slack and email notifications for any storage
+
+`values-notifications.example.yaml` turns on both Slack and email delivery for
+auto-heal with either runtime (NemoClaw/Hermes by default, OpenClaw with
+`values-openclaw.example.yaml`). It contains placeholders only: put the SMTP
+host, sender, recipients and Slack channel in a private, untracked overlay and
+the credentials in Kubernetes Secrets referenced by name.
+
+Storage monitoring works for any PVC that reports kubelet volume stats (Ceph,
+local-path, NFS, cloud CSI). The agent decides between acting and notifying:
+an expandable, explicitly targeted PVC can be grown within the existing budget
+and cooldown; anything else is never changed. A non-expandable class, RWX or
+block volume is reported as `blocked` with a storage type (`node-local`, `nfs`,
+`shared-filesystem` or `generic`) and a type-specific, human-only follow-up in
+the Slack and email message. Messages respect `escalationMinSeverity` and are
+deduplicated per incident.
+
+### Enabling storage monitoring on OpenShift
+
+`values-notifications.example.yaml` already carries the OpenShift settings: the
+agent queries the in-cluster Thanos with its own ServiceAccount token and the
+injected service CA, and binds the read-only `cluster-monitoring-view` ClusterRole
+(`autoheal.rbac.storageMetrics.clusterRole`; empty means nothing is granted, and
+nothing is bound unless storage monitoring is enabled). Set the exact namespaces to
+watch and the approved StorageClasses in your private overlay. Series on OpenShift
+have no `cluster` label, so the constant `prometheus` label is the exact source
+identity. Other clusters set `url`, `ca_file` and a label that has one exact value
+on every series.
+
+Behaviours worth knowing:
+
+- **Shared volumes** (ReadWriteMany) mounted on several nodes are reported once per
+  node. They are accepted when every source agrees on capacity; the highest usage
+  and the oldest timestamp are used. An exact repeated source, a capacity
+  disagreement or a source missing from one of the queries still fails closed.
+- **VM disks** are measured inside the guest. When a cloud image splits the disk
+  into `/`, `/boot` and `/boot/efi`, the partition mounted at `/` is used, but only
+  when exactly one partition of that disk is mounted there.
+- **Unknown** results (an unmounted PVC, a stale or missing metric, an unmapped VM
+  disk) are kept in the audit record and never notified per PVC.
+- **A metrics outage** is one failure of the collection cycle. After three
+  consecutive failures the existing collector-error escalation is sent once,
+  instead of one alert per PVC.
+- A non-expandable class is reported with its manual follow-up even when the class
+  is not in the approved list.
 
 ## Auto-heal escalation policy
 
@@ -670,3 +775,23 @@ See this recipe's [third-party notices](THIRD-PARTY-NOTICES), the deployer's
 [third-party notices](../../../tools/kubernetes-deployer/THIRD-PARTY-NOTICES),
 and the repository [third-party notices](../../../../THIRD-PARTY-NOTICES) for
 upstream licenses, versions, immutable artifacts, and local modifications.
+
+## Optional OpenClaw and Slack
+
+See the [OpenShift validation results](docs/openclaw-validation.md) for tested
+runtime, tool execution, workspace retention, Slack delivery, and current limits.
+
+See [runtime selection and Slack onboarding](docs/slack-openclaw.md). Hermes
+remains the default; native Slack chat and outgoing alerts are independent opt-ins.
+The base Slack overlay uses a GET-only proxy and read-only Kubernetes RBAC.
+
+The optional `values-slack-remediation.example.yaml` overlay enables acknowledged
+`protected-advanced` interactive access, the model-deploy skill, and daily
+infrastructure/Hugging Face Slack reports with explicitly selected OpenClaw.
+Authorized Slack users can request application workload changes and named
+deletions; protected namespaces, cluster-scoped mutations/CRDs, Secret data,
+credential/RBAC operations, and PVC deletion remain blocked. See
+[Slack workflow and boundaries](docs/slack-openclaw.md#hugging-face-report-thread-to-deployment)
+for the exact restrictions, root-cause analysis workflow, and delivery checks.
+Model plans still require approval after preflight. Autonomous autoheal has its
+own policy and remains observe/dry-run in this overlay.

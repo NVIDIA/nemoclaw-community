@@ -75,15 +75,15 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 
 {{- define "sre-assistant.metricsCaConfigMapName" -}}
-{{- default (printf "%s-metrics-service-ca" (include "sre-assistant.fullname" .) | trunc 63 | trimSuffix "-") .Values.global.sre.openshiftLlmDeploy.metrics.caConfigMapRef.name -}}
+{{- default (printf "%s-metrics-service-ca" (include "sre-assistant.fullname" .) | trunc 63 | trimSuffix "-") .Values.global.sre.llmDeploy.metrics.caConfigMapRef.name -}}
 {{- end -}}
 
 {{- define "sre-assistant.modelDeployNamespace" -}}
-{{- default .Release.Namespace .Values.global.sre.openshiftLlmDeploy.targetNamespace -}}
+{{- default .Release.Namespace .Values.global.sre.llmDeploy.targetNamespace -}}
 {{- end -}}
 
 {{- define "sre-assistant.modelRunnerServiceAccountName" -}}
-{{- default (printf "%s-llm-runner" (include "sre-assistant.fullname" .) | trunc 63 | trimSuffix "-") .Values.global.sre.openshiftLlmDeploy.modelRunnerServiceAccount.name -}}
+{{- default (printf "%s-llm-runner" (include "sre-assistant.fullname" .) | trunc 63 | trimSuffix "-") .Values.global.sre.llmDeploy.modelRunnerServiceAccount.name -}}
 {{- end -}}
 
 {{- /* https://<service>.<namespace>.svc.cluster.local:<proxy port> */ -}}

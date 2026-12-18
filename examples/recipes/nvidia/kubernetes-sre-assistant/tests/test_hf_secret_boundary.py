@@ -176,7 +176,7 @@ class HfSecretBoundaryTests(unittest.TestCase):
 
 class HfReferenceTests(unittest.TestCase):
     def test_deploy_wrapper_uses_intake_reference_without_unset_hf_environment(self):
-        skill = SOURCE / "files/skills/openshift-llm-deploy"
+        skill = SOURCE / "files/skills/llm-deploy"
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             scripts = root / "scripts"
@@ -203,10 +203,10 @@ class HfReferenceTests(unittest.TestCase):
             oc.chmod(0o755)
             env = os.environ.copy()
             env.update(PATH=str(root) + os.pathsep + env["PATH"],
-                       OPENSHIFT_LLM_TARGET_NAMESPACE="models",
-                       OPENSHIFT_LLM_RUNNER_SERVICE_ACCOUNT="model-runner")
-            env.pop("OPENSHIFT_LLM_HF_SECRET_NAME", None)
-            env.pop("OPENSHIFT_LLM_HF_SECRET_KEY", None)
+                       LLM_TARGET_NAMESPACE="models",
+                       LLM_RUNNER_SERVICE_ACCOUNT="model-runner")
+            env.pop("LLM_HF_SECRET_NAME", None)
+            env.pop("LLM_HF_SECRET_KEY", None)
             command = ["sh", str(scripts / "deploy-model.sh"), "--namespace", "models",
                        "--release", "model", "--model", "example/model", "--node", "gpu-node",
                        "--gpus", "1", "--storage-class", "csi", "--pvc-size", "20Gi",
