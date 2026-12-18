@@ -1,0 +1,389 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+     SPDX-License-Identifier: Apache-2.0
+     The CAD agent chat page (served by web.py): a 3D view of the mesh and the model, a chat column. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAD Agent Chat</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #f7f8f6; --panel: #fff; --ink: #20271f; --muted: #546052; --line: #e3e7e2;
+          --green: #76b900; --tint: #eef6dc; --mesh: #7f8c9b; --model: #76b900; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template: auto 1fr / 1fr var(--chat, 440px);
+         background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, sans-serif; }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; padding: 10px 16px;
+           background: var(--panel); border-bottom: 1px solid var(--line); }
+  header b { font-size: 15px; }
+  header span { color: var(--muted); font-size: 13px; }
+  header i { width: 9px; height: 9px; border-radius: 50%; background: var(--green); align-self: center; }
+
+  #view { position: relative; min-height: 0; overflow: hidden; }
+  #view canvas { display: block; }
+  #view.over::after { content: ''; position: absolute; inset: 10px; border: 2px dashed var(--green);
+                      border-radius: 12px; background: #76b90014; pointer-events: none; }
+  .bar { position: absolute; left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #tools { top: 12px; } #foot { bottom: 12px; align-items: flex-end; pointer-events: none; }
+  #foot > * { pointer-events: auto; }
+  .btn, .seg, .chip { font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+                      color: var(--ink); }
+  .btn { padding: 6px 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: var(--muted); }
+  .btn.go { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+  .btn[aria-disabled="true"], .btn:disabled { opacity: .4; pointer-events: none; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .seg { display: inline-flex; overflow: hidden; }
+  .seg label { padding: 6px 12px; cursor: pointer; }
+  .seg input { display: none; }
+  .seg label:has(input:checked) { background: var(--tint); font-weight: 600; }
+  input[type=range] { accent-color: var(--green); width: 90px; }
+  input[type=checkbox] { accent-color: var(--green); margin: 0; }
+  .gap { flex: 1; }
+
+  #empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px;
+           color: var(--muted); text-align: center; }
+  #empty strong { color: var(--ink); font-size: 20px; font-weight: 600; }
+  #empty svg { width: 54px; height: 54px; stroke: var(--green); fill: none; stroke-width: 1.5; }
+  #card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+          max-width: 300px; font-size: 13px; }
+  #card h4 { margin: 0 0 4px; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; user-select: none; }
+  #card h4::after { content: '–'; color: var(--muted); }
+  #card.min h4 { margin: 0; } #card.min h4::after { content: '+'; }
+  #card.min > :not(h4) { display: none; }
+  #card p { margin: 0 0 6px; color: var(--muted); }
+  #card h5 { margin: 8px 0 2px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  #card .tree span { color: var(--muted); margin-left: 8px; font-size: 12px; }
+  #card table { border-collapse: collapse; width: 100%; }
+  #card td { padding: 1px 0; } #card td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  #card td:nth-child(2) { color: var(--muted); padding: 0 8px; }
+
+  aside { position: relative; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line);
+          background: var(--panel); }
+  #grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; z-index: 1; }
+  #grip:hover, #grip.on { background: var(--line); }
+  #log { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+  #log > * { margin: 0; word-break: break-word; }
+  .you { align-self: flex-end; max-width: 85%; background: var(--tint); border-radius: 12px 12px 2px 12px; padding: 7px 11px; }
+  .text { white-space: pre-wrap; padding: 4px 0; }
+  table.text { white-space: normal; border-collapse: collapse; font-size: 13px; }
+  table.text th, table.text td { border-bottom: 1px solid var(--line); padding: 4px 10px 4px 0; text-align: left; vertical-align: top; }
+  .text code, .step pre { font: 12px/1.45 ui-monospace, monospace; }
+  .text code { background: var(--bg); padding: 0 3px; border-radius: 3px; }
+  .note { color: var(--muted); font-size: 13px; }
+  .step { border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+  .step summary { display: flex; gap: 8px; align-items: center; padding: 5px 9px; cursor: pointer; list-style: none; }
+  .step summary::-webkit-details-marker { display: none; }
+  .step summary b { font-weight: 600; flex: none; }
+  .step summary span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+                       font: 12px ui-monospace, monospace; }
+  .step summary time { color: var(--muted); font-size: 12px; flex: none; font-variant-numeric: tabular-nums; }
+  .step summary::before { content: ''; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--green); }
+  .step.run summary::before { background: none; border: 2px solid var(--line); border-top-color: var(--green);
+                              width: 10px; height: 10px; animation: spin .8s linear infinite; }
+  .step pre { margin: 0; padding: 8px 10px; border-top: 1px solid var(--line); white-space: pre-wrap; max-height: 220px;
+              overflow: auto; background: var(--bg); }
+  .step pre + pre { color: var(--muted); }
+  #log img { max-width: 100%; max-height: 180px; align-self: flex-start; border: 1px solid var(--line); border-radius: 6px;
+             cursor: zoom-in; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #status { padding: 0 14px 6px; color: var(--muted); font-size: 12px; min-height: 22px; }
+  #chips { padding: 0 12px; }
+  .chip { padding: 6px 12px; border-radius: 16px; cursor: pointer; color: var(--muted); }
+  .chip:hover { border-color: var(--green); color: var(--ink); }
+  form { display: flex; gap: 8px; padding: 10px 12px 12px; align-items: flex-end; }
+  textarea { flex: 1; resize: none; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+             background: var(--bg); color: var(--ink); outline: none; }
+  textarea:focus { border-color: var(--green); }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) { body { grid-template: auto 50vh 1fr / 1fr; }
+                              aside { border-left: 0; border-top: 1px solid var(--line); } #grip { display: none; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<header><i></i><b>CAD agent</b><span id="who"></span></header>
+<main id="view">
+  <div id="empty">
+    <svg viewBox="0 0 24 24"><path d="M12 3 3 8v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg>
+    <strong>Drop a mesh (OBJ or STL) here</strong>
+    <label class="btn">or choose a file<input id="file" type="file" accept=".obj,.stl" hidden></label>
+  </div>
+  <div id="tools" class="bar" hidden>
+    <label class="btn"><input id="mesh" type="checkbox" checked><span class="dot" style="background:var(--mesh)"></span>Mesh</label>
+    <label class="btn"><input id="model" type="checkbox" checked><span class="dot" style="background:var(--model)"></span>Model</label>
+    <span class="seg">
+      <label><input type="radio" name="lay" value="" checked>Overlay</label>
+      <label><input type="radio" name="lay" value="apart">Side by side</label>
+    </span>
+    <label class="btn">Opacity<span class="dot" style="background:var(--mesh)"></span><input id="opacity-mesh" type="range" min="0.05" max="1" step="0.05" value="0.35"><span class="dot" style="background:var(--model)"></span><input id="opacity-model" type="range" min="0.05" max="1" step="0.05" value="1"></label>
+    <label class="btn"><input id="spin" type="checkbox">Spin</label>
+    <span class="gap"></span>
+    <label class="btn" for="file">New mesh</label>
+  </div>
+  <div id="foot" class="bar">
+    <div id="card" hidden></div>
+    <span class="gap"></span>
+    <a id="download" class="btn go" href="/model.FCStd" download hidden>Download model.FCStd</a>
+  </div>
+</main>
+<aside>
+  <div id="grip" title="Drag to resize the chat"></div>
+  <div id="log"><p class="note">Give the agent a mesh, then ask it to rebuild it.</p></div>
+  <div id="status"></div>
+  <div id="chips" hidden><button class="chip" type="button">Rebuild this mesh as an editable model</button></div>
+  <form id="ask"><textarea id="msg" rows="2" placeholder="Message the CAD agent (Enter sends)"></textarea><button class="btn go">Send</button></form>
+</aside>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+
+const $ = id => document.getElementById(id);
+const view = $('view'), log = $('log');
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// Viewer. FreeCAD is Z-up; the mesh is translucent over the model.
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(devicePixelRatio);
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.01, 1e5);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.autoRotateSpeed = 1.5;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.2), camera);
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(1, 2, 3); camera.add(sun);
+let dirty = true;  // drawn when the camera moves or something shown changes, not every frame
+const redraw = () => { dirty = true; };
+renderer.setAnimationLoop(() => { if (controls.update() || dirty) { dirty = false; renderer.render(scene, camera); } });
+const materials = {
+  mesh: new THREE.MeshStandardMaterial({ color: css('--mesh'), transparent: true, opacity: +$('opacity-mesh').value, depthWrite: false, side: THREE.DoubleSide }),
+  // Pulled slightly toward the camera: where model and mesh coincide the model shows, not stripes.
+  model: new THREE.MeshStandardMaterial({ color: css('--model'), roughness: 0.6, side: THREE.DoubleSide,
+                                          polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }),
+};
+const url = { mesh: '/reference.obj', model: '/model.obj' };
+const shown = {}, seq = { mesh: 0, model: 0 };  // seq: the latest load per kind; an earlier one is dropped
+const MAX_UPLOAD = 200 * 2 ** 20;  // as web.py: checked here so a too-large file is not sent at all
+
+function fit() {  // the 3D view keeps clear of the saved-model card
+  const card = $('card'), inset = card.hidden ? 0 : card.offsetWidth + 24, w = Math.max(view.clientWidth - inset, 200);
+  const canvas = renderer.domElement;
+  canvas.style.cssText = `position:absolute;top:0;left:${inset}px;width:${w}px;height:${view.clientHeight}px`;
+  renderer.setSize(w, view.clientHeight, false);
+  camera.aspect = w / view.clientHeight; camera.updateProjectionMatrix(); redraw();
+}
+const resized = new ResizeObserver(fit);  // the card resizes when it fills, is minimised or is hidden
+resized.observe(view); resized.observe($('card'));
+
+function clear(kind) {
+  if (!shown[kind]) return;
+  scene.remove(shown[kind]); shown[kind].traverse(o => o.geometry?.dispose()); delete shown[kind]; redraw();
+}
+
+async function load(kind) {  // 204: not there yet
+  const mine = ++seq[kind];
+  try {
+    const res = await fetch(url[kind], { cache: 'no-cache' });  // 304 when unchanged
+    const body = await res.text();
+    if (mine !== seq[kind] || res.status === 204) return;
+    if (kind === 'model' && (res.ok || res.status === 500)) $('download').hidden = false;  // 500: saved, not viewable
+    if (!res.ok) return void (res.status !== 404 && say('note', body));
+    const object = new OBJLoader().parse(body);
+    object.traverse(o => { if (o.isMesh) { o.material = materials[kind]; o.geometry.computeVertexNormals(); } });
+    object.renderOrder = kind === 'mesh' ? 1 : 0;
+    object.visible = $(kind).checked;
+    const first = !shown.mesh && !shown.model;
+    clear(kind); scene.add(shown[kind] = object);
+    $('empty').hidden = true; $('tools').hidden = false;
+    place(first || kind === 'mesh');
+    if (kind === 'model') card();
+    else $('chips').hidden = log.querySelector('.you') !== null;
+  } catch {  // a failed fetch: keep what is shown
+  }
+}
+
+function frame() {
+  const box = new THREE.Box3();
+  Object.values(shown).forEach(o => box.expandByObject(o));
+  const size = box.getSize(new THREE.Vector3()).length();
+  if (!(size > 0)) return;
+  controls.target.copy(box.getCenter(new THREE.Vector3()));
+  camera.position.copy(controls.target).add(new THREE.Vector3(1, -1.4, 0.9).multiplyScalar(size * 1.1));
+}
+
+// Compare: overlaid (where they differ shows), or the model beside the mesh.
+const apart = () => document.querySelector('[name=lay]:checked').value === 'apart';
+function place(reframe = true) {
+  const gap = shown.mesh && apart() ? new THREE.Box3().setFromObject(shown.mesh).getSize(new THREE.Vector3()).x * 1.2 : 0;
+  shown.model?.position.set(gap, 0, 0);
+  if (reframe || gap) frame();
+  redraw();
+}
+document.querySelectorAll('[name=lay]').forEach(r => { r.onchange = () => place(); });
+for (const kind of ['mesh', 'model']) $(kind).onchange = e => { if (shown[kind]) shown[kind].visible = e.target.checked; redraw(); };
+for (const kind of ['mesh', 'model']) $(`opacity-${kind}`).oninput = e => {
+  const m = materials[kind], v = +e.target.value;
+  const transparent = kind === 'mesh' || v < 1;
+  m.needsUpdate = transparent !== m.transparent;  // the shader changes only with this
+  m.opacity = v; m.transparent = transparent; m.depthWrite = !transparent; redraw();
+};
+$('spin').onchange = e => { controls.autoRotate = e.target.checked; };
+
+// The model's card: its size against the mesh's, and the feature tree and named dimensions FreeCAD reports.
+const extent = o => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).toArray().sort((a, b) => b - a);
+async function card() {
+  const box = $('card'), size = extent(shown.model), fmt = v => v.map(x => x.toFixed(1)).join(' × ');
+  box.replaceChildren(el('h4', '', 'Saved model'), el('p', '', `${fmt(size)} mm`));
+  box.firstChild.title = 'Minimise or expand';
+  box.firstChild.onclick = () => box.classList.toggle('min');
+  if (shown.mesh) {
+    const ref = extent(shown.mesh), off = Math.max(...size.map((x, i) => Math.abs(x - ref[i]) / (ref[i] || 1)));
+    box.lastChild.textContent += ` · bounding box ${off < 0.005 ? 'matches' : `within ${(off * 100).toFixed(1)}% of`} the mesh`;
+  }
+  box.hidden = false;
+  try {
+    const { tree = [], dimensions: dims = [] } = await (await fetch('/model.json', { cache: 'no-cache' })).json();
+    if (tree.length) {
+      box.appendChild(el('h5', '', 'Feature tree'));
+      const list = box.appendChild(el('div', 'tree'));
+      for (const t of tree) {
+        const row = list.appendChild(el('div', '', t.label));
+        row.style.paddingLeft = `${(t.depth - 1) * 16}px`;
+        row.appendChild(el('span', '', t.type));
+      }
+    }
+    if (!dims.length) return;
+    box.appendChild(el('h5', '', 'Named dimensions'));
+    const table = box.appendChild(el('table'));
+    for (const d of dims.slice(0, 10)) {
+      const row = table.insertRow();
+      [d.name, d.sketch, `${d.value} ${d.unit}`].forEach(t => { row.insertCell().textContent = t; });
+    }
+    if (dims.length > 10) box.appendChild(el('p', '', `and ${dims.length - 10} more named dimensions`));
+  } catch {  // no list: the card shows the size only
+  }
+}
+
+// The chat's width: drag its left edge (kept for this browser).
+const width = w => document.body.style.setProperty('--chat', Math.min(Math.max(w, 300), innerWidth - 300) + 'px');
+try { const w = +localStorage.getItem('chat-width'); if (w) width(w); } catch {}
+$('grip').onpointerdown = e => {
+  if (e.button !== 0) return;
+  const grip = e.target; grip.setPointerCapture(e.pointerId); grip.classList.add('on');
+  grip.onpointermove = m => width(innerWidth - m.clientX);
+  grip.onpointerup = grip.onpointercancel = () => {
+    grip.onpointermove = grip.onpointerup = grip.onpointercancel = null; grip.classList.remove('on');
+    try { localStorage.setItem('chat-width', parseInt(document.body.style.getPropertyValue('--chat'))); } catch {}
+  };
+};
+
+// Chat: the server streams the agent's steps. A tool call is a row that opens to its command and result.
+const add = node => { log.appendChild(node); log.scrollTop = log.scrollHeight; return node; };
+const say = (kind, text) => add(el('p', kind, text));
+const steps = [];  // tool calls waiting for their result, oldest first (a turn can make several at once)
+
+const inline = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
+  .replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/^#{1,4} (.*)$/gm, '<b>$1</b>');
+
+function prose(text) {  // the agent's answer: bold, code and tables from its Markdown, the rest as written
+  const lines = text.split('\n'), isRow = l => /^\s*\|.*\|\s*$/.test(l);
+  for (let i = 0; i < lines.length;) {
+    let j = i;
+    while (j < lines.length && isRow(lines[j]) === isRow(lines[i])) j++;
+    const block = lines.slice(i, j);
+    if (isRow(lines[i]) && block.length > 1) {
+      const table = add(el('table', 'text'));
+      block.filter(l => !/^[\s|:-]+$/.test(l)).forEach((l, n) => {
+        const row = table.insertRow();
+        l.trim().slice(1, -1).split('|').forEach(c => { row.appendChild(el(n ? 'td' : 'th')).innerHTML = inline(c.trim()); });
+      });
+    } else if (block.join('').trim()) add(el('p', 'text')).innerHTML = inline(block.join('\n').trim());
+    i = j;
+  }
+}
+
+function call({ name, brief, detail }) {  // one line: its command, path or pattern
+  const step = add(el('details', 'step run'));
+  const head = step.appendChild(el('summary'));
+  head.append(el('b', '', name), el('span', '', brief), el('time'));
+  step.appendChild(el('pre', '', detail));
+  step.at = performance.now();
+  steps.push(step);
+}
+
+function result(text) {  // shown only inside its call's row, when the row is opened
+  const step = steps.shift();
+  if (!step) return;
+  step.classList.remove('run');
+  step.querySelector('time').textContent = `${((performance.now() - step.at) / 1000).toFixed(1)} s`;
+  step.appendChild(el('pre', '', text));
+}
+
+function picture(src) {  // what the agent looked at; a click opens it full size
+  const img = add(el('img'));
+  img.src = src; img.alt = 'image the agent looked at'; img.onclick = () => window.open()?.document.body.appendChild(img.cloneNode());
+  img.onload = () => { log.scrollTop = log.scrollHeight; };
+}
+
+async function upload(file) {
+  if (!file) return;
+  if (!/\.(obj|stl)$/i.test(file.name)) return say('note', `${file.name} is not a mesh: give an .obj or .stl file.`);
+  if (file.size > MAX_UPLOAD) return say('note', `${file.name} is larger than 200 MB.`);
+  let res;
+  try {
+    res = await fetch('/upload?name=' + encodeURIComponent(file.name),
+                      { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' } });
+  } catch (err) { return say('note', String(err)); }
+  if (!res.ok) return say('note', await res.text());
+  seq.mesh++; seq.model++; clear('mesh'); clear('model'); $('download').hidden = $('card').hidden = true;
+  log.replaceChildren(); say('note', `${file.name} is the agent's reference mesh.`);
+  load('mesh');
+}
+$('file').onchange = e => { upload(e.target.files[0]); e.target.value = ''; };
+view.ondragover = e => { e.preventDefault(); view.classList.add('over'); };
+view.ondragleave = () => view.classList.remove('over');
+view.ondrop = e => { e.preventDefault(); view.classList.remove('over'); upload(e.dataTransfer.files[0]); };
+
+const handle = { model: () => load('model'), image: picture, call, result, text: prose };
+$('ask').onsubmit = async e => {
+  e.preventDefault();
+  const message = $('msg').value.trim(), button = e.target.querySelector('button');
+  if (!message || button.disabled) return;
+  $('msg').value = ''; button.disabled = true; $('chips').hidden = true; say('you', message);
+  const began = performance.now();
+  const tick = setInterval(() => { $('status').textContent = `Working · ${clock((performance.now() - began) / 1000)}`; }, 250);
+  try {
+    const res = await fetch('/chat', { method: 'POST', body: JSON.stringify({ message }),
+                                   headers: { 'Content-Type': 'application/json' } });
+    if (!res.ok) return say('note', await res.text());
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    for (let chunk; !(chunk = await reader.read()).done;) {
+      const events = (buffer += chunk.value).split('\n\n'); buffer = events.pop();
+      for (const raw of events) {
+        const kind = raw.match(/^event: (.*)$/m)[1], text = JSON.parse(raw.match(/^data: (.*)$/m)[1]);
+        (handle[kind] || (t => say(kind, t)))(text);
+      }
+    }
+  } catch (err) { say('note', String(err)); }
+  finally {
+    clearInterval(tick); steps.splice(0).forEach(step => step.classList.remove('run')); button.disabled = false;
+    $('status').textContent = `Done in ${clock((performance.now() - began) / 1000)}`;
+  }
+};
+$('msg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('ask').requestSubmit(); } };
+document.querySelector('.chip').onclick = e => { $('msg').value = e.target.textContent; $('ask').requestSubmit(); };
+
+fetch('/info').then(r => r.json()).then(i => { $('who').textContent = `${i.agent} · ${i.model}`; }).catch(() => {});
+await load('mesh'); load('model');
+</script>
+</body>
+</html>

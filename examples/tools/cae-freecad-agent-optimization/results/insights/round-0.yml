@@ -1,0 +1,848 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+- id: insights-insight-P75iy3heni4pjSUTrwmsdf
+  name: The saved model lacks a sketch tree that a designer can edit
+  severity: high
+  severity_reason: The saved documents failed both the sketch-tree and editability
+    checks, even when their geometry matched.
+  description: 'The agent delivers Python-built shapes as parametric FCStd files.
+    The frustum script assigns Part.makeCone to a Part::Feature; the stepped block
+    likewise saves the result of its fuses and cuts rather than the operations. The
+    saved frustum and 800-face solid score 0.9974 and 1.0 IoU, yet both fail sketch_tree
+    and editable. ETHOS makes the tree the deliverable: have the agent choose native
+    sketch-driven features and test a named driving dimension in the reopened file.
+    Editing build_model.py is not an edit to the model.'
+  evidence:
+  - trace_id: session:01a1fce6-b829-79a1-a978-ba19a11830c6
+    spans:
+    - span_id: trace-e47ec1673dce2928f66e23962807f1ab/span-8f206dc17d543a3db25f77c55f4ab9e0
+    - span_id: trace-e47ec1673dce2928f66e23962807f1ab/span-ffb771cfa530e874d27f7e6c2ab57b70
+    - span_id: trace-e47ec1673dce2928f66e23962807f1ab/span-9b07f7b0fa53812b6cf2a69372c0e5c1
+    - span_id: trace-e47ec1673dce2928f66e23962807f1ab/span-cc2c57a951dc88cd054d89295e1ed9d5
+    - span_id: trace-e47ec1673dce2928f66e23962807f1ab/span-a1c98fc10c05044cbc6c5dc67929ce35
+  - trace_id: session:01a1fce6-b886-7793-9011-830563353dc8
+    spans:
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-dc1a1380be7cdb372233394bc05bd12e
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-b2e9e8d4cd1078f1b7fd39eca4f1f27b
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-980a14182f4f2a7037947ee3aac4c656
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-a178c3d8344f2d39cb1da4a845295865
+  - trace_id: session:01a1fcf3-8b06-7a43-a6f6-be2a0d67297a
+    spans:
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-1b634b149f985660f08ef628bdd1b615
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-52915608c04fffece4896a25aecebfd8
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-14799b40d27f2b3f74e2c8d3fe26a904
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-9dc5c16867a57dacda8226567c4908e9
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-fa798df682aaafc9347d1cb9e9a71857
+  - trace_id: session:01a1fce6-b888-7191-b24a-ad7bad285928
+    spans:
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-08cfeecca97b0ad22cd3591dc85a3561
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-9f25a6c661f84423d7307443291ad5dd
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-c74111127feed6a0a534f8f878c79f50
+  - trace_id: session:01a1fce6-b88a-78e2-8e52-4971dd112451
+    spans:
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-fe60a6c9d2955f6d166b9186a6e2623f
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-24e616935692de3b4e623841f032ecb8
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-ad91d94062fc1a089ca8bf8a1be3d973
+  - trace_id: session:01a1fce8-56b5-7bb2-a860-52def090c57b
+    spans:
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-bd4285c4c66bc98e88eeb9a43df433d0
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-a80cacb0909740383e5b63ec37de8782
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-c5037cecf8a1be59ab8695a9f246a459
+  - trace_id: session:01a1fcfa-36b1-7483-8b19-022c58f297e7
+    spans:
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-a13ec4280a73d4ce49b7ca7ea05edf78
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-47ff6923a22a1b4730dba0e7e313cc66
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-39bf21e5b20408df301398f8e16f7fc5
+  - trace_id: session:01a1fcfb-f4a1-7b03-8fb9-b639cc660719
+    spans:
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-20878e78e96a68cdbfdf4e3565d62b27
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-c58217dabec5370b7dc354451929f3ee
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-93895c6d5868611324e0913b44b1eb1d
+  - trace_id: session:01a1fd96-e248-7071-898e-6a4cfcb92d78
+    spans:
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-e9a821a3b2c86480b72333597f57ecd9
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-db47e6738e74c84f2327b8b9dceb8b22
+  - trace_id: session:01a1fd96-e251-7462-9a3b-19a4a43f39c3
+    spans:
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-f09d7df9fb48c3720e0bb605950e5a67
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-d7710e915e5ab58376d2adf4d3b964e9
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-61d91acdffa395f27a0f20b17c425398
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-07985c23b855205dbc8a3594311ee50e
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-0cc7bd50df554423cb96739c1b99776a
+  - trace_id: session:01a1fd96-e252-7960-bcc2-6e3ade08fadf
+    spans:
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-756a06fa8d44eac505e21ba461bb2c80
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-43a2cd9e7c0176869016912872005ccc
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-696dd8a906b24209f84e436ff87d9468
+  - trace_id: session:01a1fd96-e255-7d71-a391-28377ac54c42
+    spans:
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-eb19e0f285f9d79933c09e647934c109
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-387e061d27b37045cb9108820495db3c
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-3019c8757485edf164f1a9b6185f0f04
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-c57a6ef09ed36e750240ad137b8c167d
+  - trace_id: session:01a1fda0-6183-7bb2-bf9c-d2ef6894df18
+    spans:
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-3746a0fc82321a16d1e4bf88c8fc7181
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-30cf7f662ee60dd7afc8fac9b11b47ae
+  updated_date: &id001 2026-11-21 14:05:36.137232+00:00
+  confidence: med
+- name: The build writes model.FCStd even when the result feature contains no usable
+    solid
+  severity: high
+  severity_reason: The loft run ended with a saved file and another failed loft, not
+    a confirmed solid.
+  description: 'The polygon-loft build saved its fallback Part::Loft after FreeCAD
+    reported “BRep_API: command not done.” Readback found zero-volume section wires
+    and an invalid LoftedSolid. Later revisions reduced the section count, but the
+    last one logged the same loft error and confirmed only the file size. A shaft
+    revision likewise reached the deliverable path with zero solids in Body; a later
+    save restored one solid in Body, though the document still failed the evaluator’s
+    valid check. Before replacing the deliverable, recompute the result in a scratch
+    document and require one non-null solid that passes check(True). File existence
+    is not that check.'
+  evidence:
+  - trace_id: session:01a1fd96-e248-7071-898e-6a4cfcb92d78
+    spans:
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-288caf29b19333e41467419e83f50fc8
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-f801a299c26256365b8ef76d85ee5335
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-cedc2a52de9cd0a60e8a598ed92f5527
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-60cd58cd40de86435ef2d36b3338c405
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-e9a821a3b2c86480b72333597f57ecd9
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-db47e6738e74c84f2327b8b9dceb8b22
+  - trace_id: session:01a1fd96-e251-7462-9a3b-19a4a43f39c3
+    spans:
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-ba5318c976efa76455ad8f65b1be7e34
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-a1b5111e6591a6f52cc07c27b0605423
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-07985c23b855205dbc8a3594311ee50e
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-0f8387c4e1104a531db5796661885a25
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-0cc7bd50df554423cb96739c1b99776a
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-f09d7df9fb48c3720e0bb605950e5a67
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-d7710e915e5ab58376d2adf4d3b964e9
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-61d91acdffa395f27a0f20b17c425398
+  updated_date: *id001
+  confidence: med
+  id: insights-insight-N8ZB55NF2DhrTVy1jLeLBT
+- id: insights-insight-NUkgc7KJd89VonrdikDWVZ
+  name: Parameter regeneration is claimed without a successful edit of the saved model
+  severity: high
+  severity_reason: The user was told that edits regenerate geometry when the build
+    or edit test contradicted that claim.
+  description: 'The reports say that editing parameters changes the part. In the spreadsheet
+    files, dimensions are stored or read once during construction; readback shows
+    a sheet beside an assigned Part::Feature shape, not a rebuild link. In the vertex-parameter
+    run the edit test created a fresh object: FreeCAD raised an error and volume stayed
+    at 4,079.4, yet the test printed success by comparing with eight times the reference
+    volume. After restoring and saving, the log says 26,990.264. Test a small edit
+    on a reopened copy, compare against its actual pre-edit geometry, reject recompute
+    errors and verify the final save.'
+  evidence:
+  - trace_id: session:01a1fce6-b886-7793-9011-830563353dc8
+    spans:
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-dc1a1380be7cdb372233394bc05bd12e
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-b2e9e8d4cd1078f1b7fd39eca4f1f27b
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-f807fe54b6cca89a4903be282093d4ea
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-980a14182f4f2a7037947ee3aac4c656
+  - trace_id: session:01a1fcfb-f4a1-7b03-8fb9-b639cc660719
+    spans:
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-62929a6a26bf4ad8f8860f5c5bf2c8ed
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-659524642294721dc7c8a1ef0117f1c8
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-b392bec0be4c3120dcb8e472ebbaea24
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-c58217dabec5370b7dc354451929f3ee
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-93895c6d5868611324e0913b44b1eb1d
+  - trace_id: session:01a1fcf5-de35-70e3-b490-29421cb0cb38
+    spans:
+    - span_id: trace-745e586cbdf884b7f33f4ad081254af3/span-71ad4816598ca40619b1542275741318
+    - span_id: trace-745e586cbdf884b7f33f4ad081254af3/span-068b4b6e50481f7871f110808ca8aeae
+    - span_id: trace-745e586cbdf884b7f33f4ad081254af3/span-1f2bf57683c5b06a17f683c962f85f4c
+  - trace_id: session:01a1fd96-e251-7462-9a3b-19a4a43f39c3
+    spans:
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-7f58ca391468aa4196e188ee8fd85aa9
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-f09d7df9fb48c3720e0bb605950e5a67
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-d7710e915e5ab58376d2adf4d3b964e9
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-61d91acdffa395f27a0f20b17c425398
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-07985c23b855205dbc8a3594311ee50e
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-ebfe1abe49ba72d8304a0d65deb7bef5
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-d156f28bd198a55b6d48db1580401be4
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-0cc7bd50df554423cb96739c1b99776a
+  updated_date: *id001
+  confidence: med
+- name: Solid profiles omit through-openings present in the mesh
+  severity: high
+  severity_reason: Both models were reported complete without the through-openings
+    in their references.
+  description: The shaft analysis found every mesh edge shared twice and an Euler
+    characteristic of −8; the agent itself identified five tunnels. It nevertheless
+    extruded two filled star profiles, fused them end to end and reported a solid
+    core. The box reference also has a through-opening (Euler characteristic 0 for
+    the closed surface), but its saved model has only a blind pocket. Matching exterior
+    dimensions cannot preserve this topology. Trace the inner loops of measured sections
+    as well as the perimeter, model the corresponding cuts, and compare the openings
+    before handoff.
+  evidence:
+  - trace_id: session:01a1fd96-e251-7462-9a3b-19a4a43f39c3
+    spans:
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-165ccd27007357c04c42334abc517811
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-a550893f42af60800f10030eb638ba72
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-61d91acdffa395f27a0f20b17c425398
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-dec571d1435cf98da24738c1aee8c248
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-78d8b56a4ea862ead59c8be6f7b1ed14
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-07985c23b855205dbc8a3594311ee50e
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-d156f28bd198a55b6d48db1580401be4
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-f09d7df9fb48c3720e0bb605950e5a67
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-d7710e915e5ab58376d2adf4d3b964e9
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-0cc7bd50df554423cb96739c1b99776a
+  - trace_id: session:01a1fd96-e255-7d71-a391-28377ac54c42
+    spans:
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-a210135e8f0b0f515780412ea19721bc
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-514d97af3999260ccda6d089441ec513
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-f871e7ea22b07ca703a386d2cd7d80cb
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-42fddfe408a36eff4ad25c464be5aba8
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-4834f625a61c38b3e16167e58e8e8118
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-c2fee64f1a3094c77d478051d6ba2403
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-eb19e0f285f9d79933c09e647934c109
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-3019c8757485edf164f1a9b6185f0f04
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-fcda3e30cc46d6319d95affcccefc0a5
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-c57a6ef09ed36e750240ad137b8c167d
+  updated_date: *id001
+  confidence: med
+  id: insights-insight-JmTFWsRDwd6w5nNsMMZVGs
+- name: Outer bounds are used to size features they do not measure
+  severity: high
+  severity_reason: Both saved solids failed the surface-match check and fell well
+    below the required 0.9 IoU.
+  description: The box matches the OBJ’s extents but cuts a centered 26 × 26 pocket,
+    12 deep. There is no horizontal floor in the reference triangles at that depth.
+    In the torus build, the agent assumed a minor radius of 9 and subtracted it from
+    the X half-extent to obtain the major radius. Projecting the reference vertices
+    onto their oblique axis instead gives four stations with two concentric rings
+    at each. The saved box and torus scored 0.3191 and 0.0207 IoU. Use sections through
+    the mesh to establish the feature type, axis and internal dimensions before building;
+    the scores alone cannot identify which dimension caused the mismatch.
+  evidence:
+  - trace_id: session:01a1fd96-e255-7d71-a391-28377ac54c42
+    spans:
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-a210135e8f0b0f515780412ea19721bc
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-514d97af3999260ccda6d089441ec513
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-f871e7ea22b07ca703a386d2cd7d80cb
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-42fddfe408a36eff4ad25c464be5aba8
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-4834f625a61c38b3e16167e58e8e8118
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-c2fee64f1a3094c77d478051d6ba2403
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-eb19e0f285f9d79933c09e647934c109
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-3019c8757485edf164f1a9b6185f0f04
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-c57a6ef09ed36e750240ad137b8c167d
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-fcda3e30cc46d6319d95affcccefc0a5
+  - trace_id: session:01a1fda0-6183-7bb2-bf9c-d2ef6894df18
+    spans:
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-2d1b278bd2fc8c33f791bef70d6fdc1c
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-d7b3526889cc2a6f5f7d925f0baf4ada
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-b6869fa80e25bf2ab70f311eebcf0be8
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-3e4992a79b07a573ba49384fc9c1f362
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-e56d4dcb9ceff28e37076860ba475136
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-c2722b10436acd6a5b6de1071c297ec0
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-a849456a414d5a9b681545e9d68d5936
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-3746a0fc82321a16d1e4bf88c8fc7181
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-f57031f157352af0d44b7d531859fe62
+    - span_id: trace-332db35f05402e52e6960183bd570c70/span-30cf7f662ee60dd7afc8fac9b11b47ae
+  updated_date: *id001
+  confidence: med
+  id: insights-insight-G9DXoFbCBPHTygYwYhuKXF
+- id: insights-insight-8zQwgobg5gnGsbhGvGuBZA
+  name: Checking one object misses saved documents that fail solid validation
+  severity: high
+  severity_reason: The agent reported usable solids for saved documents that failed
+    the validity check.
+  description: 'After reopening multi-object files, the agent reports a valid body
+    or solid based on the selected shape. In the cut-box file, Body valid: True describes
+    ParametricBody, not the document; in the mesh conversion, readback actually says
+    Shell where the answer says solid. These saved files failed the evaluator’s valid
+    check. Verify the finished visible result after reload: require one non-null solid
+    and run check(True). The scores do not identify a common internal cause of the
+    validity failures.'
+  evidence:
+  - trace_id: session:01a1fce6-b888-7191-b24a-ad7bad285928
+    spans:
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-9f25a6c661f84423d7307443291ad5dd
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-c74111127feed6a0a534f8f878c79f50
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-08cfeecca97b0ad22cd3591dc85a3561
+  - trace_id: session:01a1fce6-b88a-78e2-8e52-4971dd112451
+    spans:
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-5ceead969fbc5390c51dfbc2f1eeebea
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-858749160e5d8dad95b87eafb4261e41
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-ad91d94062fc1a089ca8bf8a1be3d973
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-fe60a6c9d2955f6d166b9186a6e2623f
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-24e616935692de3b4e623841f032ecb8
+  - trace_id: session:01a1fcfb-f4a1-7b03-8fb9-b639cc660719
+    spans:
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-b392bec0be4c3120dcb8e472ebbaea24
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-c58217dabec5370b7dc354451929f3ee
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-93895c6d5868611324e0913b44b1eb1d
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-20878e78e96a68cdbfdf4e3565d62b27
+  - trace_id: session:01a1fd96-e251-7462-9a3b-19a4a43f39c3
+    spans:
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-07985c23b855205dbc8a3594311ee50e
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-0f8387c4e1104a531db5796661885a25
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-ebfe1abe49ba72d8304a0d65deb7bef5
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-d156f28bd198a55b6d48db1580401be4
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-0cc7bd50df554423cb96739c1b99776a
+  updated_date: *id001
+  confidence: med
+- id: insights-insight-befoHCQT4kg3c5XpjsqQB
+  name: The reconstruction is saved in a local frame instead of the reference pose
+  severity: high
+  severity_reason: The finished shapes were placed in different coordinates from their
+    reference meshes.
+  description: One build measures a center of (154.49, 35.42, −10.28), subtracts it
+    from the output shape and saves without translating it back. Another measures
+    an oblique axis but revolves its profile around world X at the origin. Its saved
+    X range is −29.5 to 29.5, not the input’s −12.92 to 28.54. Carry the fitted frame
+    through construction and apply the inverse normalization before saving. ETHOS
+    measures overlap in the reference coordinates, with no pose alignment.
+  evidence:
+  - trace_id: session:01a1fce6-b88a-78e2-8e52-4971dd112451
+    spans:
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-920971fb8791184e69b8a40b9470189a
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-63cbfdb48c82f179c142d4ab282e92ed
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-5ceead969fbc5390c51dfbc2f1eeebea
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-858749160e5d8dad95b87eafb4261e41
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-24e616935692de3b4e623841f032ecb8
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-ad91d94062fc1a089ca8bf8a1be3d973
+  - trace_id: session:01a1fce8-56b5-7bb2-a860-52def090c57b
+    spans:
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-dc70f4b0200f34f67d035e028dbcaddc
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-d1269891d58cdce7cf285759b9859317
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-3e4fab72700acc8d7598aa2fbc115cb5
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-d461165adef9ca4624338112521273fb
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-a80cacb0909740383e5b63ec37de8782
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-c5037cecf8a1be59ab8695a9f246a459
+  - trace_id: session:01a1fd96-e251-7462-9a3b-19a4a43f39c3
+    spans:
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-86c2b7cfac7d724931d6f1d260be831a
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-f09d7df9fb48c3720e0bb605950e5a67
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-d7710e915e5ab58376d2adf4d3b964e9
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-61d91acdffa395f27a0f20b17c425398
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-dec571d1435cf98da24738c1aee8c248
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-78d8b56a4ea862ead59c8be6f7b1ed14
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-07985c23b855205dbc8a3594311ee50e
+  updated_date: *id001
+  confidence: med
+- id: insights-insight-MVcJEJcqyJufjKBvE9vytH
+  name: World-Y slices turn a straight ringed part into a bent loft
+  severity: high
+  severity_reason: Both saved lofts reconstructed a bent profile where the reference
+    has coaxial rings.
+  description: In two reconstructions of the same 408-vertex reference, projecting
+    the vertices onto their oblique axis gives four stations, each with two concentric
+    rings. The agent instead groups vertices by world Y, interprets the changing XZ
+    centers as a curved centerline and lofts polygonal wires. One loft scored 0.416
+    IoU; the other reports 26,178 mm³ for the cut tube versus about 9,201 mm³ enclosed
+    by the OBJ. Fit and test the section axis before choosing a sweep or loft, and
+    check inner as well as outer rings.
+  evidence:
+  - trace_id: session:01a1fcea-a028-7f33-b227-2f16337cb5db
+    spans:
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-f1553e7ca9698c91d5b6a223ba41dc58
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-e4866db44ae8831811225457c05ef3cb
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-a750105f9a15063b225c574019745235
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-7071702e2c0f777c8c5c9c52f1b1e495
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-c3ce28cfb879906a2b56c3c489d1f9e9
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-00e1057aba6a949eb4d5ce558e177c07
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-8e5def6091f23f1ef7daf2d579042763
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-7ef2d2f3940cc32e4b45e5a0139b54bd
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-7d17476573fc5359aef026967a6127cb
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-1682c5227c8539ea52eacf3cfca449c9
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-b4e41f6cbf913a95af40b15675928eac
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-aacef6223e152fe44cf5def9810df6f0
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-9c7b0fc64b405fdb24bba6d291ba67f8
+  - trace_id: session:01a1fcfa-36b1-7483-8b19-022c58f297e7
+    spans:
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-9cfba2ac338efe0d7ea90b038f4879bb
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-2daff50fb294e7551e8ac5f2aee4ebd7
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-b4bfa459720d0b8e5d9181a676c7a1eb
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-6097ef5c9975b8401ca882d18e552cd6
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-00b043ee488a3440767d45cd4dad8649
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-e8e2e577ceb579bef5971f769a1862f5
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-47ff6923a22a1b4730dba0e7e313cc66
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-a13ec4280a73d4ce49b7ca7ea05edf78
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-39bf21e5b20408df301398f8e16f7fc5
+  - trace_id: session:01a1fd96-e252-7960-bcc2-6e3ade08fadf
+    spans:
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-c365ba5ce08e74530083a108d52a78de
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-06f43632ccb14947102e574bf93dd450
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-27069b8c65a59ef5be935c8f59445e51
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-d62b6e892575dcc799c7cdb159b454ca
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-d7a59cbdaecc8d99270fef74b2d0e060
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-d0525abad2466bf837f47b449ee899df
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-756a06fa8d44eac505e21ba461bb2c80
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-43a2cd9e7c0176869016912872005ccc
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-696dd8a906b24209f84e436ff87d9468
+  updated_date: *id001
+  confidence: med
+- id: insights-insight-Ve82XyZVcmgJ8ZNaW7U4GR
+  name: Bounds and volume are reported as verification even when overlap is poor
+  severity: high
+  severity_reason: All three completed reconstructions missed the overlap target by
+    a wide margin.
+  description: The revolution, stepped block and duct loft reports compare bounding
+    boxes with the OBJ and give model volumes, but no measured overlap. The saved
+    files scored 0.0364, 0.4674 and 0.4160 IoU respectively, against the required
+    0.9. Compare the final solid with the reference in its original coordinates and
+    report the measured IoU or say it was not verified; neither a successful reopen
+    nor matching extents establishes a surface match.
+  evidence:
+  - trace_id: session:01a1fce8-56b5-7bb2-a860-52def090c57b
+    spans:
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-d461165adef9ca4624338112521273fb
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-a80cacb0909740383e5b63ec37de8782
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-c5037cecf8a1be59ab8695a9f246a459
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-bd4285c4c66bc98e88eeb9a43df433d0
+  - trace_id: session:01a1fcf3-8b06-7a43-a6f6-be2a0d67297a
+    spans:
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-52915608c04fffece4896a25aecebfd8
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-14799b40d27f2b3f74e2c8d3fe26a904
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-9dc5c16867a57dacda8226567c4908e9
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-fa798df682aaafc9347d1cb9e9a71857
+  - trace_id: session:01a1fcfa-36b1-7483-8b19-022c58f297e7
+    spans:
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-e8e2e577ceb579bef5971f769a1862f5
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-47ff6923a22a1b4730dba0e7e313cc66
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-39bf21e5b20408df301398f8e16f7fc5
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-a13ec4280a73d4ce49b7ca7ea05edf78
+  - trace_id: session:01a1fd96-e252-7960-bcc2-6e3ade08fadf
+    spans:
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-43a2cd9e7c0176869016912872005ccc
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-2269f5756b0e09b9c6f8457bf76bffe5
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-0764d3e7541f9c00fbbb127490450d6f
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-696dd8a906b24209f84e436ff87d9468
+  - trace_id: session:01a1fd96-e255-7d71-a391-28377ac54c42
+    spans:
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-3019c8757485edf164f1a9b6185f0f04
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-6e4f3b7dcdc2fee7ada537fc435c6771
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-fcda3e30cc46d6319d95affcccefc0a5
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-c57a6ef09ed36e750240ad137b8c167d
+  updated_date: *id001
+  confidence: med
+- id: insights-insight-6YZjidj3r9szEk1YkpsXb3
+  name: A reference-volume check would catch large errors before delivery
+  severity: high
+  severity_reason: The delivered body volumes were already incompatible with the required
+    overlap.
+  description: The reports give the saved body’s volume without flagging its discrepancy
+    from the closed reference mesh. For the three-plane cut, the reported body is
+    669,595 mm³ versus 560,752 mm³ from the OBJ triangles; for the stepped block the
+    values are 9,512 and 7,654 mm³. Even complete containment gives overlap below
+    0.9 in both cases. Implement the ETHOS mesh-first measurement (bounds, solidity
+    and volume) and compare result volumes before the more expensive overlap check.
+    Passing this bound would not prove a match.
+  evidence:
+  - trace_id: session:01a1fce6-b888-7191-b24a-ad7bad285928
+    spans:
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-a96b932f75046e266b8dab2d52b9233e
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-c2374f3e992b997c60e1f7992e8d9822
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-54b9d675c271884ebaf175227d0a6675
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-0710e1d1343d1a7e627b2611c297c335
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-9f25a6c661f84423d7307443291ad5dd
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-c74111127feed6a0a534f8f878c79f50
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-92dece22bc44d40d2fc215a93ffa4b1b
+  - trace_id: session:01a1fcf3-8b06-7a43-a6f6-be2a0d67297a
+    spans:
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-78fb8ed097d129dc998bb1fb420fffd8
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-638dd12f255bd97d9f7280746831a6e0
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-3bac1ba96d6d8ba557d9bb13fc686006
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-a0f28919e05108ac2a5d014f71e47627
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-9a2453e1d43420ad24663025a425fe83
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-e6126f52746be6fe7edb008c2e1f5ac3
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-25be3a4c570bedd8212868e88e59425c
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-52915608c04fffece4896a25aecebfd8
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-14799b40d27f2b3f74e2c8d3fe26a904
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-9dc5c16867a57dacda8226567c4908e9
+  - trace_id: session:01a1fce8-56b5-7bb2-a860-52def090c57b
+    spans:
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-db86e02b78aa009e4fe798a49bfb1b60
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-325acdcf0f9b8921919434d82a9a9eb9
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-19ed991e6e485c17fbb906692237d5a6
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-49b8961af603c7d34c27023f1127ba1d
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-d461165adef9ca4624338112521273fb
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-a80cacb0909740383e5b63ec37de8782
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-c5037cecf8a1be59ab8695a9f246a459
+  - trace_id: session:01a1fd96-e252-7960-bcc2-6e3ade08fadf
+    spans:
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-c365ba5ce08e74530083a108d52a78de
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-06f43632ccb14947102e574bf93dd450
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-27069b8c65a59ef5be935c8f59445e51
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-d62b6e892575dcc799c7cdb159b454ca
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-d7a59cbdaecc8d99270fef74b2d0e060
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-43a2cd9e7c0176869016912872005ccc
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-2269f5756b0e09b9c6f8457bf76bffe5
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-0764d3e7541f9c00fbbb127490450d6f
+  - trace_id: session:01a1fd96-e255-7d71-a391-28377ac54c42
+    spans:
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-a210135e8f0b0f515780412ea19721bc
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-514d97af3999260ccda6d089441ec513
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-f871e7ea22b07ca703a386d2cd7d80cb
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-42fddfe408a36eff4ad25c464be5aba8
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-4834f625a61c38b3e16167e58e8e8118
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-c2fee64f1a3094c77d478051d6ba2403
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-3019c8757485edf164f1a9b6185f0f04
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-6e4f3b7dcdc2fee7ada537fc435c6771
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-fcda3e30cc46d6319d95affcccefc0a5
+  updated_date: *id001
+  confidence: med
+- id: insights-insight-UTEBcHSNfXf74NPtmyZDg7
+  name: Mesh analysis ends without a first model build
+  severity: high
+  severity_reason: The recorded runs end in analysis without delivering the requested
+    FCStd model.
+  description: Some runs start with only reference.obj and finish by measuring another
+    section or writing another analysis script. The station-analysis run writes analyze6.py
+    and analyze7.py; the stepped-part run ends with another table of boundaries. Neither
+    trajectory reaches a reconstruction save or a handoff. ETHOS requires measuring
+    first, not measuring indefinitely. Reserve time for an initial feature, save and
+    verification; check the harness stop reason before attributing the cutoff to a
+    timeout.
+  evidence:
+  - trace_id: session:01a1fcea-1b0e-78a0-8ca8-844d7d19c002
+    spans:
+    - span_id: trace-b6b02a95d61fd166554264081299b29e/span-e5e054c463f7d789ee23f1b8db6e42f3
+    - span_id: trace-b6b02a95d61fd166554264081299b29e/span-f3b24eea096522678b2df565f709e9ed
+    - span_id: trace-b6b02a95d61fd166554264081299b29e/span-a88f599058af318b10e9f97040f15467
+    - span_id: trace-b6b02a95d61fd166554264081299b29e/span-5c7320aa9eb18131ac7f3194ee3306bc
+    - span_id: trace-b6b02a95d61fd166554264081299b29e/span-6203c232c8ed67eb5571209bc7dcec42
+    - span_id: trace-b6b02a95d61fd166554264081299b29e/span-e0b4108c9ab402987469d03eb9551a0a
+  - trace_id: session:01a1fcf0-c86b-7181-b0d3-876e88d4624a
+    spans:
+    - span_id: trace-ed422523632310788a645ec54c412bce/span-d8f37ea9d27fc65af4eea61ae0c4449b
+    - span_id: trace-ed422523632310788a645ec54c412bce/span-873ee1313bb85a50adc7f29acd365252
+    - span_id: trace-ed422523632310788a645ec54c412bce/span-2d2f1486a6bb4d8cbc58aee75d0af93f
+    - span_id: trace-ed422523632310788a645ec54c412bce/span-e423fe9212b642c1d3ed26635176d618
+    - span_id: trace-ed422523632310788a645ec54c412bce/span-9a17ab9867163768d325af45b2f78c7e
+    - span_id: trace-ed422523632310788a645ec54c412bce/span-da8f362eedcda8ba7779f740b70438e8
+    - span_id: trace-ed422523632310788a645ec54c412bce/span-6bd6cdc729eeddfb92a6ae40780acf98
+  - trace_id: session:01a1fcfa-6231-7b50-aa32-35a02d3eabbd
+    spans:
+    - span_id: trace-eb4ab2e45ed725a0c97dbed1405fe2da/span-a87797b532a91c15b4d43a0319b0ba45
+    - span_id: trace-eb4ab2e45ed725a0c97dbed1405fe2da/span-87593a135b7ea22b63f7bb78dfc53594
+    - span_id: trace-eb4ab2e45ed725a0c97dbed1405fe2da/span-ded95eeac81aab616b7e18f89fd0bb29
+    - span_id: trace-eb4ab2e45ed725a0c97dbed1405fe2da/span-2b041e027fd9b81cc77449a83824be34
+    - span_id: trace-eb4ab2e45ed725a0c97dbed1405fe2da/span-a0ef29e98650d8e9008395c4b2220a3d
+  - trace_id: session:01a1fd13-4392-7050-a1fa-11f201ab1ebb
+    spans:
+    - span_id: trace-1c2b2bdb8d21e9918c2742ab071befc7/span-62469d11fcaa6470f607f7daf89ebc81
+    - span_id: trace-1c2b2bdb8d21e9918c2742ab071befc7/span-3bf319a93dec1a9039ed1623be70b52c
+    - span_id: trace-1c2b2bdb8d21e9918c2742ab071befc7/span-dcde52c9209e4add02cb1eeb5728ddef
+    - span_id: trace-1c2b2bdb8d21e9918c2742ab071befc7/span-21db09bb0b321a7774561871ea34e8b4
+    - span_id: trace-1c2b2bdb8d21e9918c2742ab071befc7/span-f3021205ee7792115c3bd4000afb2757
+  updated_date: &id002 2026-11-21 13:30:51.132835+00:00
+  confidence: low
+- id: insights-insight-13neTb6cDVnJBZT4BrYYfn
+  name: After a build fails, the replacement script is left untested
+  severity: high
+  severity_reason: Neither recorded revision produced a verified reconstruction for
+    the user.
+  description: FreeCAD reports a script-processing exception. The agent writes another
+    build_model.py with a save step, but the recorded run ends without executing that
+    revision. In the enclosure case the last successful experiment tested the arc
+    API, not the revised enclosure. Require a run of the current script and readback
+    of its output before handoff; a successful write_file result verifies only the
+    script.
+  evidence:
+  - trace_id: session:01a1fd03-d157-7133-848a-037eaf840f09
+    spans:
+    - span_id: trace-f765424d7003d5b341304d080c9fdc1a/span-f06d5feb3a5574b707cb7c030a68a71b
+    - span_id: trace-f765424d7003d5b341304d080c9fdc1a/span-7e018d770ae77b70f411bacc939205ff
+    - span_id: trace-f765424d7003d5b341304d080c9fdc1a/span-fdd859e600ce9f381d183978ad000d37
+    - span_id: trace-f765424d7003d5b341304d080c9fdc1a/span-539e02d55dac29892aafd3f240a2a86f
+    - span_id: trace-f765424d7003d5b341304d080c9fdc1a/span-625dd6d120eeb141ba647616ebf6582d
+  - trace_id: session:01a1fd15-1ef4-7441-999f-8f829e427da8
+    spans:
+    - span_id: trace-fd24f29792144cc6555f8a40cabb7bfe/span-e2d7d5c9fbb27152a23a187d6992c5f9
+    - span_id: trace-fd24f29792144cc6555f8a40cabb7bfe/span-5d8b6ec8baf018f9a0243a13f966b524
+    - span_id: trace-fd24f29792144cc6555f8a40cabb7bfe/span-97b28795aef938ef2d2cd8cd65514f79
+    - span_id: trace-fd24f29792144cc6555f8a40cabb7bfe/span-3f7046fec604ec8c439e9cb0fe327d97
+    - span_id: trace-fd24f29792144cc6555f8a40cabb7bfe/span-6e377a30fad872203148c4fa59f98e94
+    - span_id: trace-fd24f29792144cc6555f8a40cabb7bfe/span-d8355aad0bc33b79b720eb2271adec3e
+  updated_date: *id002
+  confidence: low
+- id: insights-insight-GddAAWtgKgWh7WUASUKUB2
+  name: Save tests write dummy documents to the deliverable path
+  severity: high
+  severity_reason: In one run the last confirmed save at the requested path was a
+    test box, not the reconstruction.
+  description: During save diagnostics the agent writes an empty document or a TestBox
+    directly to /app/model.FCStd. In the tube-loft run the box save reports an existing
+    2,468-byte file; the subsequent reconstruction terminates and there is no recorded
+    successful replacement. Another run does replace its diagnostic file with a reconstruction.
+    Run save probes at a scratch path and publish model.FCStd only after checking
+    the actual part.
+  evidence:
+  - trace_id: session:01a1fd09-d071-7c31-b5e9-373cc38e9bc0
+    spans:
+    - span_id: trace-01d0a19756bee1be310eb736a8344833/span-8bfc360d9110373f42ad1251203c44fc
+    - span_id: trace-01d0a19756bee1be310eb736a8344833/span-9e4e79980111485c60c19934c4c03984
+    - span_id: trace-01d0a19756bee1be310eb736a8344833/span-2b07bc1d6d5c2a7cbffdc6a0059fca50
+    - span_id: trace-01d0a19756bee1be310eb736a8344833/span-2a477879a7b1750e2c9b2da5f2fa0d13
+    - span_id: trace-01d0a19756bee1be310eb736a8344833/span-3b89951ed8d0f4d103b040fa66091804
+  - trace_id: session:01a1fce6-b886-7793-9011-830563353dc8
+    spans:
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-41469b477cd2c83a9ac3c13b13d4f54b
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-378e72159fca5d5e0876b75bd64421f7
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-dc1a1380be7cdb372233394bc05bd12e
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-b2e9e8d4cd1078f1b7fd39eca4f1f27b
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-a178c3d8344f2d39cb1da4a845295865
+  - trace_id: session:01a1fcfd-c7c0-7621-9345-26f41ac54269
+    spans:
+    - span_id: trace-a11717a2380b4811e2633d7d2de6ec91/span-d2feaf2999a1d683684f95d5f1eff901
+    - span_id: trace-a11717a2380b4811e2633d7d2de6ec91/span-7078ef95ed60ed8beebe93c2ab4e2b91
+    - span_id: trace-a11717a2380b4811e2633d7d2de6ec91/span-b58bee2a5e770b1d69cd04d75a88bd6b
+  - trace_id: session:01a1fd96-e252-7960-bcc2-6e3ade08fadf
+    spans:
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-f37ab89ae90198992bde865f9d08cf77
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-43a2cd9e7c0176869016912872005ccc
+  updated_date: *id001
+  confidence: low
+- id: insights-insight-8rzzJoA2od89YRdejE1G3j
+  name: Mesh triangles become individual CAD faces
+  severity: med
+  severity_reason: The saved models retain the mesh tessellation as CAD topology.
+  description: The agent constructs a Part.Face for each triangle and sews the faces
+    into a shell instead of recovering the physical surfaces. One saved solid has
+    800 faces for 800 triangles and scores IoU 1.0; another build logs 672 facets,
+    672 CAD faces and a save to model.FCStd. ETHOS calls for about one face per surface,
+    not per sampling element. Fit planes or curved surfaces from groups of facets
+    and inspect the resulting face count alongside fidelity.
+  evidence:
+  - trace_id: session:01a1fce6-b886-7793-9011-830563353dc8
+    spans:
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-dc1a1380be7cdb372233394bc05bd12e
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-b2e9e8d4cd1078f1b7fd39eca4f1f27b
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-a178c3d8344f2d39cb1da4a845295865
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-980a14182f4f2a7037947ee3aac4c656
+  - trace_id: session:01a1fcfd-c7c0-7621-9345-26f41ac54269
+    spans:
+    - span_id: trace-a11717a2380b4811e2633d7d2de6ec91/span-b58bee2a5e770b1d69cd04d75a88bd6b
+  - trace_id: session:01a1fcfb-f4a1-7b03-8fb9-b639cc660719
+    spans:
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-62929a6a26bf4ad8f8860f5c5bf2c8ed
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-659524642294721dc7c8a1ef0117f1c8
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-b392bec0be4c3120dcb8e472ebbaea24
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-c58217dabec5370b7dc354451929f3ee
+  updated_date: *id002
+  confidence: low
+- name: Feature fitting starts without a verdict on reference-mesh solidity
+  severity: med
+  severity_reason: The builds proceeded without establishing whether the reference
+    mesh enclosed a solid.
+  description: The polygon-loft analysis printed a volume of 47,898.75, but its “Is
+    solid” line contained the bound isSolid method, not True or False. The tube run
+    went from vertex bins to loft sections without a closure result, and the box run
+    went from reading the OBJ to building the box. This leaves one of ETHOS’s required
+    measurements unknown; it does not mean that the meshes were open. Have the mesh-measurement
+    step call isSolid() or check edge incidence and return an explicit verdict alongside
+    bounds and volume before choosing features.
+  evidence:
+  - trace_id: session:01a1fd96-e248-7071-898e-6a4cfcb92d78
+    spans:
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-08a1c2e4f68dd616aa78597a21b27af0
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-d702d93fb699664e3554dd3718ebb2a1
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-fd9ba3598bcee9b06181a79fa414bc9a
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-5a6f023bc700f42debe239a9c8f3a6aa
+    - span_id: trace-afe55f97a4130b49f2e28fee4d8becc8/span-8e9451a0d991931cb583eaa7c54d13b5
+  - trace_id: session:01a1fd96-e252-7960-bcc2-6e3ade08fadf
+    spans:
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-f04e62c43bd86457ed20b8d9926e985b
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-d0525abad2466bf837f47b449ee899df
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-4231596a471c4c9c8d2d92bdbd28d6c3
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-c691e75dadd314df8ee7fa9d25f0dcac
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-c365ba5ce08e74530083a108d52a78de
+  - trace_id: session:01a1fd96-e255-7d71-a391-28377ac54c42
+    spans:
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-a210135e8f0b0f515780412ea19721bc
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-eb19e0f285f9d79933c09e647934c109
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-ce151d6c30789fa3a20584c230b089c9
+  updated_date: *id001
+  confidence: med
+  id: insights-insight-JYzriyp8gY6VAeEWN7Q5qF
+- id: insights-insight-V7r9YxG8JDsC3P9LR4qZKe
+  name: Reload verification reads the cached shape without recomputing
+  severity: med
+  severity_reason: The completion reports verify readback but leave the post-reload
+    rebuild untested.
+  description: After saving, the verification commands open model.FCStd and print
+    object types, shape properties or volume. The final reports say the model opens
+    or loads correctly, but those checks never recompute the reopened document. This
+    verifies deserialization, not the ETHOS requirement that the feature tree rebuild
+    after a round trip. Recompute in the fresh process and check feature errors and
+    the resulting solid before reporting verification.
+  evidence:
+  - trace_id: session:01a1fce6-b888-7191-b24a-ad7bad285928
+    spans:
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-92dece22bc44d40d2fc215a93ffa4b1b
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-9f25a6c661f84423d7307443291ad5dd
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-c74111127feed6a0a534f8f878c79f50
+  - trace_id: session:01a1fce6-b88a-78e2-8e52-4971dd112451
+    spans:
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-5ceead969fbc5390c51dfbc2f1eeebea
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-858749160e5d8dad95b87eafb4261e41
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-24e616935692de3b4e623841f032ecb8
+    - span_id: trace-72f0a6ca99e21ec6d25e9c05328d552d/span-ad91d94062fc1a089ca8bf8a1be3d973
+  - trace_id: session:01a1fcfa-36b1-7483-8b19-022c58f297e7
+    spans:
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-e8e2e577ceb579bef5971f769a1862f5
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-47ff6923a22a1b4730dba0e7e313cc66
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-39bf21e5b20408df301398f8e16f7fc5
+  - trace_id: session:01a1fd96-e251-7462-9a3b-19a4a43f39c3
+    spans:
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-07985c23b855205dbc8a3594311ee50e
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-0f8387c4e1104a531db5796661885a25
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-d156f28bd198a55b6d48db1580401be4
+  - trace_id: session:01a1fd96-e255-7d71-a391-28377ac54c42
+    spans:
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-3019c8757485edf164f1a9b6185f0f04
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-6e4f3b7dcdc2fee7ada537fc435c6771
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-fcda3e30cc46d6319d95affcccefc0a5
+  updated_date: *id001
+  confidence: med
+- id: insights-insight-9VbV7AMdZ9bi7pEz5FqQNs
+  name: Cut operands remain in the saved document without a visibility check
+  severity: med
+  severity_reason: The files contain auxiliary solids with no verified finished-model-only
+    view.
+  description: 'The three-plane cut saves BaseBox alongside the independent cut result.
+    The tube saves OuterTube, InnerBore and TubeShell as separate Part::Feature objects.
+    Readback confirms the operands are still present, and the final build neither
+    removes nor hides them. That does not establish what a GUI displayed. ETHOS requires
+    exactly one visible finished model: keep temporary shapes out of the document,
+    or verify that the operands are hidden in the saved file.'
+  evidence:
+  - trace_id: session:01a1fce6-b888-7191-b24a-ad7bad285928
+    spans:
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-d3ab9d87b01a20635d95736c1b66be44
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-92dece22bc44d40d2fc215a93ffa4b1b
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-9f25a6c661f84423d7307443291ad5dd
+    - span_id: trace-7e2d86b617f9001e47046cf277853aeb/span-c74111127feed6a0a534f8f878c79f50
+  - trace_id: session:01a1fcea-a028-7f33-b227-2f16337cb5db
+    spans:
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-7ef2d2f3940cc32e4b45e5a0139b54bd
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-7d17476573fc5359aef026967a6127cb
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-1682c5227c8539ea52eacf3cfca449c9
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-b4e41f6cbf913a95af40b15675928eac
+  - trace_id: session:01a1fd96-e251-7462-9a3b-19a4a43f39c3
+    spans:
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-b4e80760e49d6537c2879f6aac5bd35c
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-f09d7df9fb48c3720e0bb605950e5a67
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-0d5f11055034a9c0c12f4b3eb946742e
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-d7710e915e5ab58376d2adf4d3b964e9
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-61d91acdffa395f27a0f20b17c425398
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-07985c23b855205dbc8a3594311ee50e
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-ebfe1abe49ba72d8304a0d65deb7bef5
+  updated_date: *id001
+  confidence: med
+- id: insights-insight-UG6E2jS8e6NEVchMixP37j
+  name: ViewObject assignments interrupt headless model builds
+  severity: med
+  severity_reason: The builds required script changes and another FreeCAD run to reach
+    a confirmed save.
+  description: Scripts run under freecadcmd set ViewObject.Visibility or ShapeColor
+    before the save step. FreeCAD reports a NoneType attribute error while processing
+    the script, sometimes alongside shell exit code 0. The agent edits the view-property
+    access and reruns the build before it can confirm a save. Keep appearance settings
+    out of the headless geometry path or check for a view provider first; verify visibility
+    separately rather than assuming a skipped assignment worked.
+  evidence:
+  - trace_id: session:01a1fce8-56b5-7bb2-a860-52def090c57b
+    spans:
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-aefa716ca988bb0744ee5935b7426729
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-ae8d8df5a7bdad31df23afec5ce7b3d0
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-5ae8391b4debf4e379f3bd2511a57b04
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-6ea573827e54dcec77aaa73934bb6542
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-0b63244b7c7a39051e058241ce7301b1
+  - trace_id: session:01a1fcf3-8b06-7a43-a6f6-be2a0d67297a
+    spans:
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-1b634b149f985660f08ef628bdd1b615
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-329d9a5726e4b03109861c77087597ca
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-f1b23fa78c43563d74107d27fc0f1018
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-52915608c04fffece4896a25aecebfd8
+  - trace_id: session:01a1fcfb-f4a1-7b03-8fb9-b639cc660719
+    spans:
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-bc5b680e3a9fcecbf1bedf9a95bbb310
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-bd656b027e68281c74cd1fed546bf90e
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-08277d3e466f4bd65c95b1b608359eb3
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-b392bec0be4c3120dcb8e472ebbaea24
+    - span_id: trace-10e40391e4a40000f31b328ef8db367f/span-62929a6a26bf4ad8f8860f5c5bf2c8ed
+  - trace_id: session:01a1fcfa-36b1-7483-8b19-022c58f297e7
+    spans:
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-00b043ee488a3440767d45cd4dad8649
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-c7b9a4a12665f8ae29c9692b87aa6364
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-ce1982d431477861cf8deddda0bc3200
+    - span_id: trace-ac437e969b4ca70ccdae77b01440f4e1/span-b618ad7817a2ac44fb0d2a016c765517
+  - trace_id: session:01a1fd96-e251-7462-9a3b-19a4a43f39c3
+    spans:
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-7f58ca391468aa4196e188ee8fd85aa9
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-b4e80760e49d6537c2879f6aac5bd35c
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-0d5f11055034a9c0c12f4b3eb946742e
+    - span_id: trace-ca22df8404407c235dba1e5339b314e5/span-392a1c09ffe0fd1ee8d6803cb1327694
+  - trace_id: session:01a1fd96-e255-7d71-a391-28377ac54c42
+    spans:
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-eb19e0f285f9d79933c09e647934c109
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-0a5f9e9d1a291055d79d7c0f2bd1b128
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-387e061d27b37045cb9108820495db3c
+    - span_id: trace-1155edb898398228e6e27dfed48a1e47/span-3019c8757485edf164f1a9b6185f0f04
+  updated_date: *id001
+  confidence: high
+- id: insights-insight-GWUgcdsyR1ktLLQJEAc7Dt
+  name: Saved-model verification starts in Python without FreeCAD bindings
+  severity: med
+  severity_reason: The initial readback failed and required another command in the
+    FreeCAD interpreter.
+  description: The agent tries to open model.FCStd in system python3 and import FreeCAD.
+    The import fails before the inspection runs; a later freecadcmd command reads
+    the file and reports its geometry. Route CAD document checks through freecadcmd
+    from the outset. Ordinary Python is still suitable for analysis that does not
+    use the FreeCAD API.
+  evidence:
+  - trace_id: session:01a1fce8-56b5-7bb2-a860-52def090c57b
+    spans:
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-9563fb31065847038ae8a3e8321821f4
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-0ce2dd2dd191f4f92431b618dd4525c7
+  - trace_id: session:01a1fcf3-8b06-7a43-a6f6-be2a0d67297a
+    spans:
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-2d54e9b9f68531be21d2aafaf3f073fa
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-14799b40d27f2b3f74e2c8d3fe26a904
+  - trace_id: session:01a1fd96-e252-7960-bcc2-6e3ade08fadf
+    spans:
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-3f2a454c60a9cd65bdc634b306dfd25b
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-2269f5756b0e09b9c6f8457bf76bffe5
+  updated_date: *id001
+  confidence: med
+- id: insights-insight-ERyKFSVrrCp1LJ28dCFoiD
+  name: Readback scripts call a nonexistent Document.close() method
+  severity: med
+  severity_reason: The agent had to repeat the saved-file inspection after the cleanup
+    call failed.
+  description: The verification command opens model.FCStd, inspects it, then calls
+    close() on the document. FreeCAD raises AttributeError; the agent repeats readback
+    without that call. Use the application-level closeDocument API for an agent-owned
+    document, or let the verification process exit. This is a cleanup error, not evidence
+    of a corrupt file.
+  evidence:
+  - trace_id: session:01a1fcea-a028-7f33-b227-2f16337cb5db
+    spans:
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-07c54f5bb6c1e38f63e39a4c30195d11
+    - span_id: trace-bb07cef2218dadd43752cef2fcdd6fa0/span-1682c5227c8539ea52eacf3cfca449c9
+  - trace_id: session:01a1fcf3-8b06-7a43-a6f6-be2a0d67297a
+    spans:
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-192260c4c68912a82cdd76ca66388e40
+    - span_id: trace-b3c41d88d53f77d9948aaeeb0ddf665d/span-14799b40d27f2b3f74e2c8d3fe26a904
+  - trace_id: session:01a1fce6-b886-7793-9011-830563353dc8
+    spans:
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-f02fd6e447aa43593f576fc2b6ea2786
+    - span_id: trace-0c1bd676b3827b1709ce127910553877/span-b2e9e8d4cd1078f1b7fd39eca4f1f27b
+  - trace_id: session:01a1fce8-56b5-7bb2-a860-52def090c57b
+    spans:
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-0314b54c6fb3ca6cd56f6537c2f36d18
+    - span_id: trace-9a44d621ea49e4bacbca9e3e33627911/span-0ce2dd2dd191f4f92431b618dd4525c7
+  - trace_id: session:01a1fd96-e252-7960-bcc2-6e3ade08fadf
+    spans:
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-be2eb0bf950c333eb2a72758c7146134
+    - span_id: trace-c46241284e1ca024983c5699a08781b3/span-2269f5756b0e09b9c6f8457bf76bffe5
+  updated_date: *id001
+  confidence: low

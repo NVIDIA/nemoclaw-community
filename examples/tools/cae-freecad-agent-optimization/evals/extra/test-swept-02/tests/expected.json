@@ -1,0 +1,26 @@
+{
+ "family": "swept",
+ "size": "train",
+ "hard": false,
+ "seed": 342,
+ "pose": "free",
+ "L": 32.178,
+ "parameters": {
+  "Diameter": 7.9,
+  "tube": false,
+  "WallThickness": 1.4,
+  "BendRadius": 11.9,
+  "LegLength": 16.8,
+  "ArmLength": 9.7
+ },
+ "mesh": {
+  "points": 800,
+  "facets": 1596,
+  "deflection": 0.13724042336384729
+ },
+ "volume": 2215.186024381901,
+ "faces": 5,
+ "features": 1,
+ "sketches": 2,
+ "geometry": 4
+}

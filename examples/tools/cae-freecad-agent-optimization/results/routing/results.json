@@ -1,0 +1,2980 @@
+{
+ "models": {
+  "super": {
+   "name": "Nemotron 3.5 Super VL",
+   "short": "Super VL"
+  },
+  "capable": {
+   "name": "Claude Opus 5.5",
+   "short": "Opus 5.5"
+  }
+ },
+ "routes": {
+  "advisor": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 9,
+    "pass_rate": 0.75,
+    "mean_reward": 0.75,
+    "cost_per_run": 0.1706,
+    "cost_per_passed_run": 0.2275,
+    "judge_cost_share": 0.792,
+    "capable_share_of_calls": 0.0,
+    "stopped_by_limit": 4,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 5,
+    "pass_rate": 0.625,
+    "mean_reward": 0.625,
+    "cost_per_run": 0.2378,
+    "cost_per_passed_run": 0.3805,
+    "judge_cost_share": 0.773,
+    "capable_share_of_calls": 0.0,
+    "stopped_by_limit": 3,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 14,
+    "pass_rate": 0.7,
+    "mean_reward": 0.7,
+    "cost_per_run": 0.1975,
+    "cost_per_passed_run": 0.2822,
+    "judge_cost_share": 0.783,
+    "capable_share_of_calls": 0.0,
+    "stopped_by_limit": 7,
+    "runs_without_calls": 0
+   }
+  },
+  "auto": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 9,
+    "pass_rate": 0.75,
+    "mean_reward": 0.75,
+    "cost_per_run": 0.0815,
+    "cost_per_passed_run": 0.1087,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.082,
+    "stopped_by_limit": 2,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 5,
+    "pass_rate": 0.625,
+    "mean_reward": 0.625,
+    "cost_per_run": 0.0696,
+    "cost_per_passed_run": 0.1114,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.044,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 14,
+    "pass_rate": 0.7,
+    "mean_reward": 0.7,
+    "cost_per_run": 0.0768,
+    "cost_per_passed_run": 0.1097,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.067,
+    "stopped_by_limit": 2,
+    "runs_without_calls": 0
+   }
+  },
+  "capable": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 11,
+    "pass_rate": 0.917,
+    "mean_reward": 0.979,
+    "cost_per_run": 0.1077,
+    "cost_per_passed_run": 0.1174,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 1.0,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 8,
+    "pass_rate": 1.0,
+    "mean_reward": 1.0,
+    "cost_per_run": 0.1474,
+    "cost_per_passed_run": 0.1474,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 1.0,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 19,
+    "pass_rate": 0.95,
+    "mean_reward": 0.988,
+    "cost_per_run": 0.1236,
+    "cost_per_passed_run": 0.1301,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 1.0,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   }
+  },
+  "composite": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 11,
+    "pass_rate": 0.917,
+    "mean_reward": 0.917,
+    "cost_per_run": 0.074,
+    "cost_per_passed_run": 0.0807,
+    "judge_cost_share": 0.016,
+    "capable_share_of_calls": 0.296,
+    "stopped_by_limit": 1,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 4,
+    "pass_rate": 0.5,
+    "mean_reward": 0.594,
+    "cost_per_run": 0.0663,
+    "cost_per_passed_run": 0.1325,
+    "judge_cost_share": 0.025,
+    "capable_share_of_calls": 0.099,
+    "stopped_by_limit": 1,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 15,
+    "pass_rate": 0.75,
+    "mean_reward": 0.787,
+    "cost_per_run": 0.0709,
+    "cost_per_passed_run": 0.0945,
+    "judge_cost_share": 0.019,
+    "capable_share_of_calls": 0.207,
+    "stopped_by_limit": 2,
+    "runs_without_calls": 0
+   }
+  },
+  "escalation": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 7,
+    "pass_rate": 0.583,
+    "mean_reward": 0.658,
+    "cost_per_run": 0.0412,
+    "cost_per_passed_run": 0.0707,
+    "judge_cost_share": 0.206,
+    "capable_share_of_calls": 0.0,
+    "stopped_by_limit": 5,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 4,
+    "pass_rate": 0.5,
+    "mean_reward": 0.594,
+    "cost_per_run": 0.0526,
+    "cost_per_passed_run": 0.1052,
+    "judge_cost_share": 0.187,
+    "capable_share_of_calls": 0.0,
+    "stopped_by_limit": 4,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 11,
+    "pass_rate": 0.55,
+    "mean_reward": 0.633,
+    "cost_per_run": 0.0458,
+    "cost_per_passed_run": 0.0833,
+    "judge_cost_share": 0.197,
+    "capable_share_of_calls": 0.0,
+    "stopped_by_limit": 9,
+    "runs_without_calls": 0
+   }
+  },
+  "opus-first": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 12,
+    "pass_rate": 1.0,
+    "mean_reward": 1.0,
+    "cost_per_run": 0.0912,
+    "cost_per_passed_run": 0.0912,
+    "judge_cost_share": 0.019,
+    "capable_share_of_calls": 0.419,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 7,
+    "pass_rate": 0.875,
+    "mean_reward": 0.969,
+    "cost_per_run": 0.1034,
+    "cost_per_passed_run": 0.1182,
+    "judge_cost_share": 0.013,
+    "capable_share_of_calls": 0.398,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 19,
+    "pass_rate": 0.95,
+    "mean_reward": 0.988,
+    "cost_per_run": 0.0961,
+    "cost_per_passed_run": 0.1011,
+    "judge_cost_share": 0.016,
+    "capable_share_of_calls": 0.41,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   }
+  },
+  "opus-on-errors": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 11,
+    "pass_rate": 0.917,
+    "mean_reward": 0.917,
+    "cost_per_run": 0.0965,
+    "cost_per_passed_run": 0.1053,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.7,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 8,
+    "pass_rate": 1.0,
+    "mean_reward": 1.0,
+    "cost_per_run": 0.1454,
+    "cost_per_passed_run": 0.1454,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.597,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 19,
+    "pass_rate": 0.95,
+    "mean_reward": 0.95,
+    "cost_per_run": 0.116,
+    "cost_per_passed_run": 0.1222,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.65,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   }
+  },
+  "opus-until-clean": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 11,
+    "pass_rate": 0.917,
+    "mean_reward": 0.917,
+    "cost_per_run": 0.085,
+    "cost_per_passed_run": 0.0927,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.477,
+    "stopped_by_limit": 1,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 7,
+    "pass_rate": 0.875,
+    "mean_reward": 0.875,
+    "cost_per_run": 0.1004,
+    "cost_per_passed_run": 0.1148,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.593,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 18,
+    "pass_rate": 0.9,
+    "mean_reward": 0.9,
+    "cost_per_run": 0.0912,
+    "cost_per_passed_run": 0.1013,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.518,
+    "stopped_by_limit": 1,
+    "runs_without_calls": 0
+   }
+  },
+  "plan-execute": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 12,
+    "pass_rate": 1.0,
+    "mean_reward": 1.0,
+    "cost_per_run": 0.1141,
+    "cost_per_passed_run": 0.1141,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.976,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 7,
+    "pass_rate": 0.875,
+    "mean_reward": 0.969,
+    "cost_per_run": 0.1412,
+    "cost_per_passed_run": 0.1614,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 1.0,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 19,
+    "pass_rate": 0.95,
+    "mean_reward": 0.988,
+    "cost_per_run": 0.1249,
+    "cost_per_passed_run": 0.1315,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.985,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   }
+  },
+  "random": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 11,
+    "pass_rate": 0.917,
+    "mean_reward": 0.917,
+    "cost_per_run": 0.1756,
+    "cost_per_passed_run": 0.1915,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.495,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 7,
+    "pass_rate": 0.875,
+    "mean_reward": 0.875,
+    "cost_per_run": 0.1247,
+    "cost_per_passed_run": 0.1425,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.458,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 18,
+    "pass_rate": 0.9,
+    "mean_reward": 0.9,
+    "cost_per_run": 0.1552,
+    "cost_per_passed_run": 0.1725,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.483,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   }
+  },
+  "super": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 9,
+    "pass_rate": 0.75,
+    "mean_reward": 0.75,
+    "cost_per_run": 0.0335,
+    "cost_per_passed_run": 0.0446,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.0,
+    "stopped_by_limit": 3,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 5,
+    "pass_rate": 0.625,
+    "mean_reward": 0.625,
+    "cost_per_run": 0.0375,
+    "cost_per_passed_run": 0.06,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.0,
+    "stopped_by_limit": 6,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 14,
+    "pass_rate": 0.7,
+    "mean_reward": 0.7,
+    "cost_per_run": 0.0351,
+    "cost_per_passed_run": 0.0501,
+    "judge_cost_share": 0.0,
+    "capable_share_of_calls": 0.0,
+    "stopped_by_limit": 9,
+    "runs_without_calls": 0
+   }
+  },
+  "task": {
+   "val": {
+    "runs": 12,
+    "tasks": 12,
+    "passed": 12,
+    "pass_rate": 1.0,
+    "mean_reward": 1.0,
+    "cost_per_run": 0.1425,
+    "cost_per_passed_run": 0.1425,
+    "judge_cost_share": 0.118,
+    "capable_share_of_calls": 0.573,
+    "stopped_by_limit": 0,
+    "runs_without_calls": 0
+   },
+   "test": {
+    "runs": 8,
+    "tasks": 8,
+    "passed": 8,
+    "pass_rate": 1.0,
+    "mean_reward": 1.0,
+    "cost_per_run": 0.1556,
+    "cost_per_passed_run": 0.1556,
+    "judge_cost_share": 0.106,
+    "capable_share_of_calls": 0.567,
+    "stopped_by_limit": 1,
+    "runs_without_calls": 0
+   },
+   "all": {
+    "runs": 20,
+    "tasks": 20,
+    "passed": 20,
+    "pass_rate": 1.0,
+    "mean_reward": 1.0,
+    "cost_per_run": 0.1477,
+    "cost_per_passed_run": 0.1477,
+    "judge_cost_share": 0.113,
+    "capable_share_of_calls": 0.571,
+    "stopped_by_limit": 1,
+    "runs_without_calls": 0
+   }
+  }
+ },
+ "runs": {
+  "advisor": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.15933026000000003,
+     "judge_cost": 0.14733100000000002,
+     "on_capable": 0
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.16781291,
+     "judge_cost": 0.14737360000000002,
+     "on_capable": 0
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.18248845000000002,
+     "judge_cost": 0.16298360000000003,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.16382175000000002,
+     "judge_cost": 0.1472236,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.16428220000000002,
+     "judge_cost": 0.14667360000000002,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 14,
+     "cost": 0.054678769999999995,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "timeout",
+     "calls": 13,
+     "cost": 0.24789797000000002,
+     "judge_cost": 0.18724860000000002,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 12,
+     "cost": 0.40929008000000006,
+     "judge_cost": 0.36819808000000004,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 11,
+     "cost": 0.07335203,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.18829141,
+     "judge_cost": 0.1613286,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.16986555,
+     "judge_cost": 0.1533786,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 15,
+     "cost": 0.06649601,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.12476284,
+     "judge_cost": 0.1043686,
+     "on_capable": 0
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 34,
+     "cost": 0.32819660000000006,
+     "judge_cost": 0.26709360000000004,
+     "on_capable": 0
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 18,
+     "cost": 0.07769693999999999,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.18444778,
+     "judge_cost": 0.1597686,
+     "on_capable": 0
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 24,
+     "cost": 0.58461217,
+     "judge_cost": 0.50064475,
+     "on_capable": 0
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 16,
+     "cost": 0.29762827000000003,
+     "judge_cost": 0.2588397,
+     "on_capable": 0
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 32,
+     "cost": 0.09864346,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 14,
+     "cost": 0.20657747,
+     "judge_cost": 0.18061860000000002,
+     "on_capable": 0
+    }
+   ]
+  },
+  "auto": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.00865797,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 13,
+     "cost": 0.23153531000000002,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 7,
+     "cost": 0.02240551,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.02072871,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 12,
+     "cost": 0.0294015,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.034281559999999996,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 12,
+     "cost": 0.23130041,
+     "judge_cost": 0.0,
+     "on_capable": 3
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.02165701,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 16,
+     "cost": 0.04596909,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 21,
+     "cost": 0.03720469,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.039713069999999996,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.25551829000000004,
+     "judge_cost": 0.0,
+     "on_capable": 3
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 13,
+     "cost": 0.24463068999999998,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.05188233,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.06665346999999999,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 18,
+     "cost": 0.02815529,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 12,
+     "cost": 0.07349494999999999,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.02117809,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.04816018,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.022728659999999998,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    }
+   ]
+  },
+  "capable": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.0777858,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.0985506,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.14642460000000002,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.064987,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.07610460000000001,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.14503480000000002,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.10422980000000001,
+     "judge_cost": 0.0,
+     "on_capable": 8
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.102677,
+     "judge_cost": 0.0,
+     "on_capable": 8
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.1794862,
+     "judge_cost": 0.0,
+     "on_capable": 7
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.055133800000000004,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.0622718,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 0.75,
+     "passed": false,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.1792496,
+     "judge_cost": 0.0,
+     "on_capable": 10
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.1086462,
+     "judge_cost": 0.0,
+     "on_capable": 8
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.0750148,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.261948,
+     "judge_cost": 0.0,
+     "on_capable": 10
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.0803002,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.24263280000000004,
+     "judge_cost": 0.0,
+     "on_capable": 7
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.0971758,
+     "judge_cost": 0.0,
+     "on_capable": 7
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.24323240000000002,
+     "judge_cost": 0.0,
+     "on_capable": 9
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.07058020000000001,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    }
+   ]
+  },
+  "composite": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.013398279999999999,
+     "judge_cost": 0.0011929999999999996,
+     "on_capable": 0
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.1831877,
+     "judge_cost": 0.0021980000000000055,
+     "on_capable": 2
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.07493256000000001,
+     "judge_cost": 0.0007975000000000065,
+     "on_capable": 4
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.02125425,
+     "judge_cost": 0.0006529999999999973,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.08939011000000001,
+     "judge_cost": 0.0007220000000000004,
+     "on_capable": 3
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.13140336,
+     "judge_cost": 0.0013514999999999777,
+     "on_capable": 4
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.09459037000000001,
+     "judge_cost": 0.0009844999999999993,
+     "on_capable": 6
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.02983354,
+     "judge_cost": 0.000895,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 10,
+     "cost": 0.046335839999999996,
+     "judge_cost": 0.0021979999999999986,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.037491760000000006,
+     "judge_cost": 0.001122000000000005,
+     "on_capable": 3
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.04591233,
+     "judge_cost": 0.0011699999999999974,
+     "on_capable": 3
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.11991218000000002,
+     "judge_cost": 0.0010665000000000119,
+     "on_capable": 4
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.02227435,
+     "judge_cost": 0.0021979999999999986,
+     "on_capable": 0
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 0.75,
+     "passed": false,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.02728804,
+     "judge_cost": 0.002198000000000002,
+     "on_capable": 0
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.04307262,
+     "judge_cost": 0.0009970000000000048,
+     "on_capable": 0
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.16273379999999998,
+     "judge_cost": 0.0014879999999999893,
+     "on_capable": 1
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.13964231000000002,
+     "judge_cost": 0.001909999999999995,
+     "on_capable": 4
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "timeout",
+     "calls": 24,
+     "cost": 0.05190573,
+     "judge_cost": 0.0021979999999999986,
+     "on_capable": 0
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.043500159999999996,
+     "judge_cost": 0.0006784999999999985,
+     "on_capable": 0
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.03961636,
+     "judge_cost": 0.0016134999999999969,
+     "on_capable": 3
+    }
+   ]
+  },
+  "escalation": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.02494399,
+     "judge_cost": 0.006180560000000002,
+     "on_capable": 0
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.015902529999999998,
+     "judge_cost": 0.0039621599999999976,
+     "on_capable": 0
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.030168769999999998,
+     "judge_cost": 0.007955839999999999,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.02601864,
+     "judge_cost": 0.0040361600000000004,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 0.9,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 15,
+     "cost": 0.05903696,
+     "judge_cost": 0.015824030000000003,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 9,
+     "cost": 0.04712644999999999,
+     "judge_cost": 0.009473559999999999,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.06340709,
+     "judge_cost": 0.009089120000000006,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.030558,
+     "judge_cost": 0.00566583,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 10,
+     "cost": 0.05330414,
+     "judge_cost": 0.00980085,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.03102648,
+     "judge_cost": 0.0067075699999999995,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 12,
+     "cost": 0.05991114,
+     "judge_cost": 0.012581580000000002,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 12,
+     "cost": 0.053532979999999994,
+     "judge_cost": 0.010507799999999998,
+     "on_capable": 0
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.03183369,
+     "judge_cost": 0.006516859999999999,
+     "on_capable": 0
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 0.75,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 9,
+     "cost": 0.044707409999999996,
+     "judge_cost": 0.007622810000000001,
+     "on_capable": 0
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.06257955999999999,
+     "judge_cost": 0.005313409999999998,
+     "on_capable": 0
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 12,
+     "cost": 0.05156278,
+     "judge_cost": 0.010342440000000001,
+     "on_capable": 0
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 19,
+     "cost": 0.09294714999999999,
+     "judge_cost": 0.019004510000000002,
+     "on_capable": 0
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.03162314,
+     "judge_cost": 0.004642730000000001,
+     "on_capable": 0
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 15,
+     "cost": 0.05959655999999999,
+     "judge_cost": 0.012037069999999997,
+     "on_capable": 0
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "timeout",
+     "calls": 13,
+     "cost": 0.04610205999999999,
+     "judge_cost": 0.013205979999999999,
+     "on_capable": 0
+    }
+   ]
+  },
+  "opus-first": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.07780187000000001,
+     "judge_cost": 0.0007780000000000009,
+     "on_capable": 4
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.060448480000000006,
+     "judge_cost": 0.0021979999999999986,
+     "on_capable": 4
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 18,
+     "cost": 0.09264316,
+     "judge_cost": 0.0021979999999999916,
+     "on_capable": 4
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.0598652,
+     "judge_cost": 0.0014155,
+     "on_capable": 4
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.04015073,
+     "judge_cost": 0.0021979999999999986,
+     "on_capable": 3
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.17173486000000002,
+     "judge_cost": 0.0021980000000000055,
+     "on_capable": 5
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.06532581,
+     "judge_cost": 0.001523499999999997,
+     "on_capable": 4
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.07376999000000001,
+     "judge_cost": 0.0009875000000000023,
+     "on_capable": 5
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.18229921000000002,
+     "judge_cost": 0.0021980000000000055,
+     "on_capable": 5
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.03939904,
+     "judge_cost": 0.0006765000000000035,
+     "on_capable": 3
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.043443180000000005,
+     "judge_cost": 0.002079500000000005,
+     "on_capable": 3
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.18729528000000004,
+     "judge_cost": 0.0021980000000000055,
+     "on_capable": 5
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.07100367,
+     "judge_cost": 0.0006224999999999981,
+     "on_capable": 4
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.054657330000000004,
+     "judge_cost": 0.001634499999999997,
+     "on_capable": 4
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 0.75,
+     "passed": false,
+     "ended": "done",
+     "calls": 18,
+     "cost": 0.16902104,
+     "judge_cost": 0.001587000000000005,
+     "on_capable": 4
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 13,
+     "cost": 0.060178510000000004,
+     "judge_cost": 0.000895,
+     "on_capable": 4
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.15375386000000002,
+     "judge_cost": 0.0013440000000000119,
+     "on_capable": 4
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.0695805,
+     "judge_cost": 0.0021445000000000075,
+     "on_capable": 5
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 14,
+     "cost": 0.2108028,
+     "judge_cost": 0.001168499999999989,
+     "on_capable": 5
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.038132849999999996,
+     "judge_cost": 0.0014244999999999952,
+     "on_capable": 3
+    }
+   ]
+  },
+  "opus-on-errors": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.1293862,
+     "judge_cost": 0.0,
+     "on_capable": 7
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.12054820000000001,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.07216204000000001,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.08320283,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.07020928,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.10833678000000001,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.055850210000000004,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.06316869,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 16,
+     "cost": 0.11278658000000001,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.054224800000000004,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.06180580000000001,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.22646893,
+     "judge_cost": 0.0,
+     "on_capable": 7
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.07065464,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.08722600000000001,
+     "judge_cost": 0.0,
+     "on_capable": 7
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 13,
+     "cost": 0.21833803000000002,
+     "judge_cost": 0.0,
+     "on_capable": 7
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.05235134,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.15185084000000001,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 16,
+     "cost": 0.11840153,
+     "judge_cost": 0.0,
+     "on_capable": 7
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 16,
+     "cost": 0.4202561,
+     "judge_cost": 0.0,
+     "on_capable": 9
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.04374833,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    }
+   ]
+  },
+  "opus-until-clean": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.06068760000000001,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.0664586,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.07851913,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.049951260000000004,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.047980880000000004,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 30,
+     "cost": 0.12923087,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.05355991,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.06380849000000001,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 17,
+     "cost": 0.15951678,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.038995230000000006,
+     "judge_cost": 0.0,
+     "on_capable": 3
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.044898480000000004,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.22649373,
+     "judge_cost": 0.0,
+     "on_capable": 7
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.05681760000000001,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.04329994,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 12,
+     "cost": 0.20173334,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.053892060000000006,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.12681268,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.06449496,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.19907996000000003,
+     "judge_cost": 0.0,
+     "on_capable": 7
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.0572872,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    }
+   ]
+  },
+  "plan-execute": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.07239380000000001,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.09191200000000001,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.1125566,
+     "judge_cost": 0.0,
+     "on_capable": 8
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.10376740000000001,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.0881136,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.1492272,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 13,
+     "cost": 0.1426934,
+     "judge_cost": 0.0,
+     "on_capable": 13
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.1396848,
+     "judge_cost": 0.0,
+     "on_capable": 10
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.1878446,
+     "judge_cost": 0.0,
+     "on_capable": 8
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.055959800000000004,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.060112200000000005,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.16448623,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.11427380000000001,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.1394968,
+     "judge_cost": 0.0,
+     "on_capable": 8
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 0.75,
+     "passed": false,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.18981640000000002,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.0715646,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.18345920000000002,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.1358996,
+     "judge_cost": 0.0,
+     "on_capable": 10
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.23553400000000002,
+     "judge_cost": 0.0,
+     "on_capable": 8
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.05986620000000001,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    }
+   ]
+  },
+  "random": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.10035547000000002,
+     "judge_cost": 0.0,
+     "on_capable": 3
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.13715853,
+     "judge_cost": 0.0,
+     "on_capable": 2
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.18183491,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 12,
+     "cost": 0.11851974000000001,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.12001945,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.26393865000000005,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.09476116000000001,
+     "judge_cost": 0.0,
+     "on_capable": 4
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.17137033000000002,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.5126229,
+     "judge_cost": 0.0,
+     "on_capable": 6
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.03340017,
+     "judge_cost": 0.0,
+     "on_capable": 2
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.15470106,
+     "judge_cost": 0.0,
+     "on_capable": 3
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.21815687000000003,
+     "judge_cost": 0.0,
+     "on_capable": 3
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.09043630000000001,
+     "judge_cost": 0.0,
+     "on_capable": 3
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.07818509000000001,
+     "judge_cost": 0.0,
+     "on_capable": 5
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.10804626,
+     "judge_cost": 0.0,
+     "on_capable": 2
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.14805957,
+     "judge_cost": 0.0,
+     "on_capable": 3
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.20996276,
+     "judge_cost": 0.0,
+     "on_capable": 2
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.12487896,
+     "judge_cost": 0.0,
+     "on_capable": 1
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.19767295000000001,
+     "judge_cost": 0.0,
+     "on_capable": 3
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.04015287000000001,
+     "judge_cost": 0.0,
+     "on_capable": 3
+    }
+   ]
+  },
+  "super": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.019862249999999998,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "timeout",
+     "calls": 18,
+     "cost": 0.04388167,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.02145882,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.02232208,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.01746751,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 10,
+     "cost": 0.04493606,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.032191849999999994,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.04050824,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.03190609,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.02112977,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "timeout",
+     "calls": 21,
+     "cost": 0.06794038999999999,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.038069479999999996,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "timeout",
+     "calls": 11,
+     "cost": 0.051344179999999996,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 16,
+     "cost": 0.03635073,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 9,
+     "cost": 0.0392348,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "timeout",
+     "calls": 18,
+     "cost": 0.03554537,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 9,
+     "cost": 0.032351359999999996,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "timeout",
+     "calls": 12,
+     "cost": 0.028917179999999997,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 0.0,
+     "passed": false,
+     "ended": "timeout",
+     "calls": 12,
+     "cost": 0.0515652,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 10,
+     "cost": 0.024545809999999998,
+     "judge_cost": 0.0,
+     "on_capable": 0
+    }
+   ]
+  },
+  "task": {
+   "val": [
+    {
+     "task": "val-lofted-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.17532093,
+     "judge_cost": 0.018328860000000002,
+     "on_capable": 3
+    },
+    {
+     "task": "val-lofted-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.11271726,
+     "judge_cost": 0.016277849999999996,
+     "on_capable": 5
+    },
+    {
+     "task": "val-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.10100576000000001,
+     "judge_cost": 0.015914850000000008,
+     "on_capable": 5
+    },
+    {
+     "task": "val-prismatic-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.07381846,
+     "judge_cost": 0.014141590000000002,
+     "on_capable": 5
+    },
+    {
+     "task": "val-prismatic-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.15527684,
+     "judge_cost": 0.018652520000000006,
+     "on_capable": 3
+    },
+    {
+     "task": "val-prismatic-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.21694184,
+     "judge_cost": 0.02102077999999999,
+     "on_capable": 4
+    },
+    {
+     "task": "val-revolved-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.08743671,
+     "judge_cost": 0.015551399999999993,
+     "on_capable": 5
+    },
+    {
+     "task": "val-revolved-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.09240755,
+     "judge_cost": 0.010360949999999994,
+     "on_capable": 5
+    },
+    {
+     "task": "val-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.15564612,
+     "judge_cost": 0.012665359999999987,
+     "on_capable": 5
+    },
+    {
+     "task": "val-shell-01",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.15247592000000001,
+     "judge_cost": 0.01584400999999999,
+     "on_capable": 4
+    },
+    {
+     "task": "val-shell-02",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.17935185,
+     "judge_cost": 0.024462890000000015,
+     "on_capable": 7
+    },
+    {
+     "task": "val-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 11,
+     "cost": 0.20786171,
+     "judge_cost": 0.01847080000000001,
+     "on_capable": 4
+    }
+   ],
+   "test": [
+    {
+     "task": "test-lofted-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 9,
+     "cost": 0.06718837999999999,
+     "judge_cost": 0.019503459999999993,
+     "on_capable": 2
+    },
+    {
+     "task": "test-lofted-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 5,
+     "cost": 0.1527583,
+     "judge_cost": 0.012021589999999999,
+     "on_capable": 2
+    },
+    {
+     "task": "test-prismatic-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 7,
+     "cost": 0.21367138000000002,
+     "judge_cost": 0.01688556000000002,
+     "on_capable": 5
+    },
+    {
+     "task": "test-prismatic-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.09306554,
+     "judge_cost": 0.0164725,
+     "on_capable": 4
+    },
+    {
+     "task": "test-revolved-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 8,
+     "cost": 0.2354137,
+     "judge_cost": 0.019564159999999997,
+     "on_capable": 4
+    },
+    {
+     "task": "test-revolved-small",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 6,
+     "cost": 0.08049493,
+     "judge_cost": 0.012107090000000001,
+     "on_capable": 5
+    },
+    {
+     "task": "test-shell-hard",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "timeout",
+     "calls": 13,
+     "cost": 0.35758591,
+     "judge_cost": 0.029648689999999978,
+     "on_capable": 9
+    },
+    {
+     "task": "test-shell-large",
+     "reward": 1.0,
+     "passed": true,
+     "ended": "done",
+     "calls": 4,
+     "cost": 0.044534010000000006,
+     "judge_cost": 0.006113270000000004,
+     "on_capable": 3
+    }
+   ]
+  }
+ }
+}

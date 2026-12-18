@@ -1,0 +1,26 @@
+{
+ "family": "shell",
+ "size": "large",
+ "hard": false,
+ "seed": 324,
+ "pose": "free",
+ "L": 499.744,
+ "parameters": {
+  "Length": 499.5,
+  "Width": 311.5,
+  "Height": 186.5,
+  "WallThickness": 33.5,
+  "FloorThickness": 26.0,
+  "round": false
+ },
+ "mesh": {
+  "points": 16,
+  "facets": 28,
+  "deflection": 2.965379190745949
+ },
+ "volume": 12046054.500000007,
+ "faces": 11,
+ "features": 2,
+ "sketches": 2,
+ "geometry": 11
+}

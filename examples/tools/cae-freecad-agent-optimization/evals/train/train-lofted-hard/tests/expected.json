@@ -1,0 +1,30 @@
+{
+ "family": "lofted",
+ "size": "train",
+ "hard": true,
+ "seed": 133,
+ "pose": "free",
+ "L": 30.77,
+ "parameters": {
+  "kind": "round",
+  "BaseLength": 30.8,
+  "BaseWidth": 25.8,
+  "TopLength": 19.7,
+  "TopWidth": 16.0,
+  "Height": 16.8,
+  "FlangeLength": 45.1,
+  "FlangeWidth": 37.4,
+  "FlangeThickness": 3.9,
+  "BoreDiameter": 9.8
+ },
+ "mesh": {
+  "points": 400,
+  "facets": 800,
+  "deflection": 0.19789549847204335
+ },
+ "volume": 13564.807928872619,
+ "faces": 9,
+ "features": 3,
+ "sketches": 4,
+ "geometry": 9
+}

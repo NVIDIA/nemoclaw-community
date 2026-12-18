@@ -154,7 +154,7 @@ Package: FreeCAD
 License: LGPL-2.1-or-later
 URL: https://github.com/FreeCAD/FreeCAD
 Notes: Required and driven over its MCP addon by
-examples/tools/cae-freecad-agent-harness-optimization. Installed by the reader on
+examples/tools/cae-freecad-agent-optimization. Installed by the reader on
 their own machine; not redistributed here.
 
 Package: FFmpeg
@@ -257,7 +257,7 @@ Package: nemo-helix
 License: Apache-2.0
 URL: https://github.com/NVIDIA-NeMo/nemo-helix
 Notes: Reader-installed services, CLI, and SDK for
-examples/tools/cae-freecad-agent-harness-optimization; not vendored here.
+examples/tools/cae-freecad-agent-optimization; not vendored here.
 
 Package: psycopg[binary]
 License: LGPL-3.0-only
@@ -396,7 +396,7 @@ License: BSD-3-Clause and included component licenses (upstream distribution
 metadata records BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0)
 URL: https://github.com/numpy/numpy
 Notes: Declared by
-examples/tools/cae-freecad-agent-harness-optimization/requirements.txt for that
+examples/tools/cae-freecad-agent-optimization/requirements.txt for that
 example's offline test suite only. Its live scorer runs inside FreeCAD's
 bundled interpreter, which supplies its own NumPy.
 
@@ -616,7 +616,7 @@ Version: 0.1.24
 License: MIT
 URL: https://github.com/neka-nat/freecad-mcp
 Notes: Fetched and run by uvx at agent start, pinned to 0.1.24 in
-examples/tools/cae-freecad-agent-harness-optimization/agent/agent.yaml and its
+examples/tools/cae-freecad-agent-optimization/agent/agent.yaml and its
 results/ agents. Not vendored in this repository.
 
 Project: lfdevs Blender Linux ARM64 build
@@ -706,19 +706,15 @@ Asset: devx-jupyterapp-bridge/ source directory under examples/recipes/nvidia/ag
 Owner: NVIDIA
 Notes: First-party JupyterLab federated extension (~2 KB) hand-crafted for this example; sets window.jupyterapp for the workshop's in-lesson buttons. Distributed as inspectable, SPDX-headed source (package.json + static/remoteEntry.js) — no prebuilt archive. Mirrors only the structure of a prebuilt labextension and contains no third-party code. Provenance documented in the skill's references/sandbox-internals.md.
 
-Asset: reference_part.obj under examples/tools/cae-freecad-agent-harness-optimization/evals/test/part-1-reconstruction/
+Asset: reference.obj.gz and reference-solution.FCStd under examples/tools/cae-freecad-agent-optimization/parts/part-1/
 Owner: NVIDIA
-Notes: First-party ground-truth geometry authored for this example in FreeCAD and exported to Wavefront OBJ. The example's out-of-loop scorer measures agent output against it.
+Notes: First-party ground-truth geometry authored for this example in FreeCAD and exported to Wavefront OBJ, with the FreeCAD model it was exported from. The example's eval measures agent output against it.
 
-Asset: reference_part_2.obj under examples/tools/cae-freecad-agent-harness-optimization/evals/test/part-2-reconstruction/
+Asset: reference.obj.gz and reference-solution.FCStd under examples/tools/cae-freecad-agent-optimization/parts/part-2/
 Owner: NVIDIA
-Notes: Second first-party ground-truth part, modelled in FreeCAD for this example and exported to Wavefront OBJ. A copy sits with the verifier in evals/test/part-2-reconstruction/tests/, and the task's reference solution is the FreeCAD model it was exported from.
+Notes: Second first-party ground-truth part, modelled in FreeCAD for this example and exported to Wavefront OBJ, with the FreeCAD model it was exported from.
 
-Asset: Generated task meshes and reference solutions under examples/tools/cae-freecad-agent-harness-optimization/evals/{train,val,test}/cad-*/
-Owner: NVIDIA
-Notes: First-party parametric FreeCAD parts generated for this example in six families, each exported to Wavefront OBJ (environment/reference.obj for the agent, tests/reference.obj for the verifier) with its reference solution (solution/reference-solution.FCStd). No third-party geometry.
-
-Asset: NeMo Studio screenshot and FreeCAD renders under examples/tools/cae-freecad-agent-harness-optimization/assets/
+Asset: NeMo Studio screenshot and FreeCAD renders under examples/tools/cae-freecad-agent-optimization/assets/
 Owner: NVIDIA
 Notes: Insight view of this example's own agent runs on a local Helix instance,
 and FreeCAD renders of the reference mesh beside the example's agents' own
@@ -727,13 +723,13 @@ reconstructions. No third-party or personal content.
 Component: three.js 0.160.0 (with its OrbitControls and OBJLoader add-ons)
 License: MIT
 Source: https://github.com/mrdoob/three.js
-Notes: Loaded at runtime from cdn.jsdelivr.net by examples/tools/cae-freecad-agent-harness-optimization/chat/web.html for the
+Notes: Loaded at runtime from cdn.jsdelivr.net by examples/tools/cae-freecad-agent-optimization/chat/web.html for the
 chat's 3D view. Not vendored.
 
 Component: NeMo Compass (insight-agent) and trace-ingest
 License: Apache-2.0
 Source: https://github.com/NVIDIA-NeMo/nemo-compass
-Notes: Installed by the reader as a tool for examples/tools/cae-freecad-agent-harness-optimization.
+Notes: Installed by the reader as a tool for examples/tools/cae-freecad-agent-optimization.
 Not vendored. Helix's Insights plugin uses its own pinned revision.
 Reader-installed dependencies retain their upstream licenses.
 
@@ -741,14 +737,20 @@ Component: NeMo Eval Author skills
 License: Apache-2.0
 Source: https://github.com/NVIDIA-NeMo/eval-author
 Notes: Installed by the reader into a coding assistant for
-examples/tools/cae-freecad-agent-harness-optimization. Not vendored; the example ships
+examples/tools/cae-freecad-agent-optimization. Not vendored; the example ships
 the Harbor task the skills authored.
 
 Component: Harbor
 License: Apache-2.0
 Source: https://pypi.org/project/harbor/
-Notes: Installed by the reader (harbor==0.22.0) to run the eval in
-examples/tools/cae-freecad-agent-harness-optimization. Not vendored.
+Notes: Installed by the reader (harbor==0.28.0) to run the eval in
+examples/tools/cae-freecad-agent-optimization. Not vendored.
+
+Component: NeMo Switchyard (switchyard-server)
+License: Apache-2.0
+Source: https://github.com/NVIDIA-NeMo/switchyard
+Notes: Built from source by the reader to route model calls in
+examples/tools/cae-freecad-agent-optimization. Not vendored.
 
 Multi-Agent Studio (examples/demos/field/multi-agent-studio/)
 
