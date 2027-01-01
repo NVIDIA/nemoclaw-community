@@ -42,6 +42,7 @@ Reusable NemoClaw agent workflows contributed by partner organizations, with att
 | [Shrike Security Action Governance](recipes/partners/shrike/shrike-security/README.md) | Shrike Security, Inc. | ✨ Other | Governs action-bearing OpenClaw tool calls, including shell commands, SQL, file writes, and web requests. An in-sandbox hook sends action content to Shrike policy before execution and blocks prohibited or approval-required calls. It complements, but does not replace, OpenShell isolation. |
 | [Watchtower](recipes/partners/tavily/watchtower/README.md) | Tavily | ✨ Other | Tracks what changed across chosen web topics and why it matters, producing scheduled, deduplicated Markdown digests and JSON changelogs with source citations. |
 | [Telnyx Inference provider](recipes/partners/telnyx/inference-provider/README.md) | Telnyx | ✨ Other | Connects a NemoClaw sandbox to Telnyx Inference through Telnyx's OpenAI-compatible API. |
+| [Voight Inference provider](recipes/partners/voight/inference-provider/README.md) | Voight | ✨ Other | Runs an OpenClaw agent in a NemoClaw sandbox with models served by Voight through its OpenAI-compatible API. |
 
 ## [Community Recipes](recipes/community/README.md)
 

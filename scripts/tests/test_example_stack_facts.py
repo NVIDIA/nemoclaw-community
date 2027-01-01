@@ -218,7 +218,7 @@ class ExampleStackFactsTests(unittest.TestCase):
                     # NeMo Helix) and Enterprise Assistant, plus the
                     # OpenShell A/B Comparison field demo.
                     "unconfirmed": 17,
-                    "unpinned": 13,
+                    "unpinned": 14,
                     # Includes the Local-Only Workspace Assistant, whose
                     # digest-pinned sandbox image has no established harness version.
                     "unknown": 2,
